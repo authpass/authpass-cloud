@@ -18,7 +18,7 @@ import 'package:postgres_utils/postgres_utils.dart';
 part 'filecloud_tables.freezed.dart';
 part 'filecloud_tables.g.dart';
 
-final _logger = Logger('filecloud_tables');
+final _logger = Logger('authpass.filecloud_tables');
 
 class FileCloudTable extends TableBase with TableConstants {
   FileCloudTable({required this.cryptoService});
@@ -416,8 +416,7 @@ class FileCloudTable extends TableBase with TableConstants {
       _columnLastContentId: details.lastVersionToken,
     });
     if (rows != 1) {
-      _logger.warning('Race condition for file ${details.fileId} - '
-          'could not update ${details.lastVersionToken}');
+      _logger.warning('File update rejected due to a concurrent change.');
       throw ConflictException('Invalid content id. detected conflict.');
     }
     return FileUpdated(

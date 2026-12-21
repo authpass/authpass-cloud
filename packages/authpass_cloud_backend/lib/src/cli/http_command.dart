@@ -2,7 +2,7 @@ import 'package:args/command_runner.dart';
 import 'package:http/http.dart';
 import 'package:logging/logging.dart';
 
-final _logger = Logger('http_command');
+final _logger = Logger('authpass.http_command');
 
 class HttpCommand extends Command<void> {
   HttpCommand() {
@@ -36,6 +36,8 @@ class HttpCommand extends Command<void> {
     _logger.finest('Sent request. ${streamResponse.statusCode}');
     final response = await Response.fromStream(streamResponse);
     _logger.fine('Received response ${response.statusCode}');
+    // The response is the requested output of the standalone HTTP client.
+    // Keep it separate from diagnostic logging.
     print(response.body);
     c.close();
   }

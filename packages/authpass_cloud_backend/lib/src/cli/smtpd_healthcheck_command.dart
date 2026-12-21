@@ -6,7 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:mailer/mailer.dart' as mailer;
 import 'package:mailer/smtp_server.dart' as mailer;
 
-final _logger = Logger('smtpd_healthcheck_command');
+final _logger = Logger('authpass.smtpd_healthcheck_command');
 
 const _ARG_PORT = 'port';
 const _ARG_HOST = 'host';
@@ -49,10 +49,10 @@ class SmtpdHealthCheckCommand extends Command<void> {
         ..subject = 'Health check'
         ..text = 'Health Check';
       try {
-        final report = await conn.send(message);
-        _logger.fine('Successfully sent mail. $report');
-      } catch (e, stackTrace) {
-        _logger.warning('Error while sending mail.', e, stackTrace);
+        await conn.send(message);
+        _logger.fine('SMTP health check mail sent.');
+      } catch (e) {
+        _logger.warning('SMTP health check send failed (${e.runtimeType}).');
         exitCode = 1;
         return;
       } finally {
@@ -60,8 +60,8 @@ class SmtpdHealthCheckCommand extends Command<void> {
       }
 
       exitCode = 0;
-    } catch (e, stackTrace) {
-      _logger.severe('Error during smtp.', e, stackTrace);
+    } catch (e) {
+      _logger.severe('SMTP health check failed (${e.runtimeType}).');
       exitCode = 1;
     } finally {
       print('@@@@ RESULT: ${exitCode == 0 ? 'SUCCESS' : 'ERROR'}');

@@ -11,16 +11,20 @@ import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:authpass_cloud_backend/src/service/email_service.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
+import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
 import 'package:authpass_cloud_backend/src/util/cors_middleware.dart';
 import 'package:authpass_cloud_backend/src/util/exception_middleware.dart';
 import 'package:authpass_cloud_backend/src/util/header_middleware.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:logging/logging.dart';
-import 'package:logging_appenders/logging_appenders.dart';
 import 'package:neat_periodic_task/neat_periodic_task.dart';
-import 'package:openapi_base/openapi_base.dart';
+import 'package:openapi_base/openapi_base.dart' hide OpenApiShelfServer;
+// The conditional export's no-op server lacks the VM's pipeline hook.
+// ignore: implementation_imports
+import 'package:openapi_base/src/server/openapi_shelf_server.dart';
+import 'package:shelf/shelf.dart' as shelf;
 
-final _logger = Logger('server');
+final _logger = Logger('authpass.server');
 
 class BackendServer {
   BackendServer({required this.env});
@@ -52,16 +56,39 @@ class BackendServer {
   }
 }
 
+/// OpenAPI installs Shelf's URL logger outside the customizable pipeline.
+/// Wrap the complete handler so neither it nor Shelf's uncaught error handler
+/// writes request data to the console.
+class BackendHttpServer extends OpenApiShelfServer {
+  BackendHttpServer(super.router, {super.customizePipeline});
+
+  @override
+  shelf.Handler preparePipeline() {
+    final handler = super.preparePipeline();
+    return (request) async {
+      try {
+        final response = await withoutLibraryPrints(() => handler(request));
+        _logger.info('HTTP request completed (${response.statusCode}).');
+        return response;
+      } on shelf.HijackException {
+        rethrow;
+      } catch (e) {
+        _logger.severe('HTTP request failed (${e.runtimeType}).');
+        return shelf.Response.internalServerError();
+      }
+    };
+  }
+}
+
 class Server extends BackendServer {
   Server({required super.env});
 
   Future<void> run() async {
-    PrintAppender.setupLogging();
-    _logger.fine('Starting Server ... ${BuildInfo.asString()}');
+    _logger.fine('Starting HTTP server.');
 
     final serviceProvider = await prepareServiceProviderAndDatabase();
 
-    final server = OpenApiShelfServer(
+    final server = BackendHttpServer(
       AuthPassCloudRouter(AuthPassEndpointProvider(serviceProvider)),
       customizePipeline: (pipeline) => pipeline
           .addMiddleware(customizeHeaders({
@@ -82,10 +109,11 @@ class Server extends BackendServer {
           .addMiddleware(handleOpenApiException(env)),
     );
     final scheduler = _prepareScheduler(serviceProvider)..start();
-    final process = await server.startServer(
-      address: env.config.http.host,
-      port: env.config.http.port,
-    );
+    final process = await withSafeHttpErrors(() => server.startServer(
+          address: env.config.http.host,
+          port: env.config.http.port,
+        ));
+    _logger.info('HTTP server listening.');
     final exitCode = await process.exitCode;
     _logger.fine('exitCode from server: $exitCode');
     await scheduler.stop();

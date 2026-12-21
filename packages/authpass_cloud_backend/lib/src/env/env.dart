@@ -3,7 +3,7 @@ import 'package:authpass_cloud_backend/src/server.dart';
 import 'package:logging/logging.dart';
 import 'package:postgres_utils/postgres_utils.dart';
 
-final _logger = Logger('env');
+final _logger = Logger('authpass.env');
 //
 //abstract class EnvSecrets {
 //  String get recaptchaSiteKey;

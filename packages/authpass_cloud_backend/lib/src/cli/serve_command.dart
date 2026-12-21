@@ -6,10 +6,11 @@ import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/env/prod.dart';
 import 'package:authpass_cloud_backend/src/server.dart';
+import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
 import 'package:logging/logging.dart';
 import 'package:yaml/yaml.dart';
 
-final _logger = Logger('serve_command');
+final _logger = Logger('authpass.serve_command');
 
 abstract class BaseBackendCommand extends Command<void> {
   BaseBackendCommand() {
@@ -30,23 +31,23 @@ abstract class BaseBackendCommand extends Command<void> {
       if (!file.existsSync()) {
         throw StateError('File not found ${file.absolute}');
       }
-//      final config = checkedYamlDecode(
-      final config = _loadYaml(
+      final config = parseBackendConfig(
         await file.readAsString(),
-        (m) => ConfigFileRoot.fromJson(m),
         sourceUrl: file.path,
       );
 
       return ProdEnv(config);
     }
   }
+}
 
-  T _loadYaml<T>(String yamlContent, T Function(Map map) constructor,
-      {required String sourceUrl}) {
-    final yamlMap =
-        loadYaml(yamlContent, sourceUrl: Uri.parse(sourceUrl)) as Map;
-    return constructor(yamlMap);
-  }
+ConfigFileRoot parseBackendConfig(String yamlContent,
+    {required String sourceUrl}) {
+  final yamlMap = withoutLibraryPrints(
+    () => loadYaml(yamlContent, sourceUrl: Uri.parse(sourceUrl)) as Map,
+    onPrint: () => _logger.warning('Configuration YAML parser warning.'),
+  );
+  return ConfigFileRoot.fromJson(yamlMap);
 }
 
 class ServeCommand extends BaseBackendCommand {

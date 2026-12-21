@@ -9,7 +9,7 @@ import 'package:postgres_utils/postgres_utils.dart';
 import 'package:quiver/check.dart';
 import 'package:quiver/core.dart';
 
-final _logger = Logger('email_tables');
+final _logger = Logger('authpass.email_tables');
 
 class EmailTable extends TableBase with TableConstants {
   EmailTable({required this.cryptoService});
@@ -93,7 +93,7 @@ class EmailTable extends TableBase with TableConstants {
     required String clientEntryUuid,
   }) async {
     checkArgument(address.contains('@'),
-        message: () => 'Address must be a full email address. {$address}');
+        message: () => 'Address must be a full email address.');
 
     final id = cryptoService.createSecureUuid();
 
@@ -286,7 +286,7 @@ class EmailTable extends TableBase with TableConstants {
       ''', values: {'id': messageId});
     checkState(message.length <= 1);
     if (message.isEmpty) {
-      _logger.warning('Unknown message id $messageId');
+      _logger.warning('Unknown message ID.');
       return null;
     }
     final row = message.first;
@@ -295,8 +295,7 @@ class EmailTable extends TableBase with TableConstants {
     final userId = row[1] as String?;
 
     if (userId != user.id) {
-      _logger.severe('User requested email which was not his own. '
-          '$userId vs ${user.id} for email $messageId');
+      _logger.severe('Denied access to another account’s email.');
       return null;
     }
     return body;

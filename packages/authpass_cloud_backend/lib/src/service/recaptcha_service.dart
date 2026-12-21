@@ -4,7 +4,7 @@ import 'package:http/http.dart';
 import 'package:logging/logging.dart';
 import 'package:quiver/check.dart';
 
-final _logger = Logger('recaptcha_service');
+final _logger = Logger('authpass.recaptcha_service');
 
 class RecaptchaService {
   RecaptchaService({required this.secret});
@@ -17,16 +17,16 @@ class RecaptchaService {
       body: {
         'secret': secret,
         'response': response,
-        if (remoteIp != null) 'remoteip': remoteIp,
+        if (remoteIp != null) ...{'remoteip': remoteIp},
       },
     );
     checkState(
       resp.statusCode == 200,
-      message: () => 'Error during request ${resp.body}',
+      message: () => 'reCAPTCHA request failed (HTTP ${resp.statusCode}).',
     );
     final respJson = json.decode(resp.body) as Map<String, dynamic>;
     final isSuccess = respJson['success'] as bool?;
-    _logger.finer('Recaptcha response: $isSuccess ($respJson)');
+    _logger.finer('reCAPTCHA success: $isSuccess');
     return isSuccess ?? false;
   }
 }

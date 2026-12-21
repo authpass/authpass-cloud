@@ -9,7 +9,7 @@ import 'package:logging/logging.dart';
 import 'package:quiver/core.dart';
 import 'package:smtpd/smtpd.dart';
 
-final _logger = Logger('email_repository');
+final _logger = Logger('authpass.email_repository');
 
 class EmailRepository {
   EmailRepository(
@@ -25,7 +25,7 @@ class EmailRepository {
   }) async {
     final mailboxes = await db.tables.email.findMailboxAll(db, userEntity);
     if (mailboxes.length > 800) {
-      _logger.shout('More than 800 mailboxes for $userEntity');
+      _logger.shout('Account has more than 800 mailboxes.');
     }
     if (mailboxes.length > 1000) {
       throw StateError(
@@ -42,7 +42,7 @@ class EmailRepository {
       final addressLocal = cryptoService.createRandomAddress();
       // make sure we don't incidentally create a reserved addres.
       if (ReservedEmailAddresses.isReserved(addressLocal)) {
-        _logger.warning('Generated a reserved address. $addressLocal');
+        _logger.warning('Generated a reserved address. Retrying.');
         continue;
       }
       final address = '$addressLocal@${env.config.mailbox.defaultHost}';
@@ -125,8 +125,7 @@ class EmailRepository {
         await db.tables.email.findEmailForUser(db, user, messageId: messageId);
     if (mail != null) {
       if (mail.isRead != isRead) {
-        _logger.warning('Marking email as read=$isRead although it already is.'
-            ' $messageId (${mail.isRead} vs $isRead)');
+        _logger.warning('Updating email read status to $isRead.');
       }
       await db.tables.email.updateMailMessage(db,
           messageId: messageId,

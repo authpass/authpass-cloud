@@ -7,7 +7,7 @@ import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:logging/logging.dart';
 import 'package:smtpd/smtpd.dart';
 
-final _logger = Logger('smtpd_command');
+final _logger = Logger('authpass.smtpd_command');
 
 const healthCheckLocal = 'HealthCheck';
 const healthCheckHost = 'mail.authpass.app';
@@ -65,7 +65,7 @@ class SmtpBackendServer extends BackendServer {
   final SmtpConfig config;
 
   Future<void> start() async {
-    _logger.fine('Starting smtpd. healthcheck: ${healthCheckPattern.pattern}');
+    _logger.fine('Starting SMTP server.');
     final serviceProvider = await prepareServiceProviderAndDatabase();
     final server = SmtpServer(
       config,
@@ -85,13 +85,26 @@ class AuthPassMailHandler extends MailHandler {
   final ServiceProvider serviceProvider;
   final DatabaseAccess databaseAccess;
 
+  Future<SmtpStatusMessage> _run(
+    String operation,
+    Future<SmtpStatusMessage> Function(DatabaseTransaction) action,
+  ) async {
+    try {
+      return await databaseAccess.run(action);
+    } catch (e) {
+      _logger.severe('SMTP $operation failed (${e.runtimeType}).');
+      // smtpd includes the exception text in its 451 reply before closing.
+      throw Exception('Mail processing failed.');
+    }
+  }
+
   @override
   Future<SmtpStatusMessage> handleMail(
       SmtpClient client, MailObject mailObject) async {
     if (healthCheckPattern.hasMatch(mailObject.envelope.recipient.first)) {
       return SmtpStatusMessage.successCompleted;
     }
-    return await databaseAccess.run((db) async {
+    return await _run('delivery', (db) async {
       for (final recipient in mailObject.envelope.recipient) {
         await serviceProvider.emailDeliveryService.deliverEmailTo(
           db,
@@ -107,7 +120,7 @@ class AuthPassMailHandler extends MailHandler {
   @override
   Future<SmtpStatusMessage> verifyAddress(
       SmtpClient client, String address) async {
-    return await databaseAccess.run((db) async {
+    return await _run('address verification', (db) async {
       if (!await serviceProvider.emailDeliveryService
           .verifyAddressValid(db, address)) {
         if (healthCheckPattern.hasMatch(address)) {
