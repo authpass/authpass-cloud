@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:authpass_cloud_backend/src/cli/serve_command.dart';
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/server.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
+import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
 import 'package:logging/logging.dart';
 import 'package:smtpd/smtpd.dart';
 
@@ -75,8 +77,29 @@ class SmtpBackendServer extends BackendServer {
       ),
     );
 
-    await server.start();
+    await withSmtpBindLogging(server.start);
   }
+}
+
+/// smtpd catches bind errors and retries every second. Observe the bind
+/// before that catch, without enabling the daemon's raw protocol logs.
+Future<void> withSmtpBindLogging(Future<void> Function() start) {
+  final parent = Zone.current;
+  final failures = RateLimitedFailureLog(_logger, 'SMTP listener bind failed.');
+  return IOOverrides.runZoned(
+    start,
+    serverSocketBind: (address, port,
+        {backlog = 0, v6Only = false, shared = false}) {
+      // Bind outside this override to avoid recursively intercepting it.
+      return failures.run(() => parent.run(() => ServerSocket.bind(
+            address,
+            port,
+            backlog: backlog,
+            v6Only: v6Only,
+            shared: shared,
+          )));
+    },
+  );
 }
 
 class AuthPassMailHandler extends MailHandler {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
 import 'package:logging_appenders/logging_appenders.dart';
 
@@ -14,6 +15,32 @@ void configureBackendLogging({Level level = Level.ALL}) {
     ..clearListeners()
     ..level = level;
   PrintAppender().attachToLogger(backend);
+}
+
+/// Report a fixed event at most once per minute for each retrying operation.
+/// The caller still owns the error and its retry policy.
+class RateLimitedFailureLog {
+  RateLimitedFailureLog(this._logger, this._message);
+
+  final Logger _logger;
+  final String _message;
+  DateTime? _lastFailure;
+
+  Future<T> run<T>(Future<T> Function() operation) async {
+    try {
+      return await operation();
+    } catch (_) {
+      final now = clock.now();
+      final last = _lastFailure;
+      if (last == null ||
+          now.isBefore(last) ||
+          now.difference(last) >= const Duration(minutes: 1)) {
+        _lastFailure = now;
+        _logger.severe(_message);
+      }
+      rethrow;
+    }
+  }
 }
 
 /// Libraries print request URLs, malformed MIME headers and YAML source
