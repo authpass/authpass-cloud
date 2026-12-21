@@ -21,10 +21,13 @@ the binary is the build workflow's run number, stable across reruns. This
 replaces the old Git notes counter and may differ from historical numbers.
 
 Protect `master` and require both checks before merging. Only pushes to
-protected `master` in `authpass/authpass-cloud` send coverage to Codecov
-(set `CODECOV_TOKEN` if required). After both checks pass, separate jobs
-update the existing `track-schema/schema.sql` and push the tested revision's
-image to `ghcr.io/authpass/authpass-backend:latest`. Each checks the current
+protected `master` in `authpass/authpass-cloud` send coverage to Codecov.
+The upload job uses GitHub OIDC and needs no stored upload token. Upload
+errors fail that job independently of image and schema publication.
+
+After the build and tests pass, separate jobs update `schema.sql` on
+`track-schema` and push the tested revision's image to
+`ghcr.io/authpass/authpass-backend:latest`. Each checks the current
 branch tip before writing. Allow the repository's Actions token to update
 `track-schema` and write the GHCR package. Keep fork workflows read-only.
 If the one-day image artifact has expired, rerun the full workflow on the
