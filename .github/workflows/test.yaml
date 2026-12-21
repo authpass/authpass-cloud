@@ -1,60 +1,58 @@
 name: test backend
-on: [push]
+on: workflow_call
+
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
-    container: postgres
-    # 'google/dart-runtime:2.9-dev'
+    runs-on: ubuntu-24.04
     services:
-      # Label used to access the service container
       postgres:
-        # Docker Hub image
-        image: postgres
-        # Provide the password for postgres
+        image: postgres:18-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
+        ports:
+          - 127.0.0.1:5432:5432
         env:
           POSTGRES_USER: authpass
           POSTGRES_PASSWORD: blubb
           POSTGRES_DB: authpass
-        # Set health checks to wait until postgres has started
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -h 127.0.0.1 -U authpass"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-
+    env:
+      DBCONFIG: '{"host":"127.0.0.1"}'
     steps:
-    - run: apt-get update && apt-get install -y git unzip curl jq
-    - uses: actions/checkout@v2
-      with:
-        submodules: true
-    # - name: create build number
-    #   id: buildnumber
-    #   env:
-    #     GIT_AUTHOR_NAME: 'Github Action CI'
-    #     GIT_AUTHOR_EMAIL: 'herbert.github.ci@codeux.design'
-    #     GIT_COMMITTER_NAME: 'Github Action CI'
-    #     GIT_COMMITTER_EMAIL: 'herbert.github.ci@codeux.design'
-    #   run: |
-    #     buildnumber=$(curl -s https://raw.githubusercontent.com/hpoul/git-buildnumber/v1.0/git-buildnumber.sh | bash /dev/stdin generate)
-    #     echo "::set-output name=buildnumber::$buildnumber"
-    - uses: dart-lang/setup-dart@v1
-      with:
-        sdk: 3.2.5
-    - run: cd packages/authpass_cloud_backend && dart pub get && dart run --enable-asserts bin/authpass_backend.dart setupdb
-      env:
-        DBCONFIG: '{"host": "postgres"}'
-    - run: _tools/test-coverage.sh
-      env:
-        DBCONFIG: '{"host": "postgres"}'
-    # - run: cd packages/authpass_cloud_backend && dart test
-    #   env:
-    #     DBCONFIG: '{"host": "postgres"}'
-    - run: mkdir schema && pg_dump -h postgres  -s authpass -Uauthpass > schema/schema.sql
-      env:
-        PGPASSWORD: blubb
-    - name: Deploy
-      uses: peaceiris/actions-gh-pages@v3
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_branch: track-schema
-        publish_dir: ./schema
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: 3.2.5
+      - name: Set up database
+        working-directory: packages/authpass_cloud_backend
+        run: |
+          dart pub get --enforce-lockfile
+          dart run --enable-asserts bin/authpass_backend.dart setupdb
+      - run: _tools/test-coverage.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: backend-coverage
+          path: packages/authpass_cloud_backend/coverage/lcov.info
+          if-no-files-found: error
+          overwrite: true
+      - name: Dump schema with the server's own PostgreSQL client
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U authpass -s authpass > schema.sql
+          test -s schema.sql
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-schema
+          path: schema.sql
+          if-no-files-found: error
+          overwrite: true
