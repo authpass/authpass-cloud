@@ -1,38 +1,140 @@
 name: build backend
-on: [push]
+on:
+  pull_request:
+  push:
+    branches-ignore: [track-schema]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/authpass/authpass-backend:latest
+
 jobs:
+  test:
+    if: ${{ !github.event.deleted }}
+    uses: ./.github/workflows/test.yaml
+
   build:
-    runs-on: ubuntu-latest
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v2
-    - name: Checkout submodules
-      shell: bash
-      run: |
-        auth_header="$(git config --local --get http.https://github.com/.extraheader)"
-        git submodule sync --recursive
-        git -c "http.extraheader=$auth_header" -c protocol.version=2 submodule update --init --force --recursive --depth=1
-    - name: create build number
-      id: buildnumber
-      env:
-        GIT_AUTHOR_NAME: 'Github Action CI'
-        GIT_AUTHOR_EMAIL: 'herbert.github.ci@codeux.design'
-        GIT_COMMITTER_NAME: 'Github Action CI'
-        GIT_COMMITTER_EMAIL: 'herbert.github.ci@codeux.design'
-      run: |
-        buildnumber=$(curl -s https://raw.githubusercontent.com/hpoul/git-buildnumber/v1.0/git-buildnumber.sh | bash /dev/stdin generate)
-        echo "::set-output name=buildnumber::$buildnumber"
-    - name: docker build
-      run: cd docker && docker compose build backend
-    - name: docker login and push
-      run: |
-        echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u $ --password-stdin
-        cd docker && docker compose push backend
-    - name: extract executable from image
-      run: |
-        image=$( docker create ghcr.io/authpass/authpass-backend )
-        docker cp ${image}:/authpass_backend.exe .
-        docker rm ${image}
-    - uses: actions/upload-artifact@v4
-      with:
-        name: authpass_backend_${{ steps.buildnumber.outputs.buildnumber }}
-        path: authpass_backend.exe
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Build backend
+        env:
+          buildnumber: ${{ github.run_number }}
+          HOST: github-actions
+        run: docker compose -f docker/docker-compose.yaml build backend
+      - name: Extract executable
+        run: |
+          container=$(docker create "$IMAGE")
+          trap 'docker rm "$container"' EXIT
+          docker cp "$container:/authpass_backend.exe" .
+          test -s authpass_backend.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: authpass_backend_${{ github.run_number }}
+          path: authpass_backend.exe
+          if-no-files-found: error
+          overwrite: true
+      - name: Save the exact image that supplied the executable
+        if: &release >-
+          success() && github.event_name == 'push' && !github.event.deleted &&
+          github.repository == 'authpass/authpass-cloud' &&
+          github.ref == 'refs/heads/master' && github.ref_protected
+        run: docker save -o backend.tar "$IMAGE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: *release
+        with:
+          name: backend-image
+          path: backend.tar
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  codecov:
+    needs: test
+    if: *release
+    runs-on: ubuntu-24.04
+    steps:
+      # Actions expression string comparisons ignore case.
+      - &check-ref
+        name: Require exact master ref before handling release artifacts
+        run: test "$GITHUB_REF" = refs/heads/master
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-coverage
+      - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
+        with:
+          version: v11.3.2
+          files: lcov.info
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  publish-schema:
+    needs: [test, build]
+    if: *release
+    concurrency: backend-schema
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - *check-ref
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-schema
+      - &check-head
+        name: Reject stale runs before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Update only schema.sql on track-schema
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="repos/$GITHUB_REPOSITORY/contents/schema.sql"
+          test -s schema.sql
+          gh api -H 'Accept: application/vnd.github.raw+json' "$file?ref=track-schema" > previous.sql
+          test -s previous.sql
+          # Ignore pg_dump's random restriction keys only for comparison.
+          status=0
+          git diff --no-index --quiet --ignore-matching-lines='^\\(un)?restrict [[:alnum:]]+$' \
+            previous.sql schema.sql || status=$?
+          if [[ $status != 1 ]]; then
+            exit "$status"  # Identical (0) or a comparison error (>1).
+          fi
+          previous=$(git hash-object previous.sql)
+          base64 -w0 schema.sql | gh api --method PUT "$file" --silent \
+            -f branch=track-schema -f message="deploy: $GITHUB_SHA" \
+            -f sha="$previous" -F content=@-
+
+  publish-image:
+    needs: [test, build]
+    if: *release
+    concurrency: backend-image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - *check-ref
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-image
+      - run: docker load -i backend.tar
+      - *check-head
+      - name: Push backend to GHCR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"

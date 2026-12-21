@@ -1,7 +1,7 @@
 # Dockerfile must be run in root directory of project
 # or better yet with the docker-compose.yaml
 
-FROM dart:3.2.5 as build
+FROM dart:3.2.5@sha256:5a27bc3ef833434a5d46ec3debca6fcb301513733719bb6f230b37557de20bd1 AS build
 
 ARG buildnumber
 ARG hostinfo
@@ -9,7 +9,7 @@ ARG hostinfo
 WORKDIR /src/packages/authpass_cloud_backend
 COPY ./ /src
 
-RUN dart pub get
+RUN dart pub get --enforce-lockfile
 RUN dart compile exe \
     -o /src/authpass_backend.exe \
     --define=BUILD_DATE="`date +%Y-%m-%d_%H%M%S`" \

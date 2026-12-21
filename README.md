@@ -11,3 +11,22 @@ to reply from those addresses or forward them.
 Basically. Not a lot to see here, move along. But make sure to check out 
 [AuthPass](https://authpass.app/).
 
+## Backend CI and releases
+
+Pull requests and branch pushes (except `track-schema`) run the PostgreSQL
+tests and Docker build in parallel with read-only repository access. Download
+`backend-coverage` for LCOV, including partial results when tests fail.
+`authpass_backend_<number>` contains the executable. The number embedded in
+the binary is the build workflow's run number, stable across reruns. This
+replaces the old Git notes counter and may differ from historical numbers.
+
+Protect `master` and require both checks before merging. Only pushes to
+protected `master` in `authpass/authpass-cloud` send coverage to Codecov
+(set `CODECOV_TOKEN` if required). After both checks pass, separate jobs
+update the existing `track-schema/schema.sql` and push the tested revision's
+image to `ghcr.io/authpass/authpass-backend:latest`. Each checks the current
+branch tip before writing. Allow the repository's Actions token to update
+`track-schema` and write the GHCR package. Keep fork workflows read-only.
+If the one-day image artifact has expired, rerun the full workflow on the
+current tip.
+
