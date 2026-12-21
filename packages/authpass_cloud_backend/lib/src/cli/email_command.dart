@@ -7,7 +7,7 @@ import 'package:logging/logging.dart';
 import 'package:openapi_base/openapi_base.dart';
 import 'package:smtpd/smtpd.dart';
 
-final _logger = Logger('email_command');
+final _logger = Logger('authpass.email_command');
 
 /// Expected to be called using postfix local delivery
 /// http://www.postfix.org/local.8.html
@@ -64,13 +64,15 @@ class EmailReceiveCommand extends Command<void> {
         },
         on403: (response) {
           exitCode = 1;
-          print(response.body);
+          // Keep the delivery status for Postfix, never echo a remote body.
+          final code = RegExp(r'^5\.\d\.\d\b').stringMatch(response.body);
+          print(code ?? MailSystemStatusCodes.errorNetworkMisc.toString());
           print('Error during email delivery.');
         },
       );
-    } catch (e, stackTrace) {
+    } catch (e) {
       print(MailSystemStatusCodes.errorNetworkMisc.toString());
-      _logger.severe('Error while sending request.', e, stackTrace);
+      _logger.severe('Email delivery request failed (${e.runtimeType}).');
       exit(255);
     } finally {
       requestSender.dispose();

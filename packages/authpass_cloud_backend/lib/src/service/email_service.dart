@@ -1,11 +1,12 @@
 import 'package:authpass_cloud_backend/src/env/config.dart';
+import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
 import 'package:enough_mail/enough_mail.dart' as enough;
 import 'package:logging/logging.dart';
 import 'package:mailer/mailer.dart' as mailer;
 import 'package:mailer/smtp_server.dart' as smtp;
 import 'package:meta/meta.dart';
 
-final _logger = Logger('email_service');
+final _logger = Logger('authpass.email_service');
 
 abstract class EmailService {
   Future<void> sendEmailConfirmationToken(String recipient, String url);
@@ -63,11 +64,7 @@ class FakeEmailService extends EmailServiceImpl {
   @override
   Future<void> sendEmail(
       {String? recipient, String? subject, String? body}) async {
-    _logger.info('Sending Email ....\n'
-        '      To: $recipient\n'
-        ' Subject: $recipient\n'
-        '    Body:\n$body\n'
-        '\n');
+    _logger.info('Simulated outbound email.');
   }
 
   @override
@@ -78,16 +75,18 @@ class FakeEmailService extends EmailServiceImpl {
 }
 
 class MailerEmailService extends EmailServiceImpl {
-  MailerEmailService({required this.emailConfig})
+  MailerEmailService({required this.emailConfig, this.send = mailer.send})
       : smtpConfig = ArgumentError.checkNotNull(emailConfig.smtp);
 
   final EmailConfig emailConfig;
   final EmailSmtpConfig smtpConfig;
+  final Future<mailer.SendReport> Function(mailer.Message, smtp.SmtpServer,
+      {Duration? timeout}) send;
 
   @override
   Future<void> sendEmail(
       {String? recipient, String? subject, String? body}) async {
-    _logger.fine('sending email. config: ${smtpConfig.toJson()}');
+    _logger.fine('Sending outbound email.');
     final message = mailer.Message()
       ..from = mailer.Address(emailConfig.fromAddress, emailConfig.fromName)
       ..recipients.add(recipient)
@@ -104,18 +103,22 @@ class MailerEmailService extends EmailServiceImpl {
       ignoreBadCertificate: smtpConfig.ignoreBadCertificate,
     );
     try {
-      final response = await mailer.send(message, smtpServer,
-          timeout: const Duration(seconds: 5));
-      _logger.fine('Sent email. $response');
-    } on mailer.MailerException catch (e, stacktrace) {
-      final problems = e.problems.map((e) => '${e.code}: ${e.msg}').join(',');
-      _logger.severe('Error while sending email. ($problems)', e, stacktrace);
+      await send(message, smtpServer, timeout: const Duration(seconds: 5));
+      _logger.fine('Outbound email sent.');
+    } catch (e) {
+      _logger.severe('Outbound email failed (${e.runtimeType}).');
       rethrow;
     }
   }
 
   @override
   Future<void> forwardMimeMessage(
+      String mimeMessageContent, String recipientEmail) {
+    return withoutLibraryPrints(
+        () => _forward(mimeMessageContent, recipientEmail));
+  }
+
+  Future<void> _forward(
       String mimeMessageContent, String recipientEmail) async {
     final originalMessage =
         enough.MimeMessage.parseFromText(mimeMessageContent);
@@ -149,8 +152,7 @@ extension on Future<enough.SmtpResponse> {
   Future<enough.SmtpResponse> expectOkStatus(String message) async {
     final response = await this;
     if (!response.isOkStatus) {
-      throw StateError(
-          'Error during smtp command: $message (${response.message}');
+      throw StateError('Error during SMTP command: $message');
     }
     return response;
   }

@@ -1,9 +1,10 @@
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
+import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
 import 'package:enough_mail/enough_mail.dart';
 import 'package:logging/logging.dart';
 import 'package:smtpd/smtpd.dart';
 
-final _logger = Logger('email_delivery_service');
+final _logger = Logger('authpass.email_delivery_service');
 
 class EmailDeliveryService {
   Future<MailSystemStatusCodes> deliverEmail(
@@ -15,14 +16,12 @@ class EmailDeliveryService {
 
     if (!fromLine.startsWith('From ')) {
       _logger.shout('Invalid format. expected From header as first line.');
-      _logger.finer('Email content was: $body');
       return MailSystemStatusCodes.errorNetworkMisc
           .withMessage('Missing From header.');
     }
     final sender = fromLine.split(' ')[1];
-    final message = MimeMessage.parseFromText(rawMessage);
-    final recipient = message.decodeHeaderValue('delivered-to');
-    return await _deliverEmailTo(db, sender, recipient, message);
+    return await withoutLibraryPrints(
+        () => _deliverEmailTo(db, sender, null, rawMessage));
   }
 
   Future<MailSystemStatusCodes> deliverEmailTo(
@@ -31,8 +30,8 @@ class EmailDeliveryService {
     required String recipient,
     required String content,
   }) async {
-    final message = MimeMessage.parseFromText(content);
-    return await _deliverEmailTo(db, sender, recipient, message);
+    return await withoutLibraryPrints(
+        () => _deliverEmailTo(db, sender, recipient, content));
   }
 
   Future<bool> verifyAddressValid(
@@ -42,14 +41,16 @@ class EmailDeliveryService {
   }
 
   Future<MailSystemStatusCodes> _deliverEmailTo(DatabaseTransaction db,
-      String? sender, String? recipient, MimeMessage message) async {
+      String? sender, String? recipient, String content) async {
+    final message = MimeMessage.parseFromText(content);
+    recipient ??= message.decodeHeaderValue('delivered-to');
     final mailbox = await db.tables.email.findMailbox(db, address: recipient);
     if (mailbox == null) {
-      _logger.warning('Invalid destination address {$recipient}');
+      _logger.warning('Email rejected. Unknown destination.');
       return MailSystemStatusCodes.failureBadDestinationAddress;
     }
     if (mailbox.disabledAt != null) {
-      _logger.warning('Disabled mailbox $mailbox');
+      _logger.warning('Email rejected. Mailbox disabled.');
       return MailSystemStatusCodes.failureBadDestinationAddress;
     }
     final subject = message.decodeHeaderValue('subject');
@@ -69,9 +70,7 @@ class EmailDeliveryService {
       message: messageData,
     );
 
-    _logger.info('Received email for {$recipient}.'
-        ' (from {$sender})'
-        ' With the following body:\n\n$messageData');
+    _logger.info('Inbound email stored.');
     return MailSystemStatusCodes.success;
   }
 }

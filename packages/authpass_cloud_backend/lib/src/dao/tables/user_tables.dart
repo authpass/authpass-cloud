@@ -9,7 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:logging/logging.dart';
 import 'package:postgres_utils/postgres_utils.dart';
 
-final _logger = Logger('user_tables');
+final _logger = Logger('authpass.user_tables');
 
 enum AuthTokenStatus {
   created,

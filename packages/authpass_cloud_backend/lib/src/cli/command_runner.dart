@@ -8,12 +8,12 @@ import 'package:authpass_cloud_backend/src/cli/serve_command.dart';
 import 'package:authpass_cloud_backend/src/cli/smtpd_command.dart';
 import 'package:authpass_cloud_backend/src/cli/smtpd_healthcheck_command.dart';
 import 'package:authpass_cloud_backend/src/cli/version_command.dart';
+import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:logging/logging.dart';
-import 'package:logging_appenders/logging_appenders.dart';
 import 'package:openapi_base/openapi_base.dart';
 
-final _logger = Logger('command_runner');
+final _logger = Logger('authpass.command_runner');
 
 const ARG_CONFIG = 'config';
 const ARG_QUIET = 'quiet';
@@ -38,18 +38,10 @@ class MainCommandRunner extends CommandRunner<void> {
 
   @override
   Future<void> runCommand(ArgResults topLevelResults) async {
-    if (topLevelResults[ARG_QUIET] as bool) {
-      PrintAppender.setupLogging(level: Level.SEVERE);
-    } else {
-      PrintAppender.setupLogging();
-      _logger.finer('Starting…');
-    }
-    try {
-      return await super.runCommand(topLevelResults);
-    } catch (e, stackTrace) {
-      _logger.severe('Error while executing command.', e, stackTrace);
-      rethrow;
-    }
+    final quiet = topLevelResults[ARG_QUIET] as bool;
+    configureBackendLogging(level: quiet ? Level.SEVERE : Level.ALL);
+    _logger.finer('Starting…');
+    return await super.runCommand(topLevelResults);
   }
 }
 
@@ -83,8 +75,8 @@ class HealthCheckCommand extends Command<void> {
         _logger.warning('No success response. ${response.status}');
         exitCode = 1;
       }
-    } catch (e, stackTrace) {
-      _logger.severe('Error during health check', e, stackTrace);
+    } catch (e) {
+      _logger.severe('Health check failed (${e.runtimeType}).');
       exitCode = 1;
     } finally {
       requestSender.dispose();

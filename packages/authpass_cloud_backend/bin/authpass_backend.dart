@@ -7,11 +7,11 @@ Future<void> main(List<String> args) async {
   try {
     await MainCommandRunner().run(args);
   } on UsageException catch (e) {
-    print(e);
+    print('Invalid command arguments.\n${e.usage}');
     exit(64);
+  } catch (e) {
+    // Uncaught errors can include configuration values and command arguments.
+    stderr.writeln('Backend command failed (${e.runtimeType}).');
+    exit(255);
   }
-
-//  final server = Server([AuthPassCloudService()]);
-//  await server.serve(port: 50051);
-//  print('Server listening on port ${server.port}...');
 }

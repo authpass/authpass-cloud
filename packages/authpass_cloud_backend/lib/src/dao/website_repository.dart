@@ -8,7 +8,7 @@ import 'package:authpass_cloud_backend/src/util/private_ip.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
 
-final _logger = Logger('website_repository');
+final _logger = Logger('authpass.website_repository');
 
 class WebsiteRepository {
   WebsiteRepository(this.db, this.cryptoService);
@@ -36,8 +36,7 @@ class WebsiteRepository {
     final cachedWebsite = await db.tables.website.findWebsite(db, uri);
     if (cachedWebsite != null) {
       // TODO occasionally refresh the website.
-      _logger.finest(
-          'Recorded website without image. $uri ${cachedWebsite.errorCode}');
+      _logger.finest('Cached website has no image.');
       final cacheAge = clock.now().difference(cachedWebsite.updatedAt);
       if (cacheAge.inDays < 7) {
         return null;
@@ -49,13 +48,13 @@ class WebsiteRepository {
     final FetchImageResult imagesResult;
     try {
       imagesResult = await bi.fetchImages(uri);
-    } catch (e, stackTrace) {
-      _logger.finer('Error fetching images from $uri.', e, stackTrace);
+    } catch (e) {
+      _logger.finer('Image lookup failed (${e.runtimeType}).');
       final String errorCode;
       if (e is ResponseException) {
         errorCode = e.response.statusCode.toString();
       } else {
-        errorCode = 'e: ${e.toString()}';
+        errorCode = e.runtimeType.toString();
       }
       if (cachedWebsite == null) {
         await db.tables.website.insertWebsite(
@@ -79,8 +78,7 @@ class WebsiteRepository {
     }
     final images = imagesResult.images;
     images.sort((a, b) => -(a.score().compareTo(b.score())));
-    _logger.finer('found images for ${imagesResult.urlCanonical}: \n'
-        '${images.toDebugString()}');
+    _logger.finer('Found ${images.length} images.');
     final website = WebsiteEntity(
       id: cachedWebsite?.id ?? cryptoService.createSecureUuid(),
       url: uri.toString(),
@@ -116,22 +114,22 @@ class WebsiteRepository {
         errorCode: null,
       );
     } else {
-      _logger.warning('Unable to find bestImage for ${website.id} $uri');
+      _logger.warning('Unable to select a website image.');
     }
     return images.first;
   }
 
   Future<bool> _isAllowedUri(Uri uri) async {
     if (uri.hasPort) {
-      _logger.finest('Uri with non-standard port, ignored. $uri');
+      _logger.finest('Ignored URI with non-standard port.');
       return false;
     }
     if (uri.userInfo.isNotEmpty) {
-      _logger.finest('Uri with userInfo. ignored. $uri');
+      _logger.finest('Ignored URI with user information.');
       return false;
     }
     if (['local', 'localhost'].contains(uri.host)) {
-      _logger.finest('Localhost ignored. $uri');
+      _logger.finest('Ignored localhost.');
       return false;
     }
 
@@ -144,13 +142,13 @@ class WebsiteRepository {
             ip.isMulticast ||
             isPrivateIpV4(ip) ||
             isUniqueLocalIpV6(ip)) {
-          _logger.finest('uri resolved to local/private ip $uri ($ip)');
+          _logger.finest('URI resolved to a local or private IP.');
           return false;
         }
       }
       return true;
-    } catch (e, stackTrace) {
-      _logger.warning('Error during host lookup. $uri', e, stackTrace);
+    } catch (e) {
+      _logger.warning('Host lookup failed (${e.runtimeType}).');
       return false;
     }
   }

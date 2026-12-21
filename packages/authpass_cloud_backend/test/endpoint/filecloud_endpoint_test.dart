@@ -4,7 +4,6 @@ import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
-import 'package:logging_appenders/logging_appenders.dart';
 import 'package:mockito/mockito.dart';
 import 'package:openapi_base/openapi_base.dart';
 import 'package:test/test.dart';
@@ -14,7 +13,6 @@ import 'endpoint_test.dart';
 final _logger = Logger('filecloud_endpoint_test');
 
 void main() {
-  PrintAppender.setupLogging();
   _logger.fine('starting tests...');
 
   const fileName = 'foo.kdbx';
@@ -105,8 +103,7 @@ void main() {
         await endpoint
             .filecloudFileMetadataPost(FileId(fileToken: result.fileToken));
         fail('should have thrown.');
-      } catch (e, stackTrace) {
-        _logger.fine('Got exception', e, stackTrace);
+      } catch (e) {
         expect(e, isA<NotFoundException>());
       }
     });

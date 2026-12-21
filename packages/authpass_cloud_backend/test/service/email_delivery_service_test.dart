@@ -6,7 +6,6 @@ import 'package:authpass_cloud_backend/src/dao/user_repository.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:authpass_cloud_backend/src/service/email_delivery_service.dart';
-import 'package:logging_appenders/logging_appenders.dart';
 import 'package:meta/meta.dart';
 import 'package:smtpd/smtpd.dart';
 import 'package:test/test.dart';
@@ -29,7 +28,6 @@ void databaseTest(
 }
 
 void main() {
-  PrintAppender.setupLogging();
   databaseTest('Deliver email', (db) async {
     final userRepository = UserRepository(db);
     final user =

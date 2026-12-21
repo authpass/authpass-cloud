@@ -7,7 +7,7 @@ import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
 import 'package:openapi_base/openapi_base.dart';
 
-final _logger = Logger('user_repository');
+final _logger = Logger('authpass.user_repository');
 
 class UserRepository {
   UserRepository(this.db);
@@ -43,11 +43,10 @@ class UserRepository {
     final emailConfirmToken =
         await db.tables.user.findEmailConfirmToken(db, token);
     if (emailConfirmToken == null) {
-      throw StateError('Unable to find confirm token. $token');
+      throw StateError('Unable to find confirmation token.');
     }
     if (emailConfirmToken.confirmedAt != null) {
-      _logger.warning('Email was already confirmed. '
-          '$token (${emailConfirmToken.email.emailAddress})');
+      _logger.warning('Email was already confirmed.');
       return false;
     }
     final now = clock.now().toUtc();
@@ -65,20 +64,22 @@ class UserRepository {
     final emailConfirmToken =
         await db.tables.user.findEmailConfirmToken(db, token);
     if (emailConfirmToken == null) {
-      throw StateError('Unable to find confirm token. $token');
+      throw StateError('Unable to find confirmation token.');
     }
     final authToken = emailConfirmToken.authToken;
     if (authToken == null) {
       return null;
     }
-    _logger.info('Deleting user with id ${authToken.user.id}');
+    _logger.info('Deleting account.');
     final ret = DbUpdateTracker.merge([
       await db.tables.fileCloud.deleteAllForUser(db, authToken.user),
       await db.tables.email.deleteAllForUser(db, authToken.user),
       await db.tables.user
           .deleteUserAndAllReferences(db, emailConfirmToken, authToken),
     ]);
-    _logger.info('finished deleting. result: ${ret.results}');
+    final rows = ret.results.values
+        .fold<int>(0, (total, result) => total + result.affectedRowCount);
+    _logger.info('Account deleted ($rows rows affected).');
     return emailConfirmToken;
   }
 

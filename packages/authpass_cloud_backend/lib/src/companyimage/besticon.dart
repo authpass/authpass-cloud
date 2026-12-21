@@ -10,7 +10,7 @@ import 'package:http/http.dart';
 import 'package:image/image.dart';
 import 'package:logging/logging.dart';
 
-final _logger = Logger('besticon');
+final _logger = Logger('authpass.besticon');
 
 const _maxImageFileSize = 10 * 1024 * 1024;
 
@@ -301,16 +301,13 @@ class BestIcon {
         final ct = ContentType.parse(contentType);
         final imageBytes = response.bodyBytes;
         if (imageBytes.lengthInBytes > _maxImageFileSize) {
-          _logger.warning(
-              'Image too large. (${imageBytes.lengthInBytes / 1024 / 1024} MB, '
-              'ignoring ${imageLink.uri}.');
+          _logger.warning('Image too large (${imageBytes.length} bytes).');
           return null;
         }
         final decoded = _decodeImageAndReEncode(imageBytes);
         final decodedImage = decoded?.image;
         if (decoded == null || decodedImage == null) {
-          _logger.fine('Unable to decode ${imageBytes.length} bytes for '
-              '${imageLink.uri} - ${ct.mimeType}');
+          _logger.fine('Unable to decode image (${imageBytes.length} bytes).');
           return null;
         }
         final fileName = imageLink.uri.pathSegments.last;
@@ -333,12 +330,11 @@ class BestIcon {
             imageLink.type == ImageLinkType.favicoGuessed) {
           // completely ignore guessed paths.
         } else {
-          _logger.fine('Unable to fetch: $e');
+          _logger.fine('Image fetch failed (HTTP ${e.response.statusCode}).');
         }
         return null;
-      } catch (e, stackTrace) {
-        _logger.severe(
-            'Error while fetching image. ${imageLink.uri}', e, stackTrace);
+      } catch (e) {
+        _logger.severe('Image fetch failed (${e.runtimeType}).');
         return null;
       }
     })))
@@ -364,9 +360,7 @@ class BestIcon {
               return dom.querySelectorAll(cssPath.cssPath).map((el) {
                 final link = el.attributes[cssPath.linkAttribute];
                 if (link == null) {
-                  _logger.warning(
-                      'Found element for ${cssPath.linkAttribute} but no '
-                      '${cssPath.linkAttribute}: $el');
+                  _logger.warning('Missing image link attribute.');
                   return null;
                 }
                 _logger.fine('Found $cssPath');
@@ -387,9 +381,9 @@ class BestIcon {
                   return ImageLink(
                       type: ImageLinkType.logo, uri: Uri.parse(logo));
                 }
-              } catch (e, stackTrace) {
-                _logger.severe(
-                    'Error while parsing linked data.', e, stackTrace);
+              } catch (e) {
+                _logger
+                    .severe('Linked data parsing failed (${e.runtimeType}).');
               }
               return null;
             }))

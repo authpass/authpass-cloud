@@ -20,7 +20,7 @@ import 'package:meta/meta.dart';
 import 'package:openapi_base/openapi_base.dart';
 import 'package:smtpd/smtpd.dart';
 
-final _logger = Logger('authpass_service');
+final _logger = Logger('authpass.endpoint');
 
 abstract class RepositoryProvider {
   UserRepository get user;
@@ -73,7 +73,7 @@ class AuthPassCloudImpl extends AuthPassCloud {
         .resolveUri(serviceProvider.env.baseUri);
     await serviceProvider.emailService.sendEmailConfirmationToken(
         emailConfirm.email.emailAddress, url.toString());
-    _logger.fine('Creating new user. ${body.email}');
+    _logger.fine('Registration confirmation requested.');
     return UserRegisterPostResponse.response200(RegisterResponse(
       userUuid: emailConfirm.email.user.id,
       authToken: authToken.token,
@@ -258,7 +258,7 @@ class AuthPassCloudImpl extends AuthPassCloud {
     final updated = await repository.email.messageMassUpdate(
         token.user, body.filter,
         messageIds: body.messageIds, isRead: body.isRead);
-    _logger.fine('Updated $updated messages for $body');
+    _logger.fine('Updated $updated messages.');
     return MailMassupdatePostResponse.response200();
   }
 
@@ -316,7 +316,7 @@ class AuthPassCloudImpl extends AuthPassCloud {
     )) {
       return MailboxUpdateResponse.response200();
     }
-    throw NotFoundException('Invalid mailboxAddress $mailboxAddress.');
+    throw NotFoundException('Invalid mailbox address.');
   }
 
   @override
@@ -353,7 +353,7 @@ class AuthPassCloudImpl extends AuthPassCloud {
   @override
   Future<CheckStatusPostResponse> checkStatusPost({String? xSecret}) async {
     if (xSecret != _env.config.secrets.systemStatusSecret) {
-      _logger.severe('Invalid secret. $xSecret');
+      _logger.severe('System status request rejected. Invalid secret.');
       throw NotFoundException('Invalid.');
     }
     return CheckStatusPostResponse.response200(await SystemDao(db).getStats());
@@ -554,7 +554,7 @@ class AuthPassCloudImpl extends AuthPassCloud {
         .resolveUri(serviceProvider.env.baseUri);
     await serviceProvider.emailService.sendEmailConfirmationForUserDeleteToken(
         emailConfirm.email.emailAddress, url.toString());
-    _logger.fine('Deleting user. ${body.email}');
+    _logger.fine('Account deletion confirmation requested.');
     return UserDeletePostResponse.response200(
         deleteUserEmailVerificationSent(serviceProvider.env));
   }

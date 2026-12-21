@@ -10,7 +10,7 @@ import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:logging/logging.dart';
 import 'package:openapi_base/openapi_base.dart';
 
-final _logger = Logger('filecloud_repository');
+final _logger = Logger('authpass.filecloud_repository');
 
 class FileCloudRepository {
   FileCloudRepository({
@@ -57,8 +57,7 @@ class FileCloudRepository {
       return false;
     }
     if (file.owner != user) {
-      _logger.warning(
-          'Somebody other than the owner wanted to delete a file. $fileToken');
+      _logger.warning('Denied file deletion by a non-owner.');
       return false;
     }
     return await db.tables.fileCloud.deleteFile(db, fileId: file.fileId);
@@ -72,7 +71,7 @@ class FileCloudRepository {
         await db.tables.fileCloud.selectFileContent(db, fileToken: fileToken);
     if (fc == null ||
         (fc.tokenType == FileTokenType.creator && fc.owner != user)) {
-      throw NotFoundException('Unable to find file with token $fileToken');
+      throw NotFoundException('Unable to find file.');
     }
     return fc;
   }
@@ -82,7 +81,7 @@ class FileCloudRepository {
     final file =
         await db.tables.fileCloud.getFile(db, user, fileToken: fileToken);
     if (file == null) {
-      throw NotFoundException('Unable to find file with token $fileToken');
+      throw NotFoundException('Unable to find file.');
     }
     return file.fileInfo;
   }
@@ -100,7 +99,7 @@ class FileCloudRepository {
     final type = readOnly ? FileTokenType.shareReadonly : FileTokenType.share;
     final f = await db.tables.fileCloud.getFile(db, user, fileToken: fileToken);
     if (f == null) {
-      throw NotFoundException('Unable to find file with token $fileToken');
+      throw NotFoundException('Unable to find file.');
     }
     if (f.owner.id != user.id) {
       throw ArgumentError('Only the owner can share a file right now.');
@@ -118,7 +117,7 @@ class FileCloudRepository {
     final file =
         await db.tables.fileCloud.getFile(db, user, fileToken: fileToken);
     if (file == null || file.owner != user) {
-      throw NotFoundException('Unable to find file with token $fileToken');
+      throw NotFoundException('Unable to find file.');
     }
     return (await db.tables.fileCloud.listFileTokens(db, fileId: file.fileId))
         .where((e) => e.fileTokenType != FileTokenType.creator)
@@ -135,7 +134,7 @@ class FileCloudRepository {
     final file =
         await db.tables.fileCloud.getFile(db, user, fileToken: fileToken);
     if (file == null) {
-      throw NotFoundException('Unable to find file with token $fileToken');
+      throw NotFoundException('Unable to find file.');
     }
     return await db.tables.fileCloud.insertAttachment(
       db,
@@ -154,7 +153,7 @@ class FileCloudRepository {
     final file =
         await db.tables.fileCloud.getFile(db, null, fileToken: fileToken);
     if (file == null) {
-      throw NotFoundException('Unable to find file with token $fileToken');
+      throw NotFoundException('Unable to find file.');
     }
     await db.tables.fileCloud.touchAttachment(
       db,
@@ -172,7 +171,7 @@ class FileCloudRepository {
     final file =
         await db.tables.fileCloud.getFile(db, null, fileToken: fileToken);
     if (file == null) {
-      throw NotFoundException('Unable to find file with token $fileToken');
+      throw NotFoundException('Unable to find file.');
     }
     await db.tables.fileCloud.unlinkAttachment(
       db,
@@ -186,7 +185,7 @@ class FileCloudRepository {
     final data = await db.tables.fileCloud
         .loadAttachment(db, attachmentId: attachmentId);
     if (data == null) {
-      throw NotFoundException('Unable to find attachment with $attachmentId');
+      throw NotFoundException('Unable to find attachment.');
     }
     return data;
   }

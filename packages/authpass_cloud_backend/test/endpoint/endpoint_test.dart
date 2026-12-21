@@ -12,7 +12,6 @@ import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:faker/faker.dart';
 import 'package:logging/logging.dart';
-import 'package:logging_appenders/logging_appenders.dart';
 import 'package:meta/meta.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -151,7 +150,6 @@ extension on AuthPassCloudImpl {
 }
 
 void main() {
-  PrintAppender.setupLogging();
   _logger.fine('starting tests...');
 
   endpointTest('creating user', (endpoint) async {
