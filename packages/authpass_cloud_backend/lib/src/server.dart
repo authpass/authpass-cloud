@@ -17,6 +17,7 @@ import 'package:authpass_cloud_backend/src/util/exception_middleware.dart';
 import 'package:authpass_cloud_backend/src/util/header_middleware.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 import 'package:neat_periodic_task/neat_periodic_task.dart';
 import 'package:openapi_base/openapi_base.dart' hide OpenApiShelfServer;
 // The conditional export's no-op server lacks the VM's pipeline hook.
@@ -109,10 +110,7 @@ class Server extends BackendServer {
           .addMiddleware(handleOpenApiException(env)),
     );
     final scheduler = _prepareScheduler(serviceProvider)..start();
-    final process = await withSafeHttpErrors(() => server.startServer(
-          address: env.config.http.host,
-          port: env.config.http.port,
-        ));
+    final process = await withSafeHttpErrors(() => startListener(server));
     _logger.info('HTTP server listening.');
     final exitCode = await process.exitCode;
     _logger.fine('exitCode from server: $exitCode');
@@ -120,18 +118,35 @@ class Server extends BackendServer {
     _logger.fine('Stopped scheduler.');
   }
 
+  @protected
+  Future<StoppableProcessBase> startListener(BackendHttpServer server) =>
+      server.startServer(
+        address: env.config.http.host,
+        port: env.config.http.port,
+      );
+
+  static const _cleanupTimeout = Duration(minutes: 10);
+  final _cleanupFailures =
+      RateLimitedFailureLog(_logger, 'Scheduled file cleanup failed.');
+
+  @visibleForTesting
+  Future<void> runCleanup(ServiceProvider serviceProvider) {
+    return _cleanupFailures.run(() {
+      // The scheduler also enforces this deadline, but swallows timeouts.
+      return serviceProvider.createDatabaseAccess().run((db) async {
+        _logger.fine('Running fileCloud cleanup.');
+        await db.tables.fileCloud.cleanup(db);
+      }).timeout(_cleanupTimeout);
+    });
+  }
+
   NeatPeriodicTaskScheduler _prepareScheduler(
           ServiceProvider serviceProvider) =>
       NeatPeriodicTaskScheduler(
         name: 'fileCloudCleanup',
         interval: const Duration(hours: 1),
-        timeout: const Duration(minutes: 10),
-        task: () async {
-          await serviceProvider.createDatabaseAccess().run((db) async {
-            _logger.fine('Running fileCloud cleanup.');
-            await db.tables.fileCloud.cleanup(db);
-          });
-        },
+        timeout: _cleanupTimeout,
+        task: () => runCleanup(serviceProvider),
       );
 }
 

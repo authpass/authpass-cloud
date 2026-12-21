@@ -19,6 +19,7 @@ import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
 import 'package:authpass_cloud_backend/src/util/exception_middleware.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
+import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
 import 'package:mailer/mailer.dart' as mailer;
 import 'package:mockito/mockito.dart' show Fake;
@@ -277,6 +278,77 @@ void main() {
     expect(output, contains('HTTP adapter error'));
   });
 
+  test('server startup protects listener errors and reports cleanup timeouts',
+      () async {
+    final errors = _CapturedStderr();
+    final output = await _capture(() async {
+      // Shelf installs its own async error handler only in the root error
+      // zone. The test runner normally intercepts these errors first.
+      final zone = Zone.root.fork(
+        specification: ZoneSpecification(
+          createTimer: (_, parent, zone, delay, callback) {
+            // Let the stalled cleanup hit its deadline during shutdown.
+            if (delay == const Duration(minutes: 10)) {
+              delay = Duration.zero;
+            }
+            return parent.createTimer(zone, delay, callback);
+          },
+        ),
+      );
+      await zone.run(() => IOOverrides.runZoned(
+            _TestServer().run,
+            stderr: () => errors,
+          ));
+    });
+    expect(errors.lines, isEmpty);
+    expect(output, contains('HTTP adapter error.'));
+    expect(output, contains('Scheduled file cleanup failed.'));
+    expect(output, contains('Stopped scheduler.'));
+  });
+
+  test('SMTP retries and cleanup failures have independent rate limits',
+      () async {
+    final server = Server(env: _env);
+    final provider = _TestProvider(_FailingDatabase());
+    final socket = _TestSocket();
+    const bindError = SocketException('private-bind-error');
+    var now = DateTime.utc(2026);
+    var attempts = 0;
+    final output = await _capture(() => withClock(Clock(() => now), () {
+          return IOOverrides.runZoned(
+            () => withSmtpBindLogging(() async {
+              for (final second in [0, 1, 59, 60]) {
+                now = DateTime.utc(2026).add(Duration(seconds: second));
+                await expectLater(
+                    ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+                    throwsA(same(bindError)));
+                await expectLater(
+                    server.runCleanup(provider), throwsStateError);
+              }
+              final bound = await ServerSocket.bind(
+                  InternetAddress.loopbackIPv6, 2525,
+                  backlog: 8, v6Only: true, shared: true);
+              expect(bound, same(socket));
+            }),
+            serverSocketBind: (address, port,
+                {backlog = 0, v6Only = false, shared = false}) async {
+              attempts++;
+              if (port == 0) {
+                throw bindError;
+              }
+              expect(address, InternetAddress.loopbackIPv6);
+              expect(port, 2525);
+              expect(backlog, 8);
+              expect(v6Only && shared, isTrue);
+              return socket;
+            },
+          );
+        }));
+    expect(attempts, 5);
+    expect('SMTP listener bind failed.'.allMatches(output), hasLength(2));
+    expect('Scheduled file cleanup failed.'.allMatches(output), hasLength(2));
+  });
+
   test('SMTP failures keep database errors out of logs and replies', () async {
     final handler = AuthPassMailHandler(
       ServiceProvider(
@@ -381,6 +453,44 @@ class _Response extends Fake implements HttpResponse {
   @override
   Future<void> close() async {}
 }
+
+class _TestServer extends Server {
+  _TestServer() : super(env: _env);
+
+  @override
+  Future<ServiceProvider> prepareServiceProviderAndDatabase() async =>
+      _TestProvider(_StalledDatabase());
+
+  @override
+  Future<StoppableProcessBase> startListener(BackendHttpServer server) async {
+    final requests = StreamController<HttpRequest>();
+    shelf_io.serveRequests(requests.stream, server.preparePipeline());
+    requests.addError(StateError('private-listener-error'));
+    await requests.close();
+    return _StoppedProcess();
+  }
+}
+
+class _StoppedProcess extends Fake implements StoppableProcessBase {
+  @override
+  Future<int> get exitCode async => 0;
+}
+
+class _TestProvider extends Fake implements ServiceProvider {
+  _TestProvider(this.database);
+  final DatabaseAccess database;
+
+  @override
+  DatabaseAccess createDatabaseAccess() => database;
+}
+
+class _StalledDatabase extends Fake implements DatabaseAccess {
+  @override
+  Future<T> run<T>(Future<T> Function(DatabaseTransaction) block) =>
+      Completer<T>().future;
+}
+
+class _TestSocket extends Fake implements ServerSocket {}
 
 class _SmtpClient extends Fake implements SmtpClient {}
 
