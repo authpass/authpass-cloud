@@ -1,27 +1,18 @@
 #!/bin/bash
 
-set -xeu
+set -euo pipefail
 
-cd "${0%/*}"/..
+cd "${0%/*}/../packages/authpass_cloud_backend"
+dart pub get --enforce-lockfile
 
-cd packages/authpass_cloud_backend
+mkdir -p coverage
+raw=$(mktemp -d coverage/raw.XXXXXXXX)
+trap 'rm -rf -- "$raw"' EXIT
 
-dart pub get
-
-dart pub global activate coverage
-
-fail=false
-dart test --coverage coverage || fail=true
-echo "fail=$fail"
-
-jq -s '{coverage: [.[].coverage] | flatten}' $(find coverage -name '*.json' | xargs) > coverage/merged_json.cov
-dart pub global run coverage:format_coverage -i coverage/merged_json.cov -l --report-on lib --report-on test > coverage/lcov.info
-
-bash <(curl -s https://codecov.io/bash) -f coverage/lcov.info
-
-test "$fail" == "true" && exit 1
-
-echo "Success 🎉️"
-
-exit 0
-
+# Keep partial coverage for diagnosis without letting a formatter hide a failure.
+status=0
+dart test --coverage "$raw" || status=$?
+dart run coverage:format_coverage -i "$raw" -l --report-on lib --report-on test \
+  --base-directory ../.. > coverage/lcov.info
+test -s coverage/lcov.info
+exit "$status"
