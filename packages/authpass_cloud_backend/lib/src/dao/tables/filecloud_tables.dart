@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -691,7 +692,12 @@ class FileCloudTable({required final CryptoService cryptoService})
         .toList(growable: false);
   }
 
-  Future<List<CleanupStats>> cleanup(DatabaseTransactionBase db) async {
+  /// Closing the connection waits for the running statement, so the statements
+  /// together must not take longer than [timeout].
+  Future<List<CleanupStats>> cleanup(
+    DatabaseTransactionBase db, {
+    Duration timeout = const Duration(minutes: 10),
+  }) async {
     final cleanups = {
       // cleanup firstOfHour when older than 24 hours
       VersionSignificance.firstOfHour: const Duration(hours: 24),
@@ -706,7 +712,16 @@ class FileCloudTable({required final CryptoService cryptoService})
     final ret = await (() async* {
       for (final cleanup in cleanups.entries) {
         singleStopwatch.reset();
-        final count = await _cleanup(db, cleanup.key, cleanup.value);
+        final remaining = timeout - totalTime.elapsed;
+        if (remaining <= Duration.zero) {
+          throw TimeoutException('File cleanup took too long.', timeout);
+        }
+        final count = await _cleanup(
+          db,
+          cleanup.key,
+          cleanup.value,
+          timeout: remaining,
+        );
         yield CleanupStats(
           timeMs: singleStopwatch.elapsedMilliseconds,
           count: count,
@@ -748,8 +763,9 @@ class FileCloudTable({required final CryptoService cryptoService})
   Future<int> _cleanup(
     DatabaseTransactionBase db,
     VersionSignificance significance,
-    Duration duration,
-  ) async {
+    Duration duration, {
+    required Duration timeout,
+  }) async {
     return await db.execute(
       '''
     DELETE FROM $tableFileContent  fc
@@ -769,7 +785,7 @@ class FileCloudTable({required final CryptoService cryptoService})
         'significance': significance.name,
         'until': clock.now().toUtc().subtract(duration),
       },
-      timeoutInSeconds: 600,
+      timeoutInSeconds: (timeout.inMilliseconds / 1000).ceil(),
     );
   }
 

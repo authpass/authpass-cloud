@@ -17,7 +17,11 @@ class DatabaseAccess
         migrations: AuthPassMigrationsProvider(),
         // The database is only reachable in the internal network and does not
         // offer TLS, which postgres would require by default.
-        connectionSettings: const ConnectionSettings(sslMode: SslMode.disable),
+        connectionSettings: const ConnectionSettings(
+          sslMode: SslMode.disable,
+          // Requests must not wait for the default of 5 minutes.
+          queryTimeout: Duration(seconds: 30),
+        ),
       );
 
   @override
