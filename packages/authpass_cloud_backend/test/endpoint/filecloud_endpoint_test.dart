@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -306,6 +307,52 @@ void main() {
           final stats = await fileCloud.countStats(endpoint.db);
           expect(stats.attachmentUntouchedMonth, 1);
         }
+      });
+    });
+    endpointTest('unlink does not count as touch', (endpoint) async {
+      final createdAt = DateTime.utc(2020);
+      var now = createdAt;
+      await withClock(Clock(() => now), () async {
+        final owner = await EndpointTestUtil.createUserConfirmed(endpoint);
+        final file = await endpoint
+            .filecloudFilePost(content, fileName: fileName)
+            .requireSuccess();
+        final attachment = await endpoint
+            .filecloudAttachmentPost(
+              attachmentContent,
+              fileName: 'foo.bar',
+              fileToken: file.fileToken,
+            )
+            .requireSuccess();
+
+        Future<void> unlink() async => await endpoint
+            .filecloudAttachmentUnlinkPost(
+              AttachmentTouch(
+                file: FileId(fileToken: file.fileToken),
+                attachmentTokens: [attachment.attachmentToken],
+              ),
+            )
+            .requireSuccess();
+        Future<List<Object?>> touchRow(AuthTokenEntity? token) async =>
+            (await endpoint.db.query(
+              'SELECT touch_at, unlink_at FROM filecloud_attachment_touch '
+              'WHERE user_id = @userId',
+              values: {'userId': token!.user.id},
+            )).single.toList();
+
+        now = now.add(const Duration(days: 120));
+        await unlink();
+        expect(await touchRow(owner), [createdAt, now]);
+
+        // another user of the file, who never touched the attachment.
+        final other = await EndpointTestUtil.createUserConfirmed(endpoint);
+        await unlink();
+        expect(await touchRow(other), [createdAt, now]);
+
+        final stats = await endpoint.db.tables.fileCloud.countStats(
+          endpoint.db,
+        );
+        expect(stats.attachmentUntouchedMonth, 1);
       });
     });
   });

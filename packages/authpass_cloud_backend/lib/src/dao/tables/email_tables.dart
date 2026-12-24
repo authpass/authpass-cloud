@@ -372,7 +372,7 @@ class EmailTable({required final CryptoService cryptoService})
     switch (filter) {
       case MailMassupdatePostSchemaFilter.messageIds:
         ArgumentError.checkNotNull(messageIds);
-        where = ' AND m.$columnId IN @messageIds';
+        where = ' AND m.$columnId = ANY(@messageIds)';
         whereValues['messageIds'] = messageIds;
         break;
       case MailMassupdatePostSchemaFilter.all:
@@ -385,10 +385,11 @@ class EmailTable({required final CryptoService cryptoService})
     update.checkHasValues();
     return await db.execute(
       '''
-        UPDATE $_tableEmailMessage m 
+        UPDATE $_tableEmailMessage m
         SET ${update.setQuery}
-        FROM $_tableEmailMailbox mb 
-        WHERE mb.$columnUserId = @userId $where''',
+        FROM $_tableEmailMailbox mb
+        WHERE mb.$columnId = m.$_columnMailboxId
+          AND mb.$columnUserId = @userId $where''',
       values: {...whereValues, ...update.setValues},
     );
   }

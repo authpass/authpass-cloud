@@ -144,6 +144,9 @@ class EndpointTestUtil {
 }
 
 extension on AuthPassCloudImpl {
+  Future<int> countUnread(MailboxEntity mailbox) async =>
+      (await db.tables.email.userStatus(db, mailbox.user)).messagesUnread;
+
   Future<void> expectSystemStatus({
     int? userConfirmed,
     int? emailUnconfirmed,
@@ -297,6 +300,51 @@ void main() {
           .requireSuccess();
       final statusAfter = await endpoint.statusGet().requireSuccess();
       expect(statusAfter.mail.messagesUnread, 0);
+    });
+    endpointTest('mark all read ignores messages of other users', (
+      endpoint,
+    ) async {
+      final other = await EndpointTestUtil.createUserWithMailbox(endpoint);
+      await EndpointTestUtil.createMessage(endpoint, other);
+      final own = await EndpointTestUtil.createUserWithMailbox(endpoint);
+      await EndpointTestUtil.createMessage(endpoint, own);
+
+      await endpoint
+          .mailMassupdatePost(
+            MailMassupdatePostSchema(
+              filter: MailMassupdatePostSchemaFilter.all,
+              isRead: true,
+            ),
+          )
+          .requireSuccess();
+
+      expect(await endpoint.countUnread(own), 0);
+      expect(await endpoint.countUnread(other), 1);
+    });
+    endpointTest('mark messages read by id', (endpoint) async {
+      final other = await EndpointTestUtil.createUserWithMailbox(endpoint);
+      final otherId = await EndpointTestUtil.createMessage(endpoint, other);
+      final own = await EndpointTestUtil.createUserWithMailbox(endpoint);
+      final ownId = await EndpointTestUtil.createMessage(endpoint, own);
+      final ownId2 = await EndpointTestUtil.createMessage(endpoint, own);
+      await EndpointTestUtil.createMessage(endpoint, own);
+
+      Future<void> markRead(List<ApiUuid> ids) async => await endpoint
+          .mailMassupdatePost(
+            MailMassupdatePostSchema(
+              filter: MailMassupdatePostSchemaFilter.messageIds,
+              messageIds: ids.map((e) => e.encodeToString()).toList(),
+              isRead: true,
+            ),
+          )
+          .requireSuccess();
+
+      await markRead([]);
+      expect(await endpoint.countUnread(own), 3);
+
+      await markRead([ownId, ownId2, otherId]);
+      expect(await endpoint.countUnread(own), 1);
+      expect(await endpoint.countUnread(other), 1);
     });
     endpointTest('delete user', (endpoint) async {
       final e1 = Faker().internet.email();

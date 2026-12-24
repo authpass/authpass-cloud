@@ -258,17 +258,24 @@ class FileCloudTable({required final CryptoService cryptoService})
   }) async {
     final now = clock.now().toUtc();
     for (final attachmentId in attachmentIds) {
-      await db.executeInsert(
-        tableAttachmentTouch,
-        {
-          _columnAttachmentId: attachmentId,
-          columnUserId: userEntity.id,
-          _columnFileId: fileId,
-          _columnUnlinkAt: now,
+      // Unlinking must not count as a touch, so an existing touch date is kept.
+      // Without one, the attachment was last known to be used when created.
+      await db.execute(
+        '''
+        INSERT INTO $tableAttachmentTouch ($_columnAttachmentId,
+          $columnUserId, $_columnFileId, $_columnTouchAt, $_columnUnlinkAt)
+        SELECT a.$columnId, @userId, @fileId, a.$columnCreatedAt, @now
+        FROM $tableAttachment a WHERE a.$columnId = @attachmentId
+        ON CONFLICT ($_columnAttachmentId, $columnUserId, $_columnFileId)
+          DO UPDATE SET $_columnUnlinkAt = EXCLUDED.$_columnUnlinkAt
+        ''',
+        values: {
+          'attachmentId': attachmentId,
+          'userId': userEntity.id,
+          'fileId': fileId,
+          'now': now,
         },
-        onConflict: OnConflictActionDoUpdate(
-          indexColumns: [_columnAttachmentId, columnUserId, _columnFileId],
-        ),
+        expectedResultCount: 1,
       );
     }
   }
