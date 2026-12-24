@@ -467,6 +467,52 @@ void main() {
         throwsA(isA<NotFoundException>()),
       );
     });
+    endpointTest('delete users whose attachment was copied to another file', (
+      endpoint,
+    ) async {
+      // the entry with the attachment of [uploader] was copied by [other] to
+      // the file of [owner], who did not open the file since then.
+      final token = await share(endpoint, readOnly: false);
+      final uploader = (await EndpointTestUtil.createUserConfirmed(endpoint))!;
+      final uploaderFile = await endpoint
+          .filecloudFilePost(content, fileName: fileName)
+          .requireSuccess();
+      final attachment = await attach(endpoint, uploaderFile.fileToken);
+      login(endpoint, other);
+      await endpoint
+          .filecloudAttachmentTouchPost(
+            AttachmentTouch(
+              file: FileId(fileToken: token),
+              attachmentTokens: [attachment],
+            ),
+          )
+          .requireSuccess();
+
+      Future<void> deleteUser(UserEntity user) async {
+        await endpoint.db.tables.fileCloud.deleteAllForUser(endpoint.db, user);
+        await endpoint.db.execute(
+          'UPDATE ${UserTable.tableUser} SET deleted_at = now() WHERE id = @id',
+          values: {'id': user.id},
+        );
+      }
+
+      Future<List<int>> retrieveAttachment() => endpoint
+          .filecloudAttachmentRetrievePost(
+            AttachmentId(attachmentToken: attachment),
+          )
+          .requireSuccess();
+      await deleteUser(other.user);
+      await deleteUser(uploader.user);
+      login(endpoint, owner);
+      expect(await retrieveAttachment(), content);
+
+      // nobody needs it any more once the last file is gone.
+      await deleteUser(owner.user);
+      await expectLater(
+        retrieveAttachment(),
+        throwsA(isA<NotFoundException>()),
+      );
+    });
     endpointTest('delete user keeps no data which is not needed', (
       endpoint,
     ) async {
