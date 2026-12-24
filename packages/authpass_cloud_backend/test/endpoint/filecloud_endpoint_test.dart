@@ -452,6 +452,72 @@ void main() {
         retrieveAttachment(ownAttachment),
         throwsA(isA<NotFoundException>()),
       );
+
+      // nobody needs it any more once the file is gone as well.
+      await endpoint.db.execute(
+        'UPDATE ${UserTable.tableUser} SET deleted_at = now() WHERE id = @id',
+        values: {'id': other.user.id},
+      );
+      await endpoint.db.tables.fileCloud.deleteAllForUser(
+        endpoint.db,
+        owner.user,
+      );
+      await expectLater(
+        retrieveAttachment(attachment),
+        throwsA(isA<NotFoundException>()),
+      );
+    });
+    endpointTest('delete user keeps no data which is not needed', (
+      endpoint,
+    ) async {
+      final token = await share(endpoint, readOnly: false);
+      login(endpoint, owner);
+      final deletedFile = await endpoint
+          .filecloudFilePost(content, fileName: fileName)
+          .requireSuccess();
+      final deletedShare = await endpoint
+          .filecloudFileTokenCreatePost(
+            FilecloudFileTokenCreatePostSchema(
+              fileToken: deletedFile.fileToken,
+              label: 'share',
+              readOnly: false,
+            ),
+          )
+          .requireSuccess();
+      final ownerAttachment = await attach(endpoint, fileToken);
+
+      login(endpoint, other);
+      AttachmentTouch body(String attachment) => AttachmentTouch(
+        file: FileId(fileToken: token),
+        attachmentTokens: [attachment],
+      );
+      await endpoint
+          .filecloudAttachmentTouchPost(body(ownerAttachment))
+          .requireSuccess();
+      final unlinked = await attach(endpoint, token);
+      await endpoint
+          .filecloudAttachmentUnlinkPost(body(unlinked))
+          .requireSuccess();
+      await attach(endpoint, deletedShare.fileToken);
+      login(endpoint, owner);
+      await endpoint
+          .filecloudFileDeletePost(FileId(fileToken: deletedFile.fileToken))
+          .requireSuccess();
+
+      await endpoint.db.tables.fileCloud.deleteAllForUser(
+        endpoint.db,
+        other.user,
+      );
+
+      Future<List<Object?>> column(String sql) async =>
+          (await endpoint.db.query(sql)).map((row) => row.first).toList();
+      expect(await column('SELECT id::text FROM filecloud_attachment'), [
+        ownerAttachment,
+      ]);
+      expect(
+        await column('SELECT user_id::text FROM filecloud_attachment_touch'),
+        [owner.user.id],
+      );
     });
     endpointTest('touch and unlink check the token', (endpoint) async {
       final token = await share(endpoint, readOnly: true);

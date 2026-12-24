@@ -797,24 +797,48 @@ class FileCloudTable({required final CryptoService cryptoService})
     UserEntity user,
   ) async {
     final ret = DbUpdateTracker('filecloud');
-    // This includes touches of other users. Touches of this user in files of
-    // other users are kept, because those files still need the attachments.
-    await ret.track(
-      tableAttachmentTouch,
-      () async => await db.query(
-        'DELETE FROM $tableAttachmentTouch WHERE $_columnFileId IN (SELECT $columnId FROM $tableFile WHERE $columnUserId = @userId)',
+    final untouchedAttachmentIds = <String>[];
+    // Deletes the touches of all users in files of this user, and the touches
+    // of this user in files of other users. The latter are only kept for
+    // attachments this user added and which those files still need.
+    await ret.track(tableAttachmentTouch, () async {
+      final result = await db.query(
+        '''
+        DELETE FROM $tableAttachmentTouch at
+        WHERE at.$_columnFileId IN (
+            SELECT $columnId FROM $tableFile WHERE $columnUserId = @userId)
+          OR (at.$columnUserId = @userId AND NOT (
+            at.$_columnUnlinkAt IS NULL
+            AND EXISTS (SELECT 1 FROM $tableAttachment a
+              WHERE a.$columnId = at.$_columnAttachmentId
+                AND a.$columnUserId = @userId)
+            AND EXISTS (SELECT 1 FROM $tableFile f
+              WHERE f.$columnId = at.$_columnFileId
+                AND f.$_columnDeletedAt IS NULL)
+          ))
+        RETURNING at.$_columnAttachmentId::text
+        ''',
         values: {'userId': user.id},
-      ),
-    );
+      );
+      untouchedAttachmentIds.addAll(result.map((row) => row[0] as String));
+      return result;
+    });
+    // Besides the attachments of this user, this deletes those which had been
+    // kept for a file of this user when the user who added them was deleted.
     await ret.track(
       tableAttachment,
       () async => await db.query(
-        'DELETE FROM $tableAttachment a '
-        'WHERE a.$columnUserId = @userId '
-        'AND NOT EXISTS ('
-        'SELECT 1 FROM $tableAttachmentTouch at WHERE at.$_columnAttachmentId = a.$columnId'
-        ')',
-        values: {'userId': user.id},
+        '''
+        DELETE FROM $tableAttachment a
+        WHERE (a.$columnUserId = @userId
+            OR (a.$columnId = ANY(@untouchedIds)
+              AND EXISTS (SELECT 1 FROM ${UserTable.tableUser} u
+                WHERE u.$columnId = a.$columnUserId
+                  AND u.$columnDeletedAt IS NOT NULL)))
+          AND NOT EXISTS (SELECT 1 FROM $tableAttachmentTouch at
+            WHERE at.$_columnAttachmentId = a.$columnId)
+        ''',
+        values: {'userId': user.id, 'untouchedIds': untouchedAttachmentIds},
       ),
     );
     await ret.track(
