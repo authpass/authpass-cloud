@@ -25,12 +25,12 @@ void main() {
     );
 
     final bi = BestIcon(requestTimeout: requestTimeout);
+    addTearDown(bi.dispose);
     await expectLater(
       bi.fetchImages(Uri.parse('http://127.0.0.1:${server.port}/')),
       throwsA(isA<TimeoutException>()),
     );
-    expect(connectionClosed.isCompleted, isFalse);
-    bi.dispose();
+    // Without waiting for [BestIcon.dispose].
     await connectionClosed.future.timeout(const Duration(seconds: 5));
   });
 

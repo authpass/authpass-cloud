@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -192,16 +193,36 @@ class BestIcon({
     HttpClient()..connectionTimeout = const Duration(seconds: 5),
   );
 
-  Future<Response> _requestGet(Uri uri, {int count = 0}) async {
+  /// Runs [load] and aborts its requests once [requestTimeout] is over.
+  Future<T> _withTimeout<T>(
+    Future<T> Function(Future<void> abortTrigger) load,
+  ) async {
+    final abort = Completer<void>();
+    final timer = Timer(requestTimeout, abort.complete);
+    try {
+      return await load(abort.future);
+    } on RequestAbortedException {
+      throw TimeoutException('No complete response.', requestTimeout);
+    } finally {
+      timer.cancel();
+    }
+  }
+
+  Future<Response> _requestGet(
+    Uri uri,
+    Future<void> abortTrigger, {
+    int count = 0,
+  }) async {
     if (count > 10) {
       throw StateError('Too many redirects for $uri, after $count.');
     }
-    final req = Request('GET', uri)..followRedirects = false;
+    final req = AbortableRequest('GET', uri, abortTrigger: abortTrigger)
+      ..followRedirects = false;
     final response = await Response.fromStream(await _client.send(req));
     final location = response.headers[HttpHeaders.locationHeader];
     if (location != null) {
       final locationUri = uri.resolve(location);
-      return await _requestGet(locationUri, count: count + 1);
+      return await _requestGet(locationUri, abortTrigger, count: count + 1);
     }
 
     _requireSuccess(response);
@@ -240,9 +261,17 @@ class BestIcon({
     final images = (await Future.wait(
       imageLinks.map((imageLink) async {
         try {
-          final response = await _client
-              .get(imageLink.uri)
-              .timeout(requestTimeout);
+          final response = await _withTimeout(
+            (abortTrigger) async => Response.fromStream(
+              await _client.send(
+                AbortableRequest(
+                  'GET',
+                  imageLink.uri,
+                  abortTrigger: abortTrigger,
+                ),
+              ),
+            ),
+          );
           _requireSuccess(response, acceptOnly: HttpStatus.ok);
           final contentType = ArgumentError.checkNotNull(
             response.headers[HttpHeaders.contentTypeHeader],
@@ -296,7 +325,9 @@ class BestIcon({
   }
 
   Future<MapEntry<Uri, List<ImageLink>>> _findImageLinks(Uri uri) async {
-    final response = await _requestGet(uri).timeout(requestTimeout);
+    final response = await _withTimeout(
+      (abortTrigger) => _requestGet(uri, abortTrigger),
+    );
     final baseUri = response.request?.url ?? uri;
     _requireSuccess(response);
     final dom = parse(response.body, sourceUrl: baseUri.toString());
@@ -393,7 +424,7 @@ class BestIcon({
     return darkPixelCount / count;
   }
 
-  /// Closes all connections, including those of requests which timed out.
+  /// Closes all connections.
   void dispose() {
     _client.close();
   }
