@@ -19,8 +19,11 @@ RUN dart compile exe \
 
 # alpine:3.12.0
 #FROM alpine@sha256:a15790640a6690aa1730c38cf0a440e2aa44aaca9b0e8931a9f2b0d7cc90fd65
-#FROM gcr.io/distroless/base-debian12
-FROM gcr.io/distroless/base-debian12@sha256:fabbf1c0c357a3d42550111351daed089b20a2c954df13ee2fcff60602515e84
+# Debian 12 only runs on Docker 20.10.10 or later. Older versions block the
+# clone3 call of its glibc, so Dart crashes with "Could not start thread".
+# arm64 executables do not run on Debian 11, build with --platform linux/amd64.
+#FROM gcr.io/distroless/base-debian11
+FROM gcr.io/distroless/base-debian11@sha256:ac69aa622ea5dcbca0803ca877d47d069f51bd4282d5c96977e0390d7d256455
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=2s CMD ["/authpass_backend.exe", "healthcheck"]
 
