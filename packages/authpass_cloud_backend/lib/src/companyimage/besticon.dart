@@ -7,6 +7,7 @@ import 'package:collection/collection.dart';
 import 'package:dartx/dartx.dart' show IterableDistinctBy;
 import 'package:html/parser.dart' show parse;
 import 'package:http/http.dart';
+import 'package:http/io_client.dart';
 import 'package:image/image.dart';
 import 'package:logging/logging.dart';
 
@@ -230,18 +231,15 @@ extension MyIterableWhereNotNull<E> on Iterable<E?> {
 }
 
 class BestIcon {
-  Client? __client;
-  Client get _client => __client ??= _createClient();
+  BestIcon({this.requestTimeout = const Duration(seconds: 10)});
 
-  Client _createClient() {
-    final c = Client();
-    if (c is HttpClient) {
-      final httpClient = c as HttpClient;
-      _logger.finer('Setting http client connection timeout.');
-      httpClient.connectionTimeout = const Duration(seconds: 5);
-    }
-    return c;
-  }
+  /// Limits loading the page, including redirects, and then each image.
+  /// Callers hold a database transaction, so an unresponsive website must
+  /// not keep them waiting.
+  final Duration requestTimeout;
+
+  final Client _client =
+      IOClient(HttpClient()..connectionTimeout = const Duration(seconds: 5));
 
   Future<Response> _requestGet(Uri uri, {int count = 0}) async {
     if (count > 10) {
@@ -293,7 +291,8 @@ class BestIcon {
     final imageLinks = imageLinkResult.value;
     final images = (await Future.wait(imageLinks.map((imageLink) async {
       try {
-        final response = await _client.get(imageLink.uri);
+        final response =
+            await _client.get(imageLink.uri).timeout(requestTimeout);
         _requireSuccess(response, acceptOnly: HttpStatus.ok);
         final contentType = ArgumentError.checkNotNull(
             response.headers[HttpHeaders.contentTypeHeader],
@@ -347,7 +346,7 @@ class BestIcon {
   }
 
   Future<MapEntry<Uri, List<ImageLink>>> _findImageLinks(Uri uri) async {
-    final response = await _requestGet(uri);
+    final response = await _requestGet(uri).timeout(requestTimeout);
     final baseUri = response.request?.url ?? uri;
     _requireSuccess(response);
     final dom = parse(response.body, sourceUrl: baseUri.toString());
@@ -432,9 +431,9 @@ class BestIcon {
     return darkPixelCount / count;
   }
 
+  /// Closes all connections, including those of requests which timed out.
   void dispose() {
-    __client?.close();
-    __client = null;
+    _client.close();
   }
 }
 
