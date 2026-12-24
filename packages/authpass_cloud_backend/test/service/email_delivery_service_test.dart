@@ -14,7 +14,9 @@ import '../test_utils.dart';
 
 @isTest
 void databaseTest(
-    String description, Future<void> Function(DatabaseTransaction db) body) {
+  String description,
+  Future<void> Function(DatabaseTransaction db) body,
+) {
   test(description, () async {
     final db = await TestUtils.setUpDatabase();
     try {
@@ -30,21 +32,30 @@ void databaseTest(
 void main() {
   databaseTest('Deliver email', (db) async {
     final userRepository = UserRepository(db);
-    final user =
-        await userRepository.createUserOrConfirmEmail('a@b.com', 'unit test');
+    final user = await userRepository.createUserOrConfirmEmail(
+      'a@b.com',
+      'unit test',
+    );
 
     await userRepository.confirmEmailAddress(user.token);
-    final emailRepository =
-        EmailRepository(db: db, cryptoService: CryptoService(), env: DevEnv());
-    final address = await emailRepository.createAddress(user.authToken!.user,
-        label: '', clientEntryUuid: '');
+    final emailRepository = EmailRepository(
+      db: db,
+      cryptoService: CryptoService(),
+      env: DevEnv(),
+    );
+    final address = await emailRepository.createAddress(
+      user.authToken!.user,
+      label: '',
+      clientEntryUuid: '',
+    );
 
     final email = EmailDeliveryService();
-    final bodyEmail =
-        await File('test/service/email_example.txt').readAsString();
+    final bodyEmail = await File('test/service/email_example.txt')
+        .readAsString();
     final body = bodyEmail.replaceAll(
-        RegExp(r'delivered-to:.*', caseSensitive: false),
-        'delivered-to: $address');
+      RegExp(r'delivered-to:.*', caseSensitive: false),
+      'delivered-to: $address',
+    );
     final statusCode = await email.deliverEmail(db, body);
     expect(statusCode, MailSystemStatusCodes.success);
   });

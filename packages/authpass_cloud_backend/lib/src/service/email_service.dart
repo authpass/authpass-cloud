@@ -11,9 +11,13 @@ final _logger = Logger('authpass.email_service');
 abstract class EmailService {
   Future<void> sendEmailConfirmationToken(String recipient, String url);
   Future<void> sendEmailConfirmationForUserDeleteToken(
-      String recipient, String url);
+    String recipient,
+    String url,
+  );
   Future<void> forwardMimeMessage(
-      String mimeMessageContent, String recipientEmail);
+    String mimeMessageContent,
+    String recipientEmail,
+  );
 }
 
 abstract class EmailServiceImpl extends EmailService {
@@ -22,7 +26,8 @@ abstract class EmailServiceImpl extends EmailService {
     await sendEmail(
       recipient: recipient,
       subject: 'Email Confirmation',
-      body: '''
+      body:
+          '''
 Hello,
 
 Please confirm your email address by visiting the following URL:
@@ -36,11 +41,14 @@ Best Regards,
 
   @override
   Future<void> sendEmailConfirmationForUserDeleteToken(
-      String recipient, String url) async {
+    String recipient,
+    String url,
+  ) async {
     await sendEmail(
       recipient: recipient,
       subject: 'Delete Account: Email Confirmation',
-      body: '''
+      body:
+          '''
 Hello,
 
 To delete your account please visit the following URL and confirm your email address:
@@ -62,30 +70,43 @@ Best Regards,
 
 class FakeEmailService extends EmailServiceImpl {
   @override
-  Future<void> sendEmail(
-      {String? recipient, String? subject, String? body}) async {
+  Future<void> sendEmail({
+    String? recipient,
+    String? subject,
+    String? body,
+  }) async {
     _logger.info('Simulated outbound email.');
   }
 
   @override
   Future<void> forwardMimeMessage(
-      String? mimeMessageContent, String recipientEmail) {
+    String? mimeMessageContent,
+    String recipientEmail,
+  ) {
     throw UnimplementedError();
   }
 }
 
-class MailerEmailService extends EmailServiceImpl {
-  MailerEmailService({required this.emailConfig, this.send = mailer.send})
-      : smtpConfig = ArgumentError.checkNotNull(emailConfig.smtp);
-
-  final EmailConfig emailConfig;
-  final EmailSmtpConfig smtpConfig;
-  final Future<mailer.SendReport> Function(mailer.Message, smtp.SmtpServer,
-      {Duration? timeout}) send;
+class MailerEmailService({
+  required final EmailConfig emailConfig,
+  final Future<mailer.SendReport> Function(
+        mailer.Message,
+        smtp.SmtpServer, {
+        Duration? timeout,
+      })
+      send =
+      mailer.send,
+}) extends EmailServiceImpl {
+  final EmailSmtpConfig smtpConfig = ArgumentError.checkNotNull(
+    emailConfig.smtp,
+  );
 
   @override
-  Future<void> sendEmail(
-      {String? recipient, String? subject, String? body}) async {
+  Future<void> sendEmail({
+    String? recipient,
+    String? subject,
+    String? body,
+  }) async {
     _logger.fine('Sending outbound email.');
     final message = mailer.Message()
       ..from = mailer.Address(emailConfig.fromAddress, emailConfig.fromName)
@@ -113,25 +134,35 @@ class MailerEmailService extends EmailServiceImpl {
 
   @override
   Future<void> forwardMimeMessage(
-      String mimeMessageContent, String recipientEmail) {
+    String mimeMessageContent,
+    String recipientEmail,
+  ) {
     return withoutLibraryPrints(
-        () => _forward(mimeMessageContent, recipientEmail));
+      () => _forward(mimeMessageContent, recipientEmail),
+    );
   }
 
   Future<void> _forward(
-      String mimeMessageContent, String recipientEmail) async {
-    final originalMessage =
-        enough.MimeMessage.parseFromText(mimeMessageContent);
+    String mimeMessageContent,
+    String recipientEmail,
+  ) async {
+    final originalMessage = enough.MimeMessage.parseFromText(
+      mimeMessageContent,
+    );
     final newMessage = enough.MessageBuilder.prepareForwardMessage(
-        originalMessage,
-        from: originalMessage.to?.first);
+      originalMessage,
+      from: originalMessage.to?.first,
+    );
     newMessage.to = [enough.MailAddress(null, recipientEmail)];
     final message = newMessage.buildMimeMessage();
 
     final client = enough.SmtpClient(smtpConfig.host);
     // TODO: What happens on connection errors?
-    await client.connectToServer(smtpConfig.host, smtpConfig.port,
-        isSecure: smtpConfig.ssl);
+    await client.connectToServer(
+      smtpConfig.host,
+      smtpConfig.port,
+      isSecure: smtpConfig.ssl,
+    );
     await client.ehlo().expectOkStatus('ehlo');
     final username = smtpConfig.username;
     if (username != null) {

@@ -6,66 +6,59 @@ import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
 import 'package:openapi_base/openapi_base.dart';
 import 'package:postgres_utils/postgres_utils.dart';
-import 'package:quiver/check.dart';
-import 'package:quiver/core.dart';
 
 final _logger = Logger('authpass.email_tables');
 
-class EmailTable extends TableBase with TableConstants {
-  EmailTable({required this.cryptoService});
-
-  static const _TABLE_EMAIL_MAILBOX = 'email_mailbox';
-  static const _TABLE_EMAIL_MESSAGE = 'email_message';
-  static const COLUMN_USER_ID = UserTable.COLUMN_USER_ID;
-  static const _COLUMN_LABEL = 'label';
-  static const SUBJECT_MAX_LENGTH = 200;
+class EmailTable({required final CryptoService cryptoService})
+    extends TableBase
+    with TableConstants {
+  static const _tableEmailMailbox = 'email_mailbox';
+  static const _tableEmailMessage = 'email_message';
+  static const columnUserId = UserTable.columnUserId;
+  static const _columnLabel = 'label';
+  static const subjectMaxLength = 200;
 
   /// client provided uuid so the client can match the mailbox with a
   /// password entry.
-  static const _COLUMN_CLIENT_ENTRY_UUID = 'client_entry_uuid';
-  static const _COLUMN_ADDRESS = 'address';
-  static const _COLUMN_MAILBOX_ID = 'mailbox_id';
-  static const _COLUMN_SUBJECT = 'subject';
+  static const _columnClientEntryUuid = 'client_entry_uuid';
+  static const _columnAddress = 'address';
+  static const _columnMailboxId = 'mailbox_id';
+  static const _columnSubject = 'subject';
 
   /// message body (header + body) of the email.
-  static const _COLUMN_MESSAGE = 'message';
-  static const _COLUMN_SIZE = 'size';
-  static const _COLUMN_SENDER = 'sender';
-  static const _COLUMN_READ_AT = 'read_at';
-  static const _COLUMN_DELETED_AT = 'deleted_at';
-  static const _COLUMN_DISABLED_AT = 'disabled_at';
-  static const _COLUMN_HIDDEN_AT = 'hidden_at';
-
-  final CryptoService cryptoService;
+  static const _columnMessage = 'message';
+  static const _columnSize = 'size';
+  static const _columnSender = 'sender';
+  static const _columnReadAt = 'read_at';
+  static const _columnDeletedAt = 'deleted_at';
+  static const _columnDisabledAt = 'disabled_at';
+  static const _columnHiddenAt = 'hidden_at';
 
   @override
-  List<String> get tables => [
-        _TABLE_EMAIL_MAILBOX,
-        _TABLE_EMAIL_MESSAGE,
-      ];
+  List<String> get tables => [_tableEmailMailbox, _tableEmailMessage];
 
   Future<void> createTables(DatabaseTransactionBase db) async {
     await db.execute('''
-    CREATE TABLE $_TABLE_EMAIL_MAILBOX (
+    CREATE TABLE $_tableEmailMailbox (
       $specColumnIdPrimaryKey,
-      $_COLUMN_ADDRESS varchar not null unique,
-      $_COLUMN_LABEL varchar not null,
-      $_COLUMN_CLIENT_ENTRY_UUID varchar not null,
-      $COLUMN_USER_ID uuid not null 
-        REFERENCES ${UserTable.TABLE_USER} ($columnId),
+      $_columnAddress varchar not null unique,
+      $_columnLabel varchar not null,
+      $_columnClientEntryUuid varchar not null,
+      $columnUserId uuid not null 
+        REFERENCES ${UserTable.tableUser} ($columnId),
       $specColumnCreatedAt
     );
-    CREATE INDEX mailbox_address ON $_TABLE_EMAIL_MAILBOX ($_COLUMN_ADDRESS);
+    CREATE INDEX mailbox_address ON $_tableEmailMailbox ($_columnAddress);
     
-    CREATE TABLE $_TABLE_EMAIL_MESSAGE (
+    CREATE TABLE $_tableEmailMessage (
       $specColumnIdPrimaryKey,
-      $_COLUMN_MAILBOX_ID uuid not null
-        REFERENCES $_TABLE_EMAIL_MAILBOX ($columnId),
-      $_COLUMN_MESSAGE TEXT not null,
-      $_COLUMN_SIZE INTEGER not null,
-      $_COLUMN_SENDER VARCHAR not null,
-      $_COLUMN_SUBJECT VARCHAR($SUBJECT_MAX_LENGTH) not null,
-      $_COLUMN_READ_AT $typeTimestamp,
+      $_columnMailboxId uuid not null
+        REFERENCES $_tableEmailMailbox ($columnId),
+      $_columnMessage TEXT not null,
+      $_columnSize INTEGER not null,
+      $_columnSender VARCHAR not null,
+      $_columnSubject VARCHAR($subjectMaxLength) not null,
+      $_columnReadAt $typeTimestamp,
       $specColumnCreatedAt
     );
     ''');
@@ -73,15 +66,15 @@ class EmailTable extends TableBase with TableConstants {
 
   Future<void> migrate4(DatabaseTransactionBase db) async {
     await db.execute('''
-    ALTER TABLE $_TABLE_EMAIL_MESSAGE ADD COLUMN $_COLUMN_DELETED_AT $typeTimestamp
+    ALTER TABLE $_tableEmailMessage ADD COLUMN $_columnDeletedAt $typeTimestamp
     ''');
   }
 
   Future<void> migrate5(DatabaseTransactionBase db) async {
     await db.execute('''
-    ALTER TABLE $_TABLE_EMAIL_MAILBOX ADD COLUMN $_COLUMN_DELETED_AT $typeTimestamp;
-    ALTER TABLE $_TABLE_EMAIL_MAILBOX ADD COLUMN $_COLUMN_DISABLED_AT $typeTimestamp;
-    ALTER TABLE $_TABLE_EMAIL_MAILBOX ADD COLUMN $_COLUMN_HIDDEN_AT $typeTimestamp;
+    ALTER TABLE $_tableEmailMailbox ADD COLUMN $_columnDeletedAt $typeTimestamp;
+    ALTER TABLE $_tableEmailMailbox ADD COLUMN $_columnDisabledAt $typeTimestamp;
+    ALTER TABLE $_tableEmailMailbox ADD COLUMN $_columnHiddenAt $typeTimestamp;
     ''');
   }
 
@@ -92,75 +85,86 @@ class EmailTable extends TableBase with TableConstants {
     required String address,
     required String clientEntryUuid,
   }) async {
-    checkArgument(address.contains('@'),
-        message: () => 'Address must be a full email address.');
+    if (!address.contains('@')) {
+      throw ArgumentError('Address must be a full email address.');
+    }
 
     final id = cryptoService.createSecureUuid();
 
-    await db.executeInsert(_TABLE_EMAIL_MAILBOX, {
+    await db.executeInsert(_tableEmailMailbox, {
       columnId: id,
-      COLUMN_USER_ID: userEntity.id,
-      _COLUMN_ADDRESS: address,
-      _COLUMN_LABEL: label,
-      _COLUMN_CLIENT_ENTRY_UUID: clientEntryUuid,
+      columnUserId: userEntity.id,
+      _columnAddress: address,
+      _columnLabel: label,
+      _columnClientEntryUuid: clientEntryUuid,
     });
   }
 
   Future<void> updateMailbox(
     DatabaseTransactionBase db,
     String mailboxId, {
-    Optional<String>? label,
-    Optional<String?>? clientEntryUuid,
-    Optional<DateTime>? deletedAt,
-    Optional<DateTime>? disabledAt,
-    Optional<DateTime>? hiddenAt,
+    NewValue<String>? label,
+    NewValue<String?>? clientEntryUuid,
+    NewValue<DateTime?>? deletedAt,
+    NewValue<DateTime?>? disabledAt,
+    NewValue<DateTime?>? hiddenAt,
   }) async {
     await db.executeUpdate(
-      _TABLE_EMAIL_MAILBOX,
+      _tableEmailMailbox,
       set: {
-        _COLUMN_LABEL: label,
-        _COLUMN_CLIENT_ENTRY_UUID: clientEntryUuid,
-        _COLUMN_DELETED_AT: deletedAt,
-        _COLUMN_DISABLED_AT: disabledAt,
-        _COLUMN_HIDDEN_AT: hiddenAt,
+        if (label case (:final value)) _columnLabel: value,
+        if (clientEntryUuid case (:final value)) _columnClientEntryUuid: value,
+        if (deletedAt case (:final value)) _columnDeletedAt: value,
+        if (disabledAt case (:final value)) _columnDisabledAt: value,
+        if (hiddenAt case (:final value)) _columnHiddenAt: value,
       },
       where: {'id': mailboxId},
-      setContainsOptional: true,
     );
   }
 
-  Future<MailboxEntity?> findMailbox(DatabaseTransactionBase db,
-      {String? address, String? mailboxId}) async {
+  Future<MailboxEntity?> findMailbox(
+    DatabaseTransactionBase db, {
+    String? address,
+    String? mailboxId,
+  }) async {
     assert(address != null || mailboxId != null);
     final where = SimpleWhere({
-      _COLUMN_ADDRESS: address,
+      _columnAddress: address,
       columnId: mailboxId,
     }, filterNullValues: true);
-    return await db.query(
-        '''SELECT $columnId, $_COLUMN_ADDRESS, $COLUMN_USER_ID, $_COLUMN_DISABLED_AT 
-            FROM $_TABLE_EMAIL_MAILBOX
-            WHERE $_COLUMN_DELETED_AT IS NULL AND ${where.sql()}''',
-        values: where.conditions).singleOrNull((row) => MailboxEntity(
-          id: row[0] as String,
-          address: row[1] as String,
-          user: UserEntity(id: row[2] as String),
-          deletedAt: null,
-          disabledAt: row[3] as DateTime?,
-        ));
+    return await db
+        .query(
+          '''SELECT $columnId, $_columnAddress, $columnUserId, $_columnDisabledAt 
+            FROM $_tableEmailMailbox
+            WHERE $_columnDeletedAt IS NULL AND ${where.sql()}''',
+          values: where.conditions,
+        )
+        .singleOrNull(
+          (row) => MailboxEntity(
+            id: row[0] as String,
+            address: row[1] as String,
+            user: UserEntity(id: row[2] as String),
+            deletedAt: null,
+            disabledAt: row[3] as DateTime?,
+          ),
+        );
   }
 
   Future<List<Mailbox>> findMailboxAll(
-      DatabaseTransactionBase db, UserEntity user) async {
-    final result = await db.query('''
-        SELECT $columnId, $_COLUMN_ADDRESS, $columnCreatedAt, 
-                $_COLUMN_LABEL, $_COLUMN_CLIENT_ENTRY_UUID,
-                $_COLUMN_DISABLED_AT
-        FROM $_TABLE_EMAIL_MAILBOX 
-        WHERE $COLUMN_USER_ID = @userId AND $_COLUMN_DELETED_AT IS NULL
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) async {
+    final result = await db.query(
+      '''
+        SELECT $columnId, $_columnAddress, $columnCreatedAt, 
+                $_columnLabel, $_columnClientEntryUuid,
+                $_columnDisabledAt
+        FROM $_tableEmailMailbox 
+        WHERE $columnUserId = @userId AND $_columnDeletedAt IS NULL
         ORDER BY $columnCreatedAt DESC
-        ''', values: {
-      'userId': user.id,
-    });
+        ''',
+      values: {'userId': user.id},
+    );
     return result
         .map(
           (row) => Mailbox(
@@ -183,14 +187,14 @@ class EmailTable extends TableBase with TableConstants {
     required String message,
   }) async {
     final id = cryptoService.createSecureUuid();
-    await db.executeInsert(_TABLE_EMAIL_MESSAGE, {
+    await db.executeInsert(_tableEmailMessage, {
       columnId: id,
       columnCreatedAt: clock.now().toUtc(),
-      _COLUMN_MAILBOX_ID: mailbox.id,
-      _COLUMN_MESSAGE: message,
-      _COLUMN_SENDER: sender,
-      _COLUMN_SIZE: message.length,
-      _COLUMN_SUBJECT: subject.maxLength(SUBJECT_MAX_LENGTH),
+      _columnMailboxId: mailbox.id,
+      _columnMessage: message,
+      _columnSender: sender,
+      _columnSize: message.length,
+      _columnSubject: subject.maxLength(subjectMaxLength),
     });
     return ApiUuid.parse(id);
   }
@@ -222,8 +226,14 @@ class EmailTable extends TableBase with TableConstants {
     required DateTime until,
     DateTime? since,
   }) async {
-    return await _findEmailsForUser(db, user,
-        offset: offset, limit: limit, until: until, since: since);
+    return await _findEmailsForUser(
+      db,
+      user,
+      offset: offset,
+      limit: limit,
+      until: until,
+      since: since,
+    );
   }
 
   Future<List<EmailMessageEntity>> _findEmailsForUser(
@@ -237,54 +247,66 @@ class EmailTable extends TableBase with TableConstants {
   }) async {
     final sinceFilter = since == null ? '' : ' AND m.$columnCreatedAt > @since';
     final messageIdFilter = messageId == null ? '' : ' AND m.id = @messageId';
-    final untilFilter =
-        until == null ? '' : ' AND m.$columnCreatedAt <= @until ';
-    final result = await db.query('''
-    SELECT m.$columnId, m.$_COLUMN_SUBJECT, m.$_COLUMN_SENDER, 
-      m.$columnCreatedAt, m.$_COLUMN_MAILBOX_ID, m.$_COLUMN_SIZE,
-      m.$_COLUMN_READ_AT, m.$_COLUMN_DELETED_AT
-    FROM $_TABLE_EMAIL_MESSAGE m INNER JOIN $_TABLE_EMAIL_MAILBOX mb ON mb.$columnId = m.$_COLUMN_MAILBOX_ID
+    final untilFilter = until == null
+        ? ''
+        : ' AND m.$columnCreatedAt <= @until ';
+    final result = await db.query(
+      '''
+    SELECT m.$columnId, m.$_columnSubject, m.$_columnSender, 
+      m.$columnCreatedAt, m.$_columnMailboxId, m.$_columnSize,
+      m.$_columnReadAt, m.$_columnDeletedAt
+    FROM $_tableEmailMessage m INNER JOIN $_tableEmailMailbox mb ON mb.$columnId = m.$_columnMailboxId
     WHERE 
-      mb.$COLUMN_USER_ID = @userId 
-      AND m.$_COLUMN_DELETED_AT IS NULL
-      AND mb.$_COLUMN_DELETED_AT IS NULL
+      mb.$columnUserId = @userId 
+      AND m.$_columnDeletedAt IS NULL
+      AND mb.$_columnDeletedAt IS NULL
       $untilFilter
       $sinceFilter
       $messageIdFilter
     ORDER BY m.$columnCreatedAt DESC, m.$columnId
     LIMIT @limit OFFSET @offset
-    ''', values: {
-      'userId': user.id,
-      if (until != null) 'until': until,
-      'limit': limit,
-      'offset': offset,
-      if (since != null) 'since': since,
-      if (messageId != null) 'messageId': messageId,
-    });
+    ''',
+      values: {
+        'userId': user.id,
+        'until': ?until,
+        'limit': limit,
+        'offset': offset,
+        'since': ?since,
+        'messageId': ?messageId,
+      },
+    );
     return result
-        .map((row) => EmailMessageEntity(
-              id: row[0] as String,
-              subject: row[1] as String,
-              sender: row[2] as String,
-              createdAt: row[3] as DateTime,
-              mailboxEntryUuid: row[4] as String,
-              size: row[5] as int,
-              readAt: row[6] as DateTime?,
-              deletedAt: row[7] as DateTime?,
-            ))
+        .map(
+          (row) => EmailMessageEntity(
+            id: row[0] as String,
+            subject: row[1] as String,
+            sender: row[2] as String,
+            createdAt: row[3] as DateTime,
+            mailboxEntryUuid: row[4] as String,
+            size: row[5] as int,
+            readAt: row[6] as DateTime?,
+            deletedAt: row[7] as DateTime?,
+          ),
+        )
         .toList();
   }
 
   Future<String?> findEmailMessageBody(
-      DatabaseTransactionBase db, UserEntity user,
-      {required String messageId}) async {
-    final message =
-        await db.query('''SELECT m.$_COLUMN_MESSAGE, mb.$COLUMN_USER_ID 
-    FROM $_TABLE_EMAIL_MESSAGE m 
-      INNER JOIN $_TABLE_EMAIL_MAILBOX mb ON mb.$columnId = m.$_COLUMN_MAILBOX_ID
+    DatabaseTransactionBase db,
+    UserEntity user, {
+    required String messageId,
+  }) async {
+    final message = await db.query(
+      '''SELECT m.$_columnMessage, mb.$columnUserId 
+    FROM $_tableEmailMessage m 
+      INNER JOIN $_tableEmailMailbox mb ON mb.$columnId = m.$_columnMailboxId
     WHERE m.$columnId = @id
-      ''', values: {'id': messageId});
-    checkState(message.length <= 1);
+      ''',
+      values: {'id': messageId},
+    );
+    if (message.length > 1) {
+      throw StateError('Message ID is not unique.');
+    }
     if (message.isEmpty) {
       _logger.warning('Unknown message ID.');
       return null;
@@ -310,25 +332,29 @@ class EmailTable extends TableBase with TableConstants {
     required DateTime? readAt,
     required DateTime? deletedAt,
   }) async {
-    await db.executeUpdate(_TABLE_EMAIL_MESSAGE, set: {
-      _COLUMN_READ_AT: readAt,
-      _COLUMN_DELETED_AT: deletedAt,
-    }, where: {
-      'id': messageId
-    });
+    await db.executeUpdate(
+      _tableEmailMessage,
+      set: {_columnReadAt: readAt, _columnDeletedAt: deletedAt},
+      where: {'id': messageId},
+    );
   }
 
   Future<UserEmailStatusEntity> userStatus(
-      DatabaseTransactionBase db, UserEntity user) async {
-    final result = await db.query('''
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) async {
+    final result = await db.query(
+      '''
     SELECT count(m.id) 
-    FROM $_TABLE_EMAIL_MESSAGE m 
-      INNER JOIN $_TABLE_EMAIL_MAILBOX mb ON mb.$columnId = m.$_COLUMN_MAILBOX_ID
-    WHERE mb.$_COLUMN_DELETED_AT IS NULL 
-      AND m.$_COLUMN_DELETED_AT IS NULL 
-      AND m.$_COLUMN_READ_AT IS NULL
-      AND mb.$COLUMN_USER_ID = @userId
-     ''', values: {'userId': user.id});
+    FROM $_tableEmailMessage m 
+      INNER JOIN $_tableEmailMailbox mb ON mb.$columnId = m.$_columnMailboxId
+    WHERE mb.$_columnDeletedAt IS NULL 
+      AND m.$_columnDeletedAt IS NULL 
+      AND m.$_columnReadAt IS NULL
+      AND mb.$columnUserId = @userId
+     ''',
+      values: {'userId': user.id},
+    );
 
     final row = result.single;
     return UserEmailStatusEntity(messagesUnread: row[0] as int);
@@ -339,12 +365,10 @@ class EmailTable extends TableBase with TableConstants {
     UserEntity user,
     MailMassupdatePostSchemaFilter filter, {
     List<String>? messageIds,
-    Optional<DateTime>? readAt,
+    NewValue<DateTime?>? readAt,
   }) async {
     String? where;
-    final whereValues = <String, Object?>{
-      'userId': user.id,
-    };
+    final whereValues = <String, Object?>{'userId': user.id};
     switch (filter) {
       case MailMassupdatePostSchemaFilter.messageIds:
         ArgumentError.checkNotNull(messageIds);
@@ -357,24 +381,27 @@ class EmailTable extends TableBase with TableConstants {
     }
 
     final update = UpdateQueryHelper();
-    update.addSetOptional(_COLUMN_READ_AT, readAt);
+    update.addSet(_columnReadAt, readAt);
     update.checkHasValues();
-    return await db.execute('''
-        UPDATE $_TABLE_EMAIL_MESSAGE m 
+    return await db.execute(
+      '''
+        UPDATE $_tableEmailMessage m 
         SET ${update.setQuery}
-        FROM $_TABLE_EMAIL_MAILBOX mb 
-        WHERE mb.$COLUMN_USER_ID = @userId $where''', values: {
-      ...whereValues,
-      ...update.setValues,
-    });
+        FROM $_tableEmailMailbox mb 
+        WHERE mb.$columnUserId = @userId $where''',
+      values: {...whereValues, ...update.setValues},
+    );
   }
 
   Future<SystemStatusMailbox> countMailbox(DatabaseTransactionBase db) async {
-    final mailbox =
-        await db.query('SELECT COUNT(*) FROM $_TABLE_EMAIL_MAILBOX').single;
+    final mailbox = await db
+        .query('SELECT COUNT(*) FROM $_tableEmailMailbox')
+        .single;
     final message = await db
-        .query('SELECT COUNT(*), COUNT($_COLUMN_READ_AT) '
-            'FROM $_TABLE_EMAIL_MESSAGE')
+        .query(
+          'SELECT COUNT(*), COUNT($_columnReadAt) '
+          'FROM $_tableEmailMessage',
+        )
         .single;
     return SystemStatusMailbox(
       mailboxCount: mailbox[0] as int,
@@ -384,29 +411,33 @@ class EmailTable extends TableBase with TableConstants {
   }
 
   Future<DbUpdateTracker> deleteAllForUser(
-      DatabaseTransactionBase db, UserEntity user) async {
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) async {
     final ret = DbUpdateTracker('email');
     await ret.track(
-      _TABLE_EMAIL_MESSAGE,
+      _tableEmailMessage,
       () async => await db.query(
-        'DELETE FROM $_TABLE_EMAIL_MESSAGE WHERE $_COLUMN_MAILBOX_ID IN (SELECT $columnId FROM $_TABLE_EMAIL_MAILBOX WHERE $COLUMN_USER_ID = @userId)',
+        'DELETE FROM $_tableEmailMessage WHERE $_columnMailboxId IN (SELECT $columnId FROM $_tableEmailMailbox WHERE $columnUserId = @userId)',
         values: {'userId': user.id},
       ),
     );
     await ret.track(
-      _TABLE_EMAIL_MESSAGE,
+      _tableEmailMessage,
       () async => await db.query(
-          'DELETE FROM $_TABLE_EMAIL_MAILBOX WHERE $COLUMN_USER_ID = @userId',
-          values: {'userId': user.id}),
+        'DELETE FROM $_tableEmailMailbox WHERE $columnUserId = @userId',
+        values: {'userId': user.id},
+      ),
     );
     return ret;
   }
 }
 
-class UserEmailStatusEntity {
-  UserEmailStatusEntity({required this.messagesUnread});
-  final int messagesUnread;
-}
+class UserEmailStatusEntity({required final int messagesUnread});
+
+/// Wraps the new value of a column, so that a missing wrapper (keep the current
+/// value) differs from a `null` value.
+typedef NewValue<T> = ({T value});
 
 class UpdateQueryHelper {
   final Map<String, Object?> setValues = {};
@@ -415,24 +446,26 @@ class UpdateQueryHelper {
 
   String get setQuery => _setQueryList.join(',');
 
-  /// Attributes which were added using [addSetOptional] but were ignored
-  /// because the value was null.
+  /// Attributes which were added using [addSet] but were ignored because there
+  /// was no new value.
   final List<String> ignoredAttributes = [];
 
-  void addSetOptional(String attribute, Optional? value) {
-    if (value == null) {
+  void addSet(String attribute, NewValue<Object?>? newValue) {
+    if (newValue == null) {
       ignoredAttributes.add(attribute);
       return;
     }
     final varName = 'setVar${varCount++}';
-    setValues[varName] = value.orNull;
+    setValues[varName] = newValue.value;
     _setQueryList.add('$attribute = @$varName');
   }
 
   void checkHasValues() {
     if (setValues.isEmpty) {
-      throw ArgumentError('No updates where specified. one of those have '
-          'to be non-null: $ignoredAttributes');
+      throw ArgumentError(
+        'No updates where specified. one of those have '
+        'to be non-null: $ignoredAttributes',
+      );
     }
   }
 }
@@ -446,59 +479,33 @@ extension on String {
   }
 }
 
-class MailboxEntity {
-  MailboxEntity({
-    required this.id,
-    required this.address,
-    required this.user,
-    required this.disabledAt,
-    required this.deletedAt,
-  });
+class MailboxEntity({
+  required final String id,
+  required final String address,
+  required final UserEntity user,
+  required final DateTime? disabledAt,
+  required final DateTime? deletedAt,
+});
 
-  final String id;
-  final String address;
-  final UserEntity user;
-  final DateTime? disabledAt;
-  final DateTime? deletedAt;
-}
-
-class EmailMessageEntity {
-  EmailMessageEntity({
-    required this.id,
-    required this.subject,
-    required this.sender,
-    required this.mailboxEntryUuid,
-    required this.createdAt,
-    required this.size,
-    required this.readAt,
-    required this.deletedAt,
-  });
-
-  final String id;
-
-  final String subject;
-
-  final String sender;
-
-  final String mailboxEntryUuid;
-
-  final DateTime createdAt;
-
-  final int size;
-
-  final DateTime? readAt;
-
+class EmailMessageEntity({
+  required final String id,
+  required final String subject,
+  required final String sender,
+  required final String mailboxEntryUuid,
+  required final DateTime createdAt,
+  required final int size,
+  required final DateTime? readAt,
+  required final DateTime? deletedAt,
+}) {
   bool get isRead => readAt != null;
 
-  final DateTime? deletedAt;
-
   EmailMessage toEmailMessage() => EmailMessage(
-        id: ApiUuid.parse(id),
-        subject: subject,
-        sender: sender,
-        mailboxEntryUuid: ApiUuid.parse(mailboxEntryUuid),
-        createdAt: createdAt,
-        size: size,
-        isRead: readAt != null,
-      );
+    id: ApiUuid.parse(id),
+    subject: subject,
+    sender: sender,
+    mailboxEntryUuid: ApiUuid.parse(mailboxEntryUuid),
+    createdAt: createdAt,
+    size: size,
+    isRead: readAt != null,
+  );
 }

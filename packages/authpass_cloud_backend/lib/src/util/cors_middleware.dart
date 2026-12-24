@@ -1,13 +1,13 @@
 import 'package:shelf/shelf.dart';
 
-const ACCESS_CONTROL_ALLOW_ORIGIN = 'Access-Control-Allow-Origin';
-const ACCESS_CONTROL_EXPOSE_HEADERS = 'Access-Control-Expose-Headers';
-const ACCESS_CONTROL_ALLOW_CREDENTIALS = 'Access-Control-Allow-Credentials';
-const ACCESS_CONTROL_ALLOW_HEADERS = 'Access-Control-Allow-Headers';
-const ACCESS_CONTROL_ALLOW_METHODS = 'Access-Control-Allow-Methods';
-const ACCESS_CONTROL_MAX_AGE = 'Access-Control-Max-Age';
+const accessControlAllowOrigin = 'Access-Control-Allow-Origin';
+const accessControlExposeHeaders = 'Access-Control-Expose-Headers';
+const accessControlAllowCredentials = 'Access-Control-Allow-Credentials';
+const accessControlAllowHeaders = 'Access-Control-Allow-Headers';
+const accessControlAllowMethods = 'Access-Control-Allow-Methods';
+const accessControlMaxAge = 'Access-Control-Max-Age';
 
-const ORIGIN = 'origin';
+const originHeader = 'origin';
 
 const _defaultHeadersList = [
   'accept',
@@ -25,7 +25,7 @@ const _defaultMethodsList = [
   'OPTIONS',
   'PATCH',
   'POST',
-  'PUT'
+  'PUT',
 ];
 
 typedef OriginChecker = bool Function(String origin);
@@ -35,8 +35,9 @@ bool allowAll(String origin) => true;
 OriginChecker originOneOf(List<String> origins) =>
     (origin) => origins.contains(origin);
 
-OriginChecker originOneOfPrefix(List<String> originPrefix) => (origin) =>
-    originPrefix.where((prefix) => origin.startsWith(prefix)).isNotEmpty;
+OriginChecker originOneOfPrefix(List<String> originPrefix) =>
+    (origin) =>
+        originPrefix.where((prefix) => origin.startsWith(prefix)).isNotEmpty;
 
 Middleware corsHeaders({
   Map<String, List<String>>? headers,
@@ -45,27 +46,30 @@ Middleware corsHeaders({
   OriginChecker originChecker = allowAll,
 }) {
   final defaultHeadersMap = {
-    // ACCESS_CONTROL_ALLOW_ORIGIN: '*',
-    ACCESS_CONTROL_EXPOSE_HEADERS: [...?exposeHeaders].join(','),
-    ACCESS_CONTROL_ALLOW_CREDENTIALS: 'true',
-    ACCESS_CONTROL_ALLOW_HEADERS:
-        [..._defaultHeadersList, ...?allowHeaders].join(','),
-    ACCESS_CONTROL_ALLOW_METHODS: _defaultMethodsList.join(','),
-    ACCESS_CONTROL_MAX_AGE: '86400',
+    // accessControlAllowOrigin: '*',
+    accessControlExposeHeaders: [...?exposeHeaders].join(','),
+    accessControlAllowCredentials: 'true',
+    accessControlAllowHeaders: [
+      ..._defaultHeadersList,
+      ...?allowHeaders,
+    ].join(','),
+    accessControlAllowMethods: _defaultMethodsList.join(','),
+    accessControlMaxAge: '86400',
   };
-  final defaultHeaders =
-      defaultHeadersMap.map((key, value) => MapEntry(key, [value]));
+  final defaultHeaders = defaultHeadersMap.map(
+    (key, value) => MapEntry(key, [value]),
+  );
 
   return (Handler handler) {
     return (Request request) async {
-      final origin = request.headers[ORIGIN];
+      final origin = request.headers[originHeader];
       if (origin == null || !originChecker(origin)) {
         return handler(request);
       }
       final fullHeaders = <String, List<String>>{
         ...defaultHeaders,
         ...?headers,
-        ACCESS_CONTROL_ALLOW_ORIGIN: [origin],
+        accessControlAllowOrigin: [origin],
       };
 
       if (request.method == 'OPTIONS') {

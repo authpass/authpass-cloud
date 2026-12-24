@@ -8,18 +8,20 @@ import 'package:mailer/smtp_server.dart' as mailer;
 
 final _logger = Logger('authpass.smtpd_healthcheck_command');
 
-const _ARG_PORT = 'port';
-const _ARG_HOST = 'host';
-const _ARG_FROM = 'from';
-const _ARG_RCPT_PREFIX = 'rcptPrefix';
+const _argPort = 'port';
+const _argHost = 'host';
+const _argFrom = 'from';
+const _argRcptPrefix = 'rcptPrefix';
 
 class SmtpdHealthCheckCommand extends Command<void> {
   SmtpdHealthCheckCommand() {
-    argParser.addOption(_ARG_HOST, defaultsTo: 'localhost');
-    argParser.addOption(_ARG_PORT, defaultsTo: '25');
-    argParser.addOption(_ARG_FROM,
-        defaultsTo: '$healthCheckLocal@$healthCheckHost');
-    argParser.addOption(_ARG_RCPT_PREFIX, defaultsTo: '');
+    argParser.addOption(_argHost, defaultsTo: 'localhost');
+    argParser.addOption(_argPort, defaultsTo: '25');
+    argParser.addOption(
+      _argFrom,
+      defaultsTo: '$healthCheckLocal@$healthCheckHost',
+    );
+    argParser.addOption(_argRcptPrefix, defaultsTo: '');
   }
 
   @override
@@ -33,15 +35,11 @@ class SmtpdHealthCheckCommand extends Command<void> {
     final argResults = ArgumentError.checkNotNull(this.argResults);
     final watch = Stopwatch()..start();
     try {
-      final host = argResults[_ARG_HOST] as String;
-      final port = int.parse(argResults[_ARG_PORT] as String);
-      final from = argResults[_ARG_FROM] as String?;
-      final prefix = argResults[_ARG_RCPT_PREFIX] as String?;
-      final server = mailer.SmtpServer(
-        host,
-        port: port,
-        allowInsecure: true,
-      );
+      final host = argResults[_argHost] as String;
+      final port = int.parse(argResults[_argPort] as String);
+      final from = argResults[_argFrom] as String?;
+      final prefix = argResults[_argRcptPrefix] as String?;
+      final server = mailer.SmtpServer(host, port: port, allowInsecure: true);
       final conn = mailer.PersistentConnection(server);
       final message = mailer.Message()
         ..from = from

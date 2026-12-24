@@ -6,15 +6,17 @@ part of 'filecloud_tables.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$CleanupStatsImpl _$$CleanupStatsImplFromJson(Map<String, dynamic> json) =>
-    _$CleanupStatsImpl(
-      timeMs: json['timeMs'] as int,
-      count: json['count'] as int,
+_CleanupStats _$CleanupStatsFromJson(Map<String, dynamic> json) =>
+    _CleanupStats(
+      timeMs: (json['timeMs'] as num).toInt(),
+      count: (json['count'] as num).toInt(),
       versionSignificance: $enumDecode(
-          _$VersionSignificanceEnumMap, json['versionSignificance']),
+        _$VersionSignificanceEnumMap,
+        json['versionSignificance'],
+      ),
     );
 
-Map<String, dynamic> _$$CleanupStatsImplToJson(_$CleanupStatsImpl instance) =>
+Map<String, dynamic> _$CleanupStatsToJson(_CleanupStats instance) =>
     <String, dynamic>{
       'timeMs': instance.timeMs,
       'count': instance.count,
@@ -32,18 +34,16 @@ const _$VersionSignificanceEnumMap = {
   VersionSignificance.firstVersion: 'firstVersion',
 };
 
-_$CleanupStatsLogImpl _$$CleanupStatsLogImplFromJson(
-        Map<String, dynamic> json) =>
-    _$CleanupStatsLogImpl(
-      timeMs: json['timeMs'] as int,
-      cleanupCount: json['cleanupCount'] as int,
+_CleanupStatsLog _$CleanupStatsLogFromJson(Map<String, dynamic> json) =>
+    _CleanupStatsLog(
+      timeMs: (json['timeMs'] as num).toInt(),
+      cleanupCount: (json['cleanupCount'] as num).toInt(),
       cleanupStats: (json['cleanupStats'] as List<dynamic>)
           .map((e) => CleanupStats.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
 
-Map<String, dynamic> _$$CleanupStatsLogImplToJson(
-        _$CleanupStatsLogImpl instance) =>
+Map<String, dynamic> _$CleanupStatsLogToJson(_CleanupStatsLog instance) =>
     <String, dynamic>{
       'timeMs': instance.timeMs,
       'cleanupCount': instance.cleanupCount,

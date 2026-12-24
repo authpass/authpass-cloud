@@ -1,7 +1,5 @@
 class AuthPassCloudConfig {
-  AuthPassCloudConfig({
-    required this.baseUri,
-  });
+  AuthPassCloudConfig({required this.baseUri});
 
   final String baseUri;
 }

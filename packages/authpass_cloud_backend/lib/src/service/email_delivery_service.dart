@@ -8,20 +8,25 @@ final _logger = Logger('authpass.email_delivery_service');
 
 class EmailDeliveryService {
   Future<MailSystemStatusCodes> deliverEmail(
-      DatabaseTransaction db, String body) async {
+    DatabaseTransaction db,
+    String body,
+  ) async {
     final firstLineIdx = body.indexOf('\n');
     final fromLine = body.substring(0, firstLineIdx);
-    final rawMessage =
-        body.substring(firstLineIdx + 1).replaceAll('\n', '\r\n');
+    final rawMessage = body
+        .substring(firstLineIdx + 1)
+        .replaceAll('\n', '\r\n');
 
     if (!fromLine.startsWith('From ')) {
       _logger.shout('Invalid format. expected From header as first line.');
-      return MailSystemStatusCodes.errorNetworkMisc
-          .withMessage('Missing From header.');
+      return MailSystemStatusCodes.errorNetworkMisc.withMessage(
+        'Missing From header.',
+      );
     }
     final sender = fromLine.split(' ')[1];
     return await withoutLibraryPrints(
-        () => _deliverEmailTo(db, sender, null, rawMessage));
+      () => _deliverEmailTo(db, sender, null, rawMessage),
+    );
   }
 
   Future<MailSystemStatusCodes> deliverEmailTo(
@@ -31,17 +36,24 @@ class EmailDeliveryService {
     required String content,
   }) async {
     return await withoutLibraryPrints(
-        () => _deliverEmailTo(db, sender, recipient, content));
+      () => _deliverEmailTo(db, sender, recipient, content),
+    );
   }
 
   Future<bool> verifyAddressValid(
-      DatabaseTransaction db, String recipient) async {
+    DatabaseTransaction db,
+    String recipient,
+  ) async {
     final mailbox = await db.tables.email.findMailbox(db, address: recipient);
     return mailbox != null;
   }
 
-  Future<MailSystemStatusCodes> _deliverEmailTo(DatabaseTransaction db,
-      String? sender, String? recipient, String content) async {
+  Future<MailSystemStatusCodes> _deliverEmailTo(
+    DatabaseTransaction db,
+    String? sender,
+    String? recipient,
+    String content,
+  ) async {
     final message = MimeMessage.parseFromText(content);
     recipient ??= message.decodeHeaderValue('delivered-to');
     final mailbox = await db.tables.email.findMailbox(db, address: recipient);
@@ -60,7 +72,8 @@ class EmailDeliveryService {
       messageData = mimeData.text;
     } else {
       throw StateError(
-          'We only support TextMimeData. But was: ${mimeData.runtimeType}');
+        'We only support TextMimeData. But was: ${mimeData.runtimeType}',
+      );
     }
     await db.tables.email.insertMessage(
       db,

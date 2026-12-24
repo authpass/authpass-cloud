@@ -1,6 +1,6 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: type=lint
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'filecloud_tables.dart';
@@ -9,538 +9,835 @@ part of 'filecloud_tables.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#custom-getters-and-methods');
-
-CleanupStats _$CleanupStatsFromJson(Map<String, dynamic> json) {
-  return _CleanupStats.fromJson(json);
-}
 
 /// @nodoc
 mixin _$CleanupStats {
-  int get timeMs => throw _privateConstructorUsedError;
-  int get count => throw _privateConstructorUsedError;
-  VersionSignificance get versionSignificance =>
-      throw _privateConstructorUsedError;
 
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-  @JsonKey(ignore: true)
-  $CleanupStatsCopyWith<CleanupStats> get copyWith =>
-      throw _privateConstructorUsedError;
+ int get timeMs; int get count; VersionSignificance get versionSignificance;
+/// Create a copy of CleanupStats
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CleanupStatsCopyWith<CleanupStats> get copyWith => _$CleanupStatsCopyWithImpl<CleanupStats>(this as CleanupStats, _$identity);
+
+  /// Serializes this CleanupStats to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CleanupStats;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CleanupStats&&(identical(other.timeMs, _this.timeMs) || other.timeMs == _this.timeMs)&&(identical(other.count, _this.count) || other.count == _this.count)&&(identical(other.versionSignificance, _this.versionSignificance) || other.versionSignificance == _this.versionSignificance));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CleanupStats;
+  return Object.hash(runtimeType,_this.timeMs,_this.count,_this.versionSignificance);
+}
+
+@override
+String toString() {
+  final _this = this as CleanupStats;
+  return 'CleanupStats(timeMs: ${_this.timeMs}, count: ${_this.count}, versionSignificance: ${_this.versionSignificance})';
+}
+
+
 }
 
 /// @nodoc
-abstract class $CleanupStatsCopyWith<$Res> {
-  factory $CleanupStatsCopyWith(
-          CleanupStats value, $Res Function(CleanupStats) then) =
-      _$CleanupStatsCopyWithImpl<$Res, CleanupStats>;
-  @useResult
-  $Res call({int timeMs, int count, VersionSignificance versionSignificance});
-}
+abstract mixin class $CleanupStatsCopyWith<$Res>  {
+  factory $CleanupStatsCopyWith(CleanupStats value, $Res Function(CleanupStats) _then) = _$CleanupStatsCopyWithImpl;
+@useResult
+$Res call({
+ int timeMs, int count, VersionSignificance versionSignificance
+});
 
+
+
+
+}
 /// @nodoc
-class _$CleanupStatsCopyWithImpl<$Res, $Val extends CleanupStats>
+class _$CleanupStatsCopyWithImpl<$Res>
     implements $CleanupStatsCopyWith<$Res> {
-  _$CleanupStatsCopyWithImpl(this._value, this._then);
+  _$CleanupStatsCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final CleanupStats _self;
+  final $Res Function(CleanupStats) _then;
 
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? timeMs = null,
-    Object? count = null,
-    Object? versionSignificance = null,
-  }) {
-    return _then(_value.copyWith(
-      timeMs: null == timeMs
-          ? _value.timeMs
-          : timeMs // ignore: cast_nullable_to_non_nullable
-              as int,
-      count: null == count
-          ? _value.count
-          : count // ignore: cast_nullable_to_non_nullable
-              as int,
-      versionSignificance: null == versionSignificance
-          ? _value.versionSignificance
-          : versionSignificance // ignore: cast_nullable_to_non_nullable
-              as VersionSignificance,
-    ) as $Val);
-  }
+/// Create a copy of CleanupStats
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? timeMs = null,Object? count = null,Object? versionSignificance = null,}) {
+  return _then(CleanupStats(
+timeMs: null == timeMs ? _self.timeMs : timeMs // ignore: cast_nullable_to_non_nullable
+as int,count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as int,versionSignificance: null == versionSignificance ? _self.versionSignificance : versionSignificance // ignore: cast_nullable_to_non_nullable
+as VersionSignificance,
+  ));
 }
 
-/// @nodoc
-abstract class _$$CleanupStatsImplCopyWith<$Res>
-    implements $CleanupStatsCopyWith<$Res> {
-  factory _$$CleanupStatsImplCopyWith(
-          _$CleanupStatsImpl value, $Res Function(_$CleanupStatsImpl) then) =
-      __$$CleanupStatsImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({int timeMs, int count, VersionSignificance versionSignificance});
 }
 
-/// @nodoc
-class __$$CleanupStatsImplCopyWithImpl<$Res>
-    extends _$CleanupStatsCopyWithImpl<$Res, _$CleanupStatsImpl>
-    implements _$$CleanupStatsImplCopyWith<$Res> {
-  __$$CleanupStatsImplCopyWithImpl(
-      _$CleanupStatsImpl _value, $Res Function(_$CleanupStatsImpl) _then)
-      : super(_value, _then);
 
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? timeMs = null,
-    Object? count = null,
-    Object? versionSignificance = null,
-  }) {
-    return _then(_$CleanupStatsImpl(
-      timeMs: null == timeMs
-          ? _value.timeMs
-          : timeMs // ignore: cast_nullable_to_non_nullable
-              as int,
-      count: null == count
-          ? _value.count
-          : count // ignore: cast_nullable_to_non_nullable
-              as int,
-      versionSignificance: null == versionSignificance
-          ? _value.versionSignificance
-          : versionSignificance // ignore: cast_nullable_to_non_nullable
-              as VersionSignificance,
-    ));
-  }
+/// Adds pattern-matching-related methods to [CleanupStats].
+extension CleanupStatsPatterns on CleanupStats {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CleanupStats value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CleanupStats() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CleanupStats value)  $default,){
+final _that = this;
+switch (_that) {
+case _CleanupStats():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CleanupStats value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CleanupStats() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int timeMs,  int count,  VersionSignificance versionSignificance)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CleanupStats() when $default != null:
+return $default(_that.timeMs,_that.count,_that.versionSignificance);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int timeMs,  int count,  VersionSignificance versionSignificance)  $default,) {final _that = this;
+switch (_that) {
+case _CleanupStats():
+return $default(_that.timeMs,_that.count,_that.versionSignificance);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int timeMs,  int count,  VersionSignificance versionSignificance)?  $default,) {final _that = this;
+switch (_that) {
+case _CleanupStats() when $default != null:
+return $default(_that.timeMs,_that.count,_that.versionSignificance);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
 @JsonSerializable()
-class _$CleanupStatsImpl implements _CleanupStats {
-  const _$CleanupStatsImpl(
-      {required this.timeMs,
-      required this.count,
-      required this.versionSignificance});
 
-  factory _$CleanupStatsImpl.fromJson(Map<String, dynamic> json) =>
-      _$$CleanupStatsImplFromJson(json);
+class _CleanupStats implements CleanupStats {
+  const _CleanupStats({required this.timeMs, required this.count, required this.versionSignificance});
+  factory _CleanupStats.fromJson(Map<String, dynamic> json) => _$CleanupStatsFromJson(json);
 
-  @override
-  final int timeMs;
-  @override
-  final int count;
-  @override
-  final VersionSignificance versionSignificance;
+@override final  int timeMs;
+@override final  int count;
+@override final  VersionSignificance versionSignificance;
 
-  @override
-  String toString() {
-    return 'CleanupStats(timeMs: $timeMs, count: $count, versionSignificance: $versionSignificance)';
-  }
+/// Create a copy of CleanupStats
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CleanupStatsCopyWith<_CleanupStats> get copyWith => __$CleanupStatsCopyWithImpl<_CleanupStats>(this, _$identity);
 
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$CleanupStatsImpl &&
-            (identical(other.timeMs, timeMs) || other.timeMs == timeMs) &&
-            (identical(other.count, count) || other.count == count) &&
-            (identical(other.versionSignificance, versionSignificance) ||
-                other.versionSignificance == versionSignificance));
-  }
-
-  @JsonKey(ignore: true)
-  @override
-  int get hashCode =>
-      Object.hash(runtimeType, timeMs, count, versionSignificance);
-
-  @JsonKey(ignore: true)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$CleanupStatsImplCopyWith<_$CleanupStatsImpl> get copyWith =>
-      __$$CleanupStatsImplCopyWithImpl<_$CleanupStatsImpl>(this, _$identity);
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$CleanupStatsImplToJson(
-      this,
-    );
-  }
+@override
+Map<String, dynamic> toJson() {
+  return _$CleanupStatsToJson(this, );
 }
 
-abstract class _CleanupStats implements CleanupStats {
-  const factory _CleanupStats(
-          {required final int timeMs,
-          required final int count,
-          required final VersionSignificance versionSignificance}) =
-      _$CleanupStatsImpl;
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CleanupStats&&(identical(other.timeMs, timeMs) || other.timeMs == timeMs)&&(identical(other.count, count) || other.count == count)&&(identical(other.versionSignificance, versionSignificance) || other.versionSignificance == versionSignificance));
+}
 
-  factory _CleanupStats.fromJson(Map<String, dynamic> json) =
-      _$CleanupStatsImpl.fromJson;
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,timeMs,count,versionSignificance);
+}
 
-  @override
-  int get timeMs;
-  @override
-  int get count;
-  @override
-  VersionSignificance get versionSignificance;
-  @override
-  @JsonKey(ignore: true)
-  _$$CleanupStatsImplCopyWith<_$CleanupStatsImpl> get copyWith =>
-      throw _privateConstructorUsedError;
+@override
+String toString() {
+    return 'CleanupStats(timeMs: $timeMs, count: $count, versionSignificance: $versionSignificance)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CleanupStatsCopyWith<$Res> implements $CleanupStatsCopyWith<$Res> {
+  factory _$CleanupStatsCopyWith(_CleanupStats value, $Res Function(_CleanupStats) _then) = __$CleanupStatsCopyWithImpl;
+@override @useResult
+$Res call({
+ int timeMs, int count, VersionSignificance versionSignificance
+});
+
+
+
+
+}
+/// @nodoc
+class __$CleanupStatsCopyWithImpl<$Res>
+    implements _$CleanupStatsCopyWith<$Res> {
+  __$CleanupStatsCopyWithImpl(this._self, this._then);
+
+  final _CleanupStats _self;
+  final $Res Function(_CleanupStats) _then;
+
+/// Create a copy of CleanupStats
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? timeMs = null,Object? count = null,Object? versionSignificance = null,}) {
+  return _then(_CleanupStats(
+timeMs: null == timeMs ? _self.timeMs : timeMs // ignore: cast_nullable_to_non_nullable
+as int,count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as int,versionSignificance: null == versionSignificance ? _self.versionSignificance : versionSignificance // ignore: cast_nullable_to_non_nullable
+as VersionSignificance,
+  ));
+}
+
+
 }
 
 /// @nodoc
 mixin _$FileContentDebug {
-  DateTime get createdAt => throw _privateConstructorUsedError;
-  VersionSignificance? get versionSignificance =>
-      throw _privateConstructorUsedError;
-  int get contentCount => throw _privateConstructorUsedError;
 
-  @JsonKey(ignore: true)
-  $FileContentDebugCopyWith<FileContentDebug> get copyWith =>
-      throw _privateConstructorUsedError;
+ DateTime get createdAt; VersionSignificance? get versionSignificance; int get contentCount;
+/// Create a copy of FileContentDebug
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FileContentDebugCopyWith<FileContentDebug> get copyWith => _$FileContentDebugCopyWithImpl<FileContentDebug>(this as FileContentDebug, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as FileContentDebug;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FileContentDebug&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.versionSignificance, _this.versionSignificance) || other.versionSignificance == _this.versionSignificance)&&(identical(other.contentCount, _this.contentCount) || other.contentCount == _this.contentCount));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as FileContentDebug;
+  return Object.hash(runtimeType,_this.createdAt,_this.versionSignificance,_this.contentCount);
+}
+
+@override
+String toString() {
+  final _this = this as FileContentDebug;
+  return 'FileContentDebug(createdAt: ${_this.createdAt}, versionSignificance: ${_this.versionSignificance}, contentCount: ${_this.contentCount})';
+}
+
+
 }
 
 /// @nodoc
-abstract class $FileContentDebugCopyWith<$Res> {
-  factory $FileContentDebugCopyWith(
-          FileContentDebug value, $Res Function(FileContentDebug) then) =
-      _$FileContentDebugCopyWithImpl<$Res, FileContentDebug>;
-  @useResult
-  $Res call(
-      {DateTime createdAt,
-      VersionSignificance? versionSignificance,
-      int contentCount});
-}
+abstract mixin class $FileContentDebugCopyWith<$Res>  {
+  factory $FileContentDebugCopyWith(FileContentDebug value, $Res Function(FileContentDebug) _then) = _$FileContentDebugCopyWithImpl;
+@useResult
+$Res call({
+ DateTime createdAt, VersionSignificance? versionSignificance, int contentCount
+});
 
+
+
+
+}
 /// @nodoc
-class _$FileContentDebugCopyWithImpl<$Res, $Val extends FileContentDebug>
+class _$FileContentDebugCopyWithImpl<$Res>
     implements $FileContentDebugCopyWith<$Res> {
-  _$FileContentDebugCopyWithImpl(this._value, this._then);
+  _$FileContentDebugCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final FileContentDebug _self;
+  final $Res Function(FileContentDebug) _then;
 
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? createdAt = null,
-    Object? versionSignificance = freezed,
-    Object? contentCount = null,
-  }) {
-    return _then(_value.copyWith(
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      versionSignificance: freezed == versionSignificance
-          ? _value.versionSignificance
-          : versionSignificance // ignore: cast_nullable_to_non_nullable
-              as VersionSignificance?,
-      contentCount: null == contentCount
-          ? _value.contentCount
-          : contentCount // ignore: cast_nullable_to_non_nullable
-              as int,
-    ) as $Val);
-  }
+/// Create a copy of FileContentDebug
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? createdAt = null,Object? versionSignificance = freezed,Object? contentCount = null,}) {
+  return _then(FileContentDebug(
+createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,versionSignificance: freezed == versionSignificance ? _self.versionSignificance : versionSignificance // ignore: cast_nullable_to_non_nullable
+as VersionSignificance?,contentCount: null == contentCount ? _self.contentCount : contentCount // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [FileContentDebug].
+extension FileContentDebugPatterns on FileContentDebug {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _FileContentDebug value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _FileContentDebug() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _FileContentDebug value)  $default,){
+final _that = this;
+switch (_that) {
+case _FileContentDebug():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _FileContentDebug value)?  $default,){
+final _that = this;
+switch (_that) {
+case _FileContentDebug() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime createdAt,  VersionSignificance? versionSignificance,  int contentCount)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _FileContentDebug() when $default != null:
+return $default(_that.createdAt,_that.versionSignificance,_that.contentCount);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime createdAt,  VersionSignificance? versionSignificance,  int contentCount)  $default,) {final _that = this;
+switch (_that) {
+case _FileContentDebug():
+return $default(_that.createdAt,_that.versionSignificance,_that.contentCount);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime createdAt,  VersionSignificance? versionSignificance,  int contentCount)?  $default,) {final _that = this;
+switch (_that) {
+case _FileContentDebug() when $default != null:
+return $default(_that.createdAt,_that.versionSignificance,_that.contentCount);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
-abstract class _$$FileContentDebugImplCopyWith<$Res>
-    implements $FileContentDebugCopyWith<$Res> {
-  factory _$$FileContentDebugImplCopyWith(_$FileContentDebugImpl value,
-          $Res Function(_$FileContentDebugImpl) then) =
-      __$$FileContentDebugImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call(
-      {DateTime createdAt,
-      VersionSignificance? versionSignificance,
-      int contentCount});
+
+
+class _FileContentDebug implements FileContentDebug {
+  const _FileContentDebug({required this.createdAt, required this.versionSignificance, required this.contentCount});
+  
+
+@override final  DateTime createdAt;
+@override final  VersionSignificance? versionSignificance;
+@override final  int contentCount;
+
+/// Create a copy of FileContentDebug
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$FileContentDebugCopyWith<_FileContentDebug> get copyWith => __$FileContentDebugCopyWithImpl<_FileContentDebug>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FileContentDebug&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.versionSignificance, versionSignificance) || other.versionSignificance == versionSignificance)&&(identical(other.contentCount, contentCount) || other.contentCount == contentCount));
 }
 
-/// @nodoc
-class __$$FileContentDebugImplCopyWithImpl<$Res>
-    extends _$FileContentDebugCopyWithImpl<$Res, _$FileContentDebugImpl>
-    implements _$$FileContentDebugImplCopyWith<$Res> {
-  __$$FileContentDebugImplCopyWithImpl(_$FileContentDebugImpl _value,
-      $Res Function(_$FileContentDebugImpl) _then)
-      : super(_value, _then);
 
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? createdAt = null,
-    Object? versionSignificance = freezed,
-    Object? contentCount = null,
-  }) {
-    return _then(_$FileContentDebugImpl(
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      versionSignificance: freezed == versionSignificance
-          ? _value.versionSignificance
-          : versionSignificance // ignore: cast_nullable_to_non_nullable
-              as VersionSignificance?,
-      contentCount: null == contentCount
-          ? _value.contentCount
-          : contentCount // ignore: cast_nullable_to_non_nullable
-              as int,
-    ));
-  }
+@override
+int get hashCode {
+    return Object.hash(runtimeType,createdAt,versionSignificance,contentCount);
 }
 
-/// @nodoc
-
-class _$FileContentDebugImpl implements _FileContentDebug {
-  const _$FileContentDebugImpl(
-      {required this.createdAt,
-      required this.versionSignificance,
-      required this.contentCount});
-
-  @override
-  final DateTime createdAt;
-  @override
-  final VersionSignificance? versionSignificance;
-  @override
-  final int contentCount;
-
-  @override
-  String toString() {
+@override
+String toString() {
     return 'FileContentDebug(createdAt: $createdAt, versionSignificance: $versionSignificance, contentCount: $contentCount)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$FileContentDebugImpl &&
-            (identical(other.createdAt, createdAt) ||
-                other.createdAt == createdAt) &&
-            (identical(other.versionSignificance, versionSignificance) ||
-                other.versionSignificance == versionSignificance) &&
-            (identical(other.contentCount, contentCount) ||
-                other.contentCount == contentCount));
-  }
-
-  @override
-  int get hashCode =>
-      Object.hash(runtimeType, createdAt, versionSignificance, contentCount);
-
-  @JsonKey(ignore: true)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$FileContentDebugImplCopyWith<_$FileContentDebugImpl> get copyWith =>
-      __$$FileContentDebugImplCopyWithImpl<_$FileContentDebugImpl>(
-          this, _$identity);
 }
 
-abstract class _FileContentDebug implements FileContentDebug {
-  const factory _FileContentDebug(
-      {required final DateTime createdAt,
-      required final VersionSignificance? versionSignificance,
-      required final int contentCount}) = _$FileContentDebugImpl;
 
-  @override
-  DateTime get createdAt;
-  @override
-  VersionSignificance? get versionSignificance;
-  @override
-  int get contentCount;
-  @override
-  @JsonKey(ignore: true)
-  _$$FileContentDebugImplCopyWith<_$FileContentDebugImpl> get copyWith =>
-      throw _privateConstructorUsedError;
 }
 
-CleanupStatsLog _$CleanupStatsLogFromJson(Map<String, dynamic> json) {
-  return _CleanupStatsLog.fromJson(json);
+/// @nodoc
+abstract mixin class _$FileContentDebugCopyWith<$Res> implements $FileContentDebugCopyWith<$Res> {
+  factory _$FileContentDebugCopyWith(_FileContentDebug value, $Res Function(_FileContentDebug) _then) = __$FileContentDebugCopyWithImpl;
+@override @useResult
+$Res call({
+ DateTime createdAt, VersionSignificance? versionSignificance, int contentCount
+});
+
+
+
+
 }
+/// @nodoc
+class __$FileContentDebugCopyWithImpl<$Res>
+    implements _$FileContentDebugCopyWith<$Res> {
+  __$FileContentDebugCopyWithImpl(this._self, this._then);
+
+  final _FileContentDebug _self;
+  final $Res Function(_FileContentDebug) _then;
+
+/// Create a copy of FileContentDebug
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? createdAt = null,Object? versionSignificance = freezed,Object? contentCount = null,}) {
+  return _then(_FileContentDebug(
+createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,versionSignificance: freezed == versionSignificance ? _self.versionSignificance : versionSignificance // ignore: cast_nullable_to_non_nullable
+as VersionSignificance?,contentCount: null == contentCount ? _self.contentCount : contentCount // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
 
 /// @nodoc
 mixin _$CleanupStatsLog {
-  int get timeMs => throw _privateConstructorUsedError;
-  int get cleanupCount => throw _privateConstructorUsedError;
-  List<CleanupStats> get cleanupStats => throw _privateConstructorUsedError;
 
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-  @JsonKey(ignore: true)
-  $CleanupStatsLogCopyWith<CleanupStatsLog> get copyWith =>
-      throw _privateConstructorUsedError;
+ int get timeMs; int get cleanupCount; List<CleanupStats> get cleanupStats;
+/// Create a copy of CleanupStatsLog
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CleanupStatsLogCopyWith<CleanupStatsLog> get copyWith => _$CleanupStatsLogCopyWithImpl<CleanupStatsLog>(this as CleanupStatsLog, _$identity);
+
+  /// Serializes this CleanupStatsLog to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CleanupStatsLog;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CleanupStatsLog&&(identical(other.timeMs, _this.timeMs) || other.timeMs == _this.timeMs)&&(identical(other.cleanupCount, _this.cleanupCount) || other.cleanupCount == _this.cleanupCount)&&const DeepCollectionEquality().equals(other.cleanupStats, _this.cleanupStats));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CleanupStatsLog;
+  return Object.hash(runtimeType,_this.timeMs,_this.cleanupCount,const DeepCollectionEquality().hash(_this.cleanupStats));
+}
+
+@override
+String toString() {
+  final _this = this as CleanupStatsLog;
+  return 'CleanupStatsLog(timeMs: ${_this.timeMs}, cleanupCount: ${_this.cleanupCount}, cleanupStats: ${_this.cleanupStats})';
+}
+
+
 }
 
 /// @nodoc
-abstract class $CleanupStatsLogCopyWith<$Res> {
-  factory $CleanupStatsLogCopyWith(
-          CleanupStatsLog value, $Res Function(CleanupStatsLog) then) =
-      _$CleanupStatsLogCopyWithImpl<$Res, CleanupStatsLog>;
-  @useResult
-  $Res call({int timeMs, int cleanupCount, List<CleanupStats> cleanupStats});
-}
+abstract mixin class $CleanupStatsLogCopyWith<$Res>  {
+  factory $CleanupStatsLogCopyWith(CleanupStatsLog value, $Res Function(CleanupStatsLog) _then) = _$CleanupStatsLogCopyWithImpl;
+@useResult
+$Res call({
+ int timeMs, int cleanupCount, List<CleanupStats> cleanupStats
+});
 
+
+
+
+}
 /// @nodoc
-class _$CleanupStatsLogCopyWithImpl<$Res, $Val extends CleanupStatsLog>
+class _$CleanupStatsLogCopyWithImpl<$Res>
     implements $CleanupStatsLogCopyWith<$Res> {
-  _$CleanupStatsLogCopyWithImpl(this._value, this._then);
+  _$CleanupStatsLogCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final CleanupStatsLog _self;
+  final $Res Function(CleanupStatsLog) _then;
 
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? timeMs = null,
-    Object? cleanupCount = null,
-    Object? cleanupStats = null,
-  }) {
-    return _then(_value.copyWith(
-      timeMs: null == timeMs
-          ? _value.timeMs
-          : timeMs // ignore: cast_nullable_to_non_nullable
-              as int,
-      cleanupCount: null == cleanupCount
-          ? _value.cleanupCount
-          : cleanupCount // ignore: cast_nullable_to_non_nullable
-              as int,
-      cleanupStats: null == cleanupStats
-          ? _value.cleanupStats
-          : cleanupStats // ignore: cast_nullable_to_non_nullable
-              as List<CleanupStats>,
-    ) as $Val);
-  }
+/// Create a copy of CleanupStatsLog
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? timeMs = null,Object? cleanupCount = null,Object? cleanupStats = null,}) {
+  return _then(CleanupStatsLog(
+timeMs: null == timeMs ? _self.timeMs : timeMs // ignore: cast_nullable_to_non_nullable
+as int,cleanupCount: null == cleanupCount ? _self.cleanupCount : cleanupCount // ignore: cast_nullable_to_non_nullable
+as int,cleanupStats: null == cleanupStats ? _self.cleanupStats : cleanupStats // ignore: cast_nullable_to_non_nullable
+as List<CleanupStats>,
+  ));
 }
 
-/// @nodoc
-abstract class _$$CleanupStatsLogImplCopyWith<$Res>
-    implements $CleanupStatsLogCopyWith<$Res> {
-  factory _$$CleanupStatsLogImplCopyWith(_$CleanupStatsLogImpl value,
-          $Res Function(_$CleanupStatsLogImpl) then) =
-      __$$CleanupStatsLogImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({int timeMs, int cleanupCount, List<CleanupStats> cleanupStats});
 }
 
-/// @nodoc
-class __$$CleanupStatsLogImplCopyWithImpl<$Res>
-    extends _$CleanupStatsLogCopyWithImpl<$Res, _$CleanupStatsLogImpl>
-    implements _$$CleanupStatsLogImplCopyWith<$Res> {
-  __$$CleanupStatsLogImplCopyWithImpl(
-      _$CleanupStatsLogImpl _value, $Res Function(_$CleanupStatsLogImpl) _then)
-      : super(_value, _then);
 
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? timeMs = null,
-    Object? cleanupCount = null,
-    Object? cleanupStats = null,
-  }) {
-    return _then(_$CleanupStatsLogImpl(
-      timeMs: null == timeMs
-          ? _value.timeMs
-          : timeMs // ignore: cast_nullable_to_non_nullable
-              as int,
-      cleanupCount: null == cleanupCount
-          ? _value.cleanupCount
-          : cleanupCount // ignore: cast_nullable_to_non_nullable
-              as int,
-      cleanupStats: null == cleanupStats
-          ? _value._cleanupStats
-          : cleanupStats // ignore: cast_nullable_to_non_nullable
-              as List<CleanupStats>,
-    ));
-  }
+/// Adds pattern-matching-related methods to [CleanupStatsLog].
+extension CleanupStatsLogPatterns on CleanupStatsLog {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CleanupStatsLog value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CleanupStatsLog() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CleanupStatsLog value)  $default,){
+final _that = this;
+switch (_that) {
+case _CleanupStatsLog():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CleanupStatsLog value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CleanupStatsLog() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int timeMs,  int cleanupCount,  List<CleanupStats> cleanupStats)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CleanupStatsLog() when $default != null:
+return $default(_that.timeMs,_that.cleanupCount,_that.cleanupStats);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int timeMs,  int cleanupCount,  List<CleanupStats> cleanupStats)  $default,) {final _that = this;
+switch (_that) {
+case _CleanupStatsLog():
+return $default(_that.timeMs,_that.cleanupCount,_that.cleanupStats);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int timeMs,  int cleanupCount,  List<CleanupStats> cleanupStats)?  $default,) {final _that = this;
+switch (_that) {
+case _CleanupStatsLog() when $default != null:
+return $default(_that.timeMs,_that.cleanupCount,_that.cleanupStats);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
 @JsonSerializable()
-class _$CleanupStatsLogImpl extends _CleanupStatsLog {
-  const _$CleanupStatsLogImpl(
-      {required this.timeMs,
-      required this.cleanupCount,
-      required final List<CleanupStats> cleanupStats})
-      : _cleanupStats = cleanupStats,
-        super._();
 
-  factory _$CleanupStatsLogImpl.fromJson(Map<String, dynamic> json) =>
-      _$$CleanupStatsLogImplFromJson(json);
+class _CleanupStatsLog extends CleanupStatsLog {
+  const _CleanupStatsLog({required this.timeMs, required this.cleanupCount, required  List<CleanupStats> cleanupStats}): _cleanupStats = cleanupStats,super._();
+  factory _CleanupStatsLog.fromJson(Map<String, dynamic> json) => _$CleanupStatsLogFromJson(json);
 
-  @override
-  final int timeMs;
-  @override
-  final int cleanupCount;
-  final List<CleanupStats> _cleanupStats;
-  @override
-  List<CleanupStats> get cleanupStats {
-    if (_cleanupStats is EqualUnmodifiableListView) return _cleanupStats;
-    // ignore: implicit_dynamic_type
-    return EqualUnmodifiableListView(_cleanupStats);
-  }
+@override final  int timeMs;
+@override final  int cleanupCount;
+ final  List<CleanupStats> _cleanupStats;
+@override List<CleanupStats> get cleanupStats {
+  if (_cleanupStats is EqualUnmodifiableListView) return _cleanupStats;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_cleanupStats);
+}
 
-  @override
-  String toString() {
+
+/// Create a copy of CleanupStatsLog
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CleanupStatsLogCopyWith<_CleanupStatsLog> get copyWith => __$CleanupStatsLogCopyWithImpl<_CleanupStatsLog>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CleanupStatsLogToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CleanupStatsLog&&(identical(other.timeMs, timeMs) || other.timeMs == timeMs)&&(identical(other.cleanupCount, cleanupCount) || other.cleanupCount == cleanupCount)&&const DeepCollectionEquality().equals(other.cleanupStats, _cleanupStats));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,timeMs,cleanupCount,const DeepCollectionEquality().hash(_cleanupStats));
+}
+
+@override
+String toString() {
     return 'CleanupStatsLog(timeMs: $timeMs, cleanupCount: $cleanupCount, cleanupStats: $cleanupStats)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$CleanupStatsLogImpl &&
-            (identical(other.timeMs, timeMs) || other.timeMs == timeMs) &&
-            (identical(other.cleanupCount, cleanupCount) ||
-                other.cleanupCount == cleanupCount) &&
-            const DeepCollectionEquality()
-                .equals(other._cleanupStats, _cleanupStats));
-  }
-
-  @JsonKey(ignore: true)
-  @override
-  int get hashCode => Object.hash(runtimeType, timeMs, cleanupCount,
-      const DeepCollectionEquality().hash(_cleanupStats));
-
-  @JsonKey(ignore: true)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$CleanupStatsLogImplCopyWith<_$CleanupStatsLogImpl> get copyWith =>
-      __$$CleanupStatsLogImplCopyWithImpl<_$CleanupStatsLogImpl>(
-          this, _$identity);
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$CleanupStatsLogImplToJson(
-      this,
-    );
-  }
 }
 
-abstract class _CleanupStatsLog extends CleanupStatsLog {
-  const factory _CleanupStatsLog(
-      {required final int timeMs,
-      required final int cleanupCount,
-      required final List<CleanupStats> cleanupStats}) = _$CleanupStatsLogImpl;
-  const _CleanupStatsLog._() : super._();
 
-  factory _CleanupStatsLog.fromJson(Map<String, dynamic> json) =
-      _$CleanupStatsLogImpl.fromJson;
-
-  @override
-  int get timeMs;
-  @override
-  int get cleanupCount;
-  @override
-  List<CleanupStats> get cleanupStats;
-  @override
-  @JsonKey(ignore: true)
-  _$$CleanupStatsLogImplCopyWith<_$CleanupStatsLogImpl> get copyWith =>
-      throw _privateConstructorUsedError;
 }
+
+/// @nodoc
+abstract mixin class _$CleanupStatsLogCopyWith<$Res> implements $CleanupStatsLogCopyWith<$Res> {
+  factory _$CleanupStatsLogCopyWith(_CleanupStatsLog value, $Res Function(_CleanupStatsLog) _then) = __$CleanupStatsLogCopyWithImpl;
+@override @useResult
+$Res call({
+ int timeMs, int cleanupCount, List<CleanupStats> cleanupStats
+});
+
+
+
+
+}
+/// @nodoc
+class __$CleanupStatsLogCopyWithImpl<$Res>
+    implements _$CleanupStatsLogCopyWith<$Res> {
+  __$CleanupStatsLogCopyWithImpl(this._self, this._then);
+
+  final _CleanupStatsLog _self;
+  final $Res Function(_CleanupStatsLog) _then;
+
+/// Create a copy of CleanupStatsLog
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? timeMs = null,Object? cleanupCount = null,Object? cleanupStats = null,}) {
+  return _then(_CleanupStatsLog(
+timeMs: null == timeMs ? _self.timeMs : timeMs // ignore: cast_nullable_to_non_nullable
+as int,cleanupCount: null == cleanupCount ? _self.cleanupCount : cleanupCount // ignore: cast_nullable_to_non_nullable
+as int,cleanupStats: null == cleanupStats ? _self._cleanupStats : cleanupStats // ignore: cast_nullable_to_non_nullable
+as List<CleanupStats>,
+  ));
+}
+
+
+}
+
+// dart format on

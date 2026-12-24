@@ -6,18 +6,15 @@ import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
-import 'package:quiver/core.dart';
 import 'package:smtpd/smtpd.dart';
 
 final _logger = Logger('authpass.email_repository');
 
-class EmailRepository {
-  EmailRepository(
-      {required this.db, required this.cryptoService, required this.env});
-  final DatabaseTransaction db;
-  final CryptoService cryptoService;
-  final Env env;
-
+class EmailRepository({
+  required final DatabaseTransaction db,
+  required final CryptoService cryptoService,
+  required final Env env,
+}) {
   Future<String> createAddress(
     UserEntity userEntity, {
     required String label,
@@ -29,14 +26,17 @@ class EmailRepository {
     }
     if (mailboxes.length > 1000) {
       throw StateError(
-          'We do not allow more than 1000 mailboxes per user right now.');
+        'We do not allow more than 1000 mailboxes per user right now.',
+      );
     }
 
-    const MAX_RETRY = 10;
-    for (var i = 0; i < MAX_RETRY; i++) {
+    const maxRetry = 10;
+    for (var i = 0; i < maxRetry; i++) {
       if (i > 1) {
-        _logger.shout('We had more than two collisions while trying '
-            'to generate email address.');
+        _logger.shout(
+          'We had more than two collisions while trying '
+          'to generate email address.',
+        );
       }
 
       final addressLocal = cryptoService.createRandomAddress();
@@ -59,7 +59,7 @@ class EmailRepository {
         return address;
       }
     }
-    throw StateError('Unable to find unique address after $MAX_RETRY tries.');
+    throw StateError('Unable to find unique address after $maxRetry tries.');
   }
 
   /// return false if mailbox can't be found (or the given user is not owner)
@@ -72,8 +72,10 @@ class EmailRepository {
     bool? isDisabled,
     bool? isHidden,
   }) async {
-    final mailbox =
-        await db.tables.email.findMailbox(db, address: mailboxAddress);
+    final mailbox = await db.tables.email.findMailbox(
+      db,
+      address: mailboxAddress,
+    );
     if (mailbox == null || mailbox.user.id != user.id) {
       return false;
     }
@@ -81,8 +83,8 @@ class EmailRepository {
     await db.tables.email.updateMailbox(
       db,
       mailbox.id,
-      label: label == null ? null : Optional.of(label),
-      clientEntryUuid: label == null ? null : Optional.of(entryUuid),
+      label: label == null ? null : (value: label),
+      clientEntryUuid: label == null ? null : (value: entryUuid),
       deletedAt: _nowIfTrue(isDeleted),
       hiddenAt: _nowIfTrue(isHidden),
       disabledAt: _nowIfTrue(isDisabled),
@@ -90,12 +92,11 @@ class EmailRepository {
     return true;
   }
 
-  Optional<DateTime>? _nowIfTrue(bool? value) {
-    if (value == null) {
-      return null;
-    }
-    return value ? Optional.of(clock.now().toUtc()) : const Optional.absent();
-  }
+  NewValue<DateTime?>? _nowIfTrue(bool? value) => switch (value) {
+    null => null,
+    true => (value: clock.now().toUtc()),
+    false => (value: null),
+  };
 
   Future<List<EmailMessageEntity>> findEmailsForUser(
     UserEntity user, {
@@ -104,14 +105,25 @@ class EmailRepository {
     required DateTime until,
     DateTime? since,
   }) async {
-    return await db.tables.email.findEmailsForUser(db, user,
-        offset: offset, limit: limit, until: until, since: since);
+    return await db.tables.email.findEmailsForUser(
+      db,
+      user,
+      offset: offset,
+      limit: limit,
+      until: until,
+      since: since,
+    );
   }
 
-  Future<String?> findEmailMessageBody(UserEntity user,
-      {required String messageId}) async {
-    return await db.tables.email
-        .findEmailMessageBody(db, user, messageId: messageId);
+  Future<String?> findEmailMessageBody(
+    UserEntity user, {
+    required String messageId,
+  }) async {
+    return await db.tables.email.findEmailMessageBody(
+      db,
+      user,
+      messageId: messageId,
+    );
   }
 
   Future<List<Mailbox>> findMailboxAll(UserEntity user) async {
@@ -119,18 +131,26 @@ class EmailRepository {
   }
 
   /// true if mail was found, false otherwise.
-  Future<bool> markAsRead(UserEntity user,
-      {required String messageId, required bool isRead}) async {
-    final mail =
-        await db.tables.email.findEmailForUser(db, user, messageId: messageId);
+  Future<bool> markAsRead(
+    UserEntity user, {
+    required String messageId,
+    required bool isRead,
+  }) async {
+    final mail = await db.tables.email.findEmailForUser(
+      db,
+      user,
+      messageId: messageId,
+    );
     if (mail != null) {
       if (mail.isRead != isRead) {
         _logger.warning('Updating email read status to $isRead.');
       }
-      await db.tables.email.updateMailMessage(db,
-          messageId: messageId,
-          readAt: isRead ? clock.now().toUtc() : null,
-          deletedAt: mail.deletedAt);
+      await db.tables.email.updateMailMessage(
+        db,
+        messageId: messageId,
+        readAt: isRead ? clock.now().toUtc() : null,
+        deletedAt: mail.deletedAt,
+      );
       return true;
     }
     return false;
@@ -142,19 +162,31 @@ class EmailRepository {
     List<String>? messageIds,
     bool? isRead,
   }) async {
-    return await db.tables.email.messageMassUpdate(db, entity, filter,
-        messageIds: messageIds, readAt: _nowIfTrue(isRead));
+    return await db.tables.email.messageMassUpdate(
+      db,
+      entity,
+      filter,
+      messageIds: messageIds,
+      readAt: _nowIfTrue(isRead),
+    );
   }
 
-  Future<bool> deleteMessage(UserEntity user,
-      {required String messageId}) async {
-    final mail =
-        await db.tables.email.findEmailForUser(db, user, messageId: messageId);
+  Future<bool> deleteMessage(
+    UserEntity user, {
+    required String messageId,
+  }) async {
+    final mail = await db.tables.email.findEmailForUser(
+      db,
+      user,
+      messageId: messageId,
+    );
     if (mail != null) {
-      await db.tables.email.updateMailMessage(db,
-          messageId: messageId,
-          readAt: mail.readAt,
-          deletedAt: clock.now().toUtc());
+      await db.tables.email.updateMailMessage(
+        db,
+        messageId: messageId,
+        readAt: mail.readAt,
+        deletedAt: clock.now().toUtc(),
+      );
       return true;
     }
     return false;

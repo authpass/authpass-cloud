@@ -27,11 +27,7 @@ import 'package:shelf/shelf.dart' as shelf;
 
 final _logger = Logger('authpass.server');
 
-class BackendServer {
-  BackendServer({required this.env});
-
-  final Env env;
-
+class BackendServer({required final Env env}) {
   Future<ServiceProvider> prepareServiceProviderAndDatabase() async {
     final serviceProvider = ServiceProvider(
       env: env,
@@ -50,8 +46,10 @@ class BackendServer {
       return MailerEmailService(emailConfig: env.config.email);
     }
     if (!env.assertEnabled) {
-      throw StateError('Assertions are not enabled, '
-          'no fake email service allowed.');
+      throw StateError(
+        'Assertions are not enabled, '
+        'no fake email service allowed.',
+      );
     }
     return FakeEmailService();
   }
@@ -92,9 +90,9 @@ class Server extends BackendServer {
     final server = BackendHttpServer(
       AuthPassCloudRouter(AuthPassEndpointProvider(serviceProvider)),
       customizePipeline: (pipeline) => pipeline
-          .addMiddleware(customizeHeaders({
-            HttpHeaders.serverHeader: 'AuthPass Cloud',
-          }))
+          .addMiddleware(
+            customizeHeaders({HttpHeaders.serverHeader: 'AuthPass Cloud'}),
+          )
           .addMiddleware(
             corsHeaders(
               exposeHeaders: ['etag'],
@@ -119,15 +117,14 @@ class Server extends BackendServer {
   }
 
   @protected
-  Future<StoppableProcessBase> startListener(BackendHttpServer server) =>
-      server.startServer(
-        address: env.config.http.host,
-        port: env.config.http.port,
-      );
+  Future<StoppableProcessBase> startListener(BackendHttpServer server) => server
+      .startServer(address: env.config.http.host, port: env.config.http.port);
 
   static const _cleanupTimeout = Duration(minutes: 10);
-  final _cleanupFailures =
-      RateLimitedFailureLog(_logger, 'Scheduled file cleanup failed.');
+  final _cleanupFailures = RateLimitedFailureLog(
+    _logger,
+    'Scheduled file cleanup failed.',
+  );
 
   @visibleForTesting
   Future<void> runCleanup(ServiceProvider serviceProvider) {
@@ -135,10 +132,12 @@ class Server extends BackendServer {
       final databaseAccess = serviceProvider.createDatabaseAccess();
       try {
         // The scheduler also enforces this deadline, but swallows timeouts.
-        await databaseAccess.run((db) async {
-          _logger.fine('Running fileCloud cleanup.');
-          await db.tables.fileCloud.cleanup(db);
-        }).timeout(_cleanupTimeout);
+        await databaseAccess
+            .run((db) async {
+              _logger.fine('Running fileCloud cleanup.');
+              await db.tables.fileCloud.cleanup(db, timeout: _cleanupTimeout);
+            })
+            .timeout(_cleanupTimeout);
       } finally {
         await databaseAccess.dispose();
       }
@@ -146,20 +145,19 @@ class Server extends BackendServer {
   }
 
   NeatPeriodicTaskScheduler _prepareScheduler(
-          ServiceProvider serviceProvider) =>
-      NeatPeriodicTaskScheduler(
-        name: 'fileCloudCleanup',
-        interval: const Duration(hours: 1),
-        timeout: _cleanupTimeout,
-        task: () => runCleanup(serviceProvider),
-      );
+    ServiceProvider serviceProvider,
+  ) => NeatPeriodicTaskScheduler(
+    name: 'fileCloudCleanup',
+    interval: const Duration(hours: 1),
+    timeout: _cleanupTimeout,
+    task: () => runCleanup(serviceProvider),
+  );
 }
 
-class RepositoryProviderImpl extends RepositoryProvider {
-  RepositoryProviderImpl(this.serviceProvider, this.db);
-  final DatabaseTransaction db;
-  final ServiceProvider serviceProvider;
-
+class RepositoryProviderImpl(
+  final ServiceProvider serviceProvider,
+  final DatabaseTransaction db,
+) extends RepositoryProvider {
   @override
   late final EmailRepository email = EmailRepository(
     db: db,
@@ -175,26 +173,27 @@ class RepositoryProviderImpl extends RepositoryProvider {
   @override
   late final UserRepository user = UserRepository(db);
   @override
-  late final WebsiteRepository website =
-      WebsiteRepository(db, serviceProvider.cryptoService);
+  late final WebsiteRepository website = WebsiteRepository(
+    db,
+    serviceProvider.cryptoService,
+  );
 }
 
-class AuthPassEndpointProvider extends ApiEndpointProvider<AuthPassCloudImpl> {
-  AuthPassEndpointProvider(this.serviceProvider);
-
-  final ServiceProvider serviceProvider;
-
+class AuthPassEndpointProvider(final ServiceProvider serviceProvider)
+    extends ApiEndpointProvider<AuthPassCloudImpl> {
   @override
   Future<U> invoke<U>(request, callback) async {
     final db = serviceProvider.createDatabaseAccess();
     try {
       return await db.run((conn) async {
-        return await callback(AuthPassCloudImpl(
-          serviceProvider,
-          request,
-          conn,
-          RepositoryProviderImpl(serviceProvider, conn),
-        ));
+        return await callback(
+          AuthPassCloudImpl(
+            serviceProvider,
+            request,
+            conn,
+            RepositoryProviderImpl(serviceProvider, conn),
+          ),
+        );
       });
     } finally {
       await db.dispose();

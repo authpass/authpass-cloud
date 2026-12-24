@@ -14,16 +14,12 @@ final _logger = Logger('authpass.serve_command');
 
 abstract class BaseBackendCommand extends Command<void> {
   BaseBackendCommand() {
-    argParser.addOption(
-      ARG_CONFIG,
-      defaultsTo: '',
-      abbr: 'c',
-    );
+    argParser.addOption(argConfig, defaultsTo: '', abbr: 'c');
   }
 
   Future<Env> loadEnv() async {
     final argResults = ArgumentError.checkNotNull(this.argResults);
-    final configFile = argResults[ARG_CONFIG] as String;
+    final configFile = argResults[argConfig] as String;
     if (configFile == '') {
       return DevEnv();
     } else {
@@ -41,10 +37,14 @@ abstract class BaseBackendCommand extends Command<void> {
   }
 }
 
-ConfigFileRoot parseBackendConfig(String yamlContent,
-    {required String sourceUrl}) {
+ConfigFileRoot parseBackendConfig(
+  String yamlContent, {
+  required String sourceUrl,
+}) {
   final yamlMap = withoutLibraryPrints(
-    () => loadYaml(yamlContent, sourceUrl: Uri.parse(sourceUrl)) as Map,
+    () =>
+        loadYaml(yamlContent, sourceUrl: Uri.parse(sourceUrl))
+            as Map<dynamic, dynamic>,
     onPrint: () => _logger.warning('Configuration YAML parser warning.'),
   );
   return ConfigFileRoot.fromJson(yamlMap);

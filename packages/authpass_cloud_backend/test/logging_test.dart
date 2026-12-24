@@ -41,12 +41,14 @@ final _email = EmailConfig(
     password: 'private-password',
   ),
 );
-final _env = ProdEnv(ConfigFileRoot(
-  email: _email,
-  secrets: EmptySecrets(),
-  database: DatabaseConfig.defaults,
-  mailbox: MailboxConfig(defaultHost: 'example.invalid'),
-));
+final _env = ProdEnv(
+  ConfigFileRoot(
+    email: _email,
+    secrets: EmptySecrets(),
+    database: defaultDatabaseConfig,
+    mailbox: MailboxConfig(defaultHost: 'example.invalid'),
+  ),
+);
 
 /// Exercise the production appender and inspect all fields, including ones
 /// that a particular console formatter might omit.
@@ -55,22 +57,24 @@ Future<String> _capture(Future<void> Function() body) async {
   final records = <LogRecord>[];
   final previousLevel = Logger.root.level;
   final previousHierarchy = hierarchicalLoggingEnabled;
-  await runZoned(() async {
-    configureBackendLogging();
-    final subscription = Logger.root.onRecord.listen(records.add);
-    try {
-      await body();
-    } finally {
-      await subscription.cancel();
-      Logger('authpass').clearListeners();
-      Logger('authpass').level = null;
-      Logger.root.level = previousLevel;
-      hierarchicalLoggingEnabled = previousHierarchy;
-    }
-  },
-      zoneSpecification: ZoneSpecification(
-        print: (_, __, ___, line) => output.writeln(line),
-      ));
+  await runZoned(
+    () async {
+      configureBackendLogging();
+      final subscription = Logger.root.onRecord.listen(records.add);
+      try {
+        await body();
+      } finally {
+        await subscription.cancel();
+        Logger('authpass').clearListeners();
+        Logger('authpass').level = null;
+        Logger.root.level = previousLevel;
+        hierarchicalLoggingEnabled = previousHierarchy;
+      }
+    },
+    zoneSpecification: ZoneSpecification(
+      print: (_, _, _, line) => output.writeln(line),
+    ),
+  );
   expect(records, isNotEmpty);
   for (final record in records) {
     expect(record.message, isNot(contains('private-')));
@@ -83,21 +87,23 @@ Future<String> _capture(Future<void> Function() body) async {
 }
 
 void main() {
-  test('inbound mail is stored intact and only the outcome is logged',
-      () async {
-    final db = _Database();
-    final output = await _capture(() async {
-      final status = await EmailDeliveryService().deliverEmail(
-        db,
-        'From $_sender\nDelivered-To: $_recipient\n'
-        'Subject: private-subject\n\nprivate-body\n',
-      );
-      expect(status, MailSystemStatusCodes.success);
-      expect(db.tables.email.subject, 'private-subject');
-      expect(db.tables.email.stored, contains('private-body'));
-    });
-    expect(output, contains('Inbound email stored'));
-  });
+  test(
+    'inbound mail is stored intact and only the outcome is logged',
+    () async {
+      final db = _Database();
+      final output = await _capture(() async {
+        final status = await EmailDeliveryService().deliverEmail(
+          db,
+          'From $_sender\nDelivered-To: $_recipient\n'
+          'Subject: private-subject\n\nprivate-body\n',
+        );
+        expect(status, MailSystemStatusCodes.success);
+        expect(db.tables.email.subject, 'private-subject');
+        expect(db.tables.email.stored, contains('private-body'));
+      });
+      expect(output, contains('Inbound email stored'));
+    },
+  );
 
   test('MIME decoder diagnostics cannot print malformed headers', () async {
     final db = _Database();
@@ -115,64 +121,79 @@ void main() {
     expect(output, contains('Inbound email stored'));
   });
 
-  test('malformed, unknown and disabled destinations retain failure codes',
-      () async {
-    final db = _Database();
-    final service = EmailDeliveryService();
-    final output = await _capture(() async {
-      final invalid =
-          await service.deliverEmail(db, 'private-invalid\nprivate-body');
-      expect(invalid.isSuccess, isFalse);
-      for (final address in ['private-unknown@example.invalid', _recipient]) {
-        db.tables.email.disabled = true;
-        final status = await service.deliverEmailTo(db,
+  test(
+    'malformed, unknown and disabled destinations retain failure codes',
+    () async {
+      final db = _Database();
+      final service = EmailDeliveryService();
+      final output = await _capture(() async {
+        final invalid = await service.deliverEmail(
+          db,
+          'private-invalid\nprivate-body',
+        );
+        expect(invalid.isSuccess, isFalse);
+        for (final address in ['private-unknown@example.invalid', _recipient]) {
+          db.tables.email.disabled = true;
+          final status = await service.deliverEmailTo(
+            db,
             sender: _sender,
             recipient: address,
-            content: 'Subject: private-subject\r\n\r\nprivate-body');
-        expect(status, MailSystemStatusCodes.failureBadDestinationAddress);
-      }
-      expect(db.tables.email.stored, isNull);
-    });
-    expect(output, contains('From header'));
-    expect(output, contains('Unknown destination'));
-    expect(output, contains('Mailbox disabled'));
-  });
+            content: 'Subject: private-subject\r\n\r\nprivate-body',
+          );
+          expect(status, MailSystemStatusCodes.failureBadDestinationAddress);
+        }
+        expect(db.tables.email.stored, isNull);
+      });
+      expect(output, contains('From header'));
+      expect(output, contains('Unknown destination'));
+      expect(output, contains('Mailbox disabled'));
+    },
+  );
 
-  test('fake and real send paths keep links and credentials out of logs',
-      () async {
-    final output = await _capture(() async {
-      await FakeEmailService()
-          .sendEmailConfirmationForUserDeleteToken(_recipient, _url);
+  test(
+    'fake and real send paths keep links and credentials out of logs',
+    () async {
+      final output = await _capture(() async {
+        await FakeEmailService().sendEmailConfirmationForUserDeleteToken(
+          _recipient,
+          _url,
+        );
+        final service = MailerEmailService(
+          emailConfig: _email,
+          send: (message, server, {timeout}) async {
+            expect(server.password, 'private-password');
+            expect(message.recipients.single, _recipient);
+            expect(message.text, contains(_url));
+            expect(timeout, const Duration(seconds: 5));
+            return _Report();
+          },
+        );
+        await service.sendEmailConfirmationToken(_recipient, _url);
+      });
+      expect(output, contains('Simulated outbound email'));
+      expect(output, contains('Outbound email sent'));
+    },
+  );
+
+  test(
+    'SMTP rejection is rethrown without logging the server response',
+    () async {
+      final error = mailer.SmtpClientCommunicationException(
+        'private-reply $_recipient',
+      );
       final service = MailerEmailService(
         emailConfig: _email,
-        send: (message, server, {timeout}) async {
-          expect(server.password, 'private-password');
-          expect(message.recipients.single, _recipient);
-          expect(message.text, contains(_url));
-          expect(timeout, const Duration(seconds: 5));
-          return _Report();
-        },
+        send: (_, _, {timeout}) async => throw error,
       );
-      await service.sendEmailConfirmationToken(_recipient, _url);
-    });
-    expect(output, contains('Simulated outbound email'));
-    expect(output, contains('Outbound email sent'));
-  });
-
-  test('SMTP rejection is rethrown without logging the server response',
-      () async {
-    final error =
-        mailer.SmtpClientCommunicationException('private-reply $_recipient');
-    final service = MailerEmailService(
-      emailConfig: _email,
-      send: (_, __, {timeout}) async => throw error,
-    );
-    final output = await _capture(() async {
-      await expectLater(service.sendEmailConfirmationToken(_recipient, _url),
-          throwsA(same(error)));
-    });
-    expect(output, contains('Outbound email failed'));
-  });
+      final output = await _capture(() async {
+        await expectLater(
+          service.sendEmailConfirmationToken(_recipient, _url),
+          throwsA(same(error)),
+        );
+      });
+      expect(output, contains('Outbound email failed'));
+    },
+  );
 
   test('mailer validation problems cannot print invalid recipients', () async {
     final output = await _capture(() async {
@@ -186,28 +207,35 @@ void main() {
     expect(output, contains('Outbound email failed'));
   });
 
-  test('registration and deletion requests keep account details private',
-      () async {
-    final db = _Database();
-    final provider = ServiceProvider(
-      env: _env,
-      cryptoService: CryptoService(),
-      emailService: FakeEmailService(),
-    );
-    final endpoint = AuthPassCloudImpl(
-        provider, _Request(), db, RepositoryProviderImpl(provider, db));
-    final output = await _capture(() async {
-      final registration = await endpoint
-          .userRegisterPost(RegisterRequest(email: _recipient))
-          .requireSuccess();
-      expect(registration.authToken, 'private-auth');
-      final deletion = await endpoint
-          .userDeletePost(UserDeletePostSchema(email: _recipient));
-      expect(deletion.status, 200);
-    });
-    expect(output, contains('Registration confirmation requested'));
-    expect(output, contains('Account deletion confirmation requested'));
-  });
+  test(
+    'registration and deletion requests keep account details private',
+    () async {
+      final db = _Database();
+      final provider = ServiceProvider(
+        env: _env,
+        cryptoService: CryptoService(),
+        emailService: FakeEmailService(),
+      );
+      final endpoint = AuthPassCloudImpl(
+        provider,
+        _Request(),
+        db,
+        RepositoryProviderImpl(provider, db),
+      );
+      final output = await _capture(() async {
+        final registration = await endpoint
+            .userRegisterPost(RegisterRequest(email: _recipient))
+            .requireSuccess();
+        expect(registration.authToken, 'private-auth');
+        final deletion = await endpoint.userDeletePost(
+          UserDeletePostSchema(email: _recipient),
+        );
+        expect(deletion.status, 200);
+      });
+      expect(output, contains('Registration confirmation requested'));
+      expect(output, contains('Account deletion confirmation requested'));
+    },
+  );
 
   test('authentication and lookup failures omit user inputs', () async {
     final db = _Database();
@@ -219,57 +247,82 @@ void main() {
     final repo = RepositoryProviderImpl(provider, db);
     final endpoint = AuthPassCloudImpl(provider, _Request(), db, repo);
     final output = await _capture(() async {
-      await expectLater(endpoint.checkStatusPost(xSecret: 'private-secret'),
-          throwsA(isA<NotFoundException>()));
+      await expectLater(
+        endpoint.checkStatusPost(xSecret: 'private-secret'),
+        throwsA(isA<NotFoundException>()),
+      );
       expect(await repo.user.confirmEmailAddress('private-confirmed'), isFalse);
       await expectLater(
-          repo.user.confirmEmailAddress('private-missing'),
-          throwsA(isA<StateError>().having(
-              (e) => e.message, 'message', isNot(contains('private-')))));
+        repo.user.confirmEmailAddress('private-missing'),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            isNot(contains('private-')),
+          ),
+        ),
+      );
       await expectLater(
-          repo.fileCloud.getFileDetails(null, fileToken: 'private-file'),
-          throwsA(isA<NotFoundException>().having(
-              (e) => e.message, 'message', isNot(contains('private-')))));
+        repo.fileCloud.getFileDetails(null, fileToken: 'private-file'),
+        throwsA(
+          isA<NotFoundException>().having(
+            (e) => e.message,
+            'message',
+            isNot(contains('private-')),
+          ),
+        ),
+      );
       expect(
-          await repo.website.findBestImage(
-              Uri.parse('https://private-name:private-pass@example.invalid/')),
-          isNull);
+        await repo.website.findBestImage(
+          Uri.parse('https://private-name:private-pass@example.invalid/'),
+        ),
+        isNull,
+      );
     });
     expect(output, contains('Invalid secret'));
     expect(output, contains('already confirmed'));
     expect(output, contains('user information'));
   });
 
-  test('OpenAPI and Shelf preserve responses without printing request data',
-      () async {
-    final output = await _capture(() async {
-      final handler = BackendHttpServer(
-        _Router(),
-        customizePipeline: (p) => p.addMiddleware(handleOpenApiException(_env)),
-      ).preparePipeline();
-      for (final status in [200, 404, 500]) {
-        final response = await handler(shelf.Request('GET',
-            Uri.parse('https://example.invalid/$status?token=private-query')));
-        expect(response.statusCode, status);
-        if (status == 404) {
-          expect(await response.readAsString(), contains('private-error'));
+  test(
+    'OpenAPI and Shelf preserve responses without printing request data',
+    () async {
+      final output = await _capture(() async {
+        final handler = BackendHttpServer(
+          _Router(),
+          customizePipeline: (p) =>
+              p.addMiddleware(handleOpenApiException(_env)),
+        ).preparePipeline();
+        for (final status in [200, 404, 500]) {
+          final response = await handler(
+            shelf.Request(
+              'GET',
+              Uri.parse('https://example.invalid/$status?token=private-query'),
+            ),
+          );
+          expect(response.statusCode, status);
+          if (status == 404) {
+            expect(await response.readAsString(), contains('private-error'));
+          }
         }
-      }
-    });
-    expect(output, contains('HTTP request completed (200)'));
-    expect(output, contains('Request rejected (HTTP 404)'));
-    expect(output, contains('HTTP request failed'));
-  });
+      });
+      expect(output, contains('HTTP request completed (200)'));
+      expect(output, contains('Request rejected (HTTP 404)'));
+      expect(output, contains('HTTP request failed'));
+    },
+  );
 
   test('Shelf rejects malformed URLs without writing them to stderr', () async {
     final request = _MalformedRequest();
     final errors = _CapturedStderr();
     final output = await _capture(() async {
       await IOOverrides.runZoned(
-        () => withSafeHttpErrors(() => shelf_io.handleRequest(
-              request,
-              (_) => fail('Malformed request reached the handler'),
-            )),
+        () => withSafeHttpErrors(
+          () => shelf_io.handleRequest(
+            request,
+            (_) => fail('Malformed request reached the handler'),
+          ),
+        ),
         stderr: () => errors,
       );
     });
@@ -278,76 +331,94 @@ void main() {
     expect(output, contains('HTTP adapter error'));
   });
 
-  test('server startup protects listener errors and reports cleanup timeouts',
-      () async {
-    final errors = _CapturedStderr();
-    final output = await _capture(() async {
-      // Shelf installs its own async error handler only in the root error
-      // zone. The test runner normally intercepts these errors first.
-      final zone = Zone.root.fork(
-        specification: ZoneSpecification(
-          createTimer: (_, parent, zone, delay, callback) {
-            // Let the stalled cleanup hit its deadline during shutdown.
-            if (delay == const Duration(minutes: 10)) {
-              delay = Duration.zero;
-            }
-            return parent.createTimer(zone, delay, callback);
-          },
-        ),
-      );
-      await zone.run(() => IOOverrides.runZoned(
-            _TestServer().run,
-            stderr: () => errors,
-          ));
-    });
-    expect(errors.lines, isEmpty);
-    expect(output, contains('HTTP adapter error.'));
-    expect(output, contains('Scheduled file cleanup failed.'));
-    expect(output, contains('Stopped scheduler.'));
-  });
+  test(
+    'server startup protects listener errors and reports cleanup timeouts',
+    () async {
+      final errors = _CapturedStderr();
+      final output = await _capture(() async {
+        // Shelf installs its own async error handler only in the root error
+        // zone. The test runner normally intercepts these errors first.
+        final zone = Zone.root.fork(
+          specification: ZoneSpecification(
+            createTimer: (_, parent, zone, delay, callback) {
+              // Let the stalled cleanup hit its deadline during shutdown.
+              if (delay == const Duration(minutes: 10)) {
+                delay = Duration.zero;
+              }
+              return parent.createTimer(zone, delay, callback);
+            },
+          ),
+        );
+        await zone.run(
+          () => IOOverrides.runZoned(_TestServer().run, stderr: () => errors),
+        );
+      });
+      expect(errors.lines, isEmpty);
+      expect(output, contains('HTTP adapter error.'));
+      expect(output, contains('Scheduled file cleanup failed.'));
+      expect(output, contains('Stopped scheduler.'));
+    },
+  );
 
-  test('SMTP retries and cleanup failures have independent rate limits',
-      () async {
-    final server = Server(env: _env);
-    final provider = _TestProvider(_FailingDatabase());
-    final socket = _TestSocket();
-    const bindError = SocketException('private-bind-error');
-    var now = DateTime.utc(2026);
-    var attempts = 0;
-    final output = await _capture(() => withClock(Clock(() => now), () {
+  test(
+    'SMTP retries and cleanup failures have independent rate limits',
+    () async {
+      final server = Server(env: _env);
+      final provider = _TestProvider(_FailingDatabase());
+      final socket = _TestSocket();
+      const bindError = SocketException('private-bind-error');
+      var now = DateTime.utc(2026);
+      var attempts = 0;
+      final output = await _capture(
+        () => withClock(Clock(() => now), () {
           return IOOverrides.runZoned(
             () => withSmtpBindLogging(() async {
               for (final second in [0, 1, 59, 60]) {
                 now = DateTime.utc(2026).add(Duration(seconds: second));
                 await expectLater(
-                    ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-                    throwsA(same(bindError)));
+                  ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+                  throwsA(same(bindError)),
+                );
                 await expectLater(
-                    server.runCleanup(provider), throwsStateError);
+                  server.runCleanup(provider),
+                  throwsStateError,
+                );
               }
               final bound = await ServerSocket.bind(
-                  InternetAddress.loopbackIPv6, 2525,
-                  backlog: 8, v6Only: true, shared: true);
+                InternetAddress.loopbackIPv6,
+                2525,
+                backlog: 8,
+                v6Only: true,
+                shared: true,
+              );
               expect(bound, same(socket));
             }),
-            serverSocketBind: (address, port,
-                {backlog = 0, v6Only = false, shared = false}) async {
-              attempts++;
-              if (port == 0) {
-                throw bindError;
-              }
-              expect(address, InternetAddress.loopbackIPv6);
-              expect(port, 2525);
-              expect(backlog, 8);
-              expect(v6Only && shared, isTrue);
-              return socket;
-            },
+            serverSocketBind:
+                (
+                  address,
+                  port, {
+                  backlog = 0,
+                  v6Only = false,
+                  shared = false,
+                }) async {
+                  attempts++;
+                  if (port == 0) {
+                    throw bindError;
+                  }
+                  expect(address, InternetAddress.loopbackIPv6);
+                  expect(port, 2525);
+                  expect(backlog, 8);
+                  expect(v6Only && shared, isTrue);
+                  return socket;
+                },
           );
-        }));
-    expect(attempts, 5);
-    expect('SMTP listener bind failed.'.allMatches(output), hasLength(2));
-    expect('Scheduled file cleanup failed.'.allMatches(output), hasLength(2));
-  });
+        }),
+      );
+      expect(attempts, 5);
+      expect('SMTP listener bind failed.'.allMatches(output), hasLength(2));
+      expect('Scheduled file cleanup failed.'.allMatches(output), hasLength(2));
+    },
+  );
 
   test('SMTP failures keep database errors out of logs and replies', () async {
     final handler = AuthPassMailHandler(
@@ -363,8 +434,13 @@ void main() {
       envelope: MailEnvelope(sender: _sender, recipient: [_recipient]),
       content: 'private-body',
     );
-    final safeFailure = throwsA(isA<Exception>().having((e) => e.toString(),
-        'SMTP reply', 'Exception: Mail processing failed.'));
+    final safeFailure = throwsA(
+      isA<Exception>().having(
+        (e) => e.toString(),
+        'SMTP reply',
+        'Exception: Mail processing failed.',
+      ),
+    );
     final output = await _capture(() async {
       await expectLater(handler.verifyAddress(client, _recipient), safeFailure);
       await expectLater(handler.handleMail(client, mail), safeFailure);
@@ -399,7 +475,7 @@ secrets:
         'database_access',
         'Connection',
         'IRMessage',
-        'openapi_shelf_server'
+        'openapi_shelf_server',
       ]) {
         Logger(name).severe('private-payload', StateError('private-error'));
       }
@@ -510,13 +586,24 @@ class _FailingDatabase extends Fake implements DatabaseAccess {
 class _Router extends OpenApiServerRouterBase {
   @override
   void configure() {
-    addRoute('/200', 'get', (_) async => CheckGetResponse.response200(),
-        security: []);
     addRoute(
-        '/404', 'get', (_) async => throw NotFoundException('private-error'),
-        security: []);
-    addRoute('/500', 'get', (_) async => throw StateError('private-error'),
-        security: []);
+      '/200',
+      'get',
+      (_) async => CheckGetResponse.response200(),
+      security: [],
+    );
+    addRoute(
+      '/404',
+      'get',
+      (_) async => throw NotFoundException('private-error'),
+      security: [],
+    );
+    addRoute(
+      '/500',
+      'get',
+      (_) async => throw StateError('private-error'),
+      security: [],
+    );
   }
 }
 
@@ -550,8 +637,11 @@ class _Email extends Fake implements EmailTable {
   String? subject;
 
   @override
-  Future<MailboxEntity?> findMailbox(DatabaseTransactionBase db,
-      {String? address, String? mailboxId}) async {
+  Future<MailboxEntity?> findMailbox(
+    DatabaseTransactionBase db, {
+    String? address,
+    String? mailboxId,
+  }) async {
     if (address != _recipient) {
       return null;
     }
@@ -565,11 +655,13 @@ class _Email extends Fake implements EmailTable {
   }
 
   @override
-  Future<ApiUuid> insertMessage(DatabaseTransactionBase db,
-      {required MailboxEntity mailbox,
-      required String? sender,
-      required String subject,
-      required String message}) async {
+  Future<ApiUuid> insertMessage(
+    DatabaseTransactionBase db, {
+    required MailboxEntity mailbox,
+    required String? sender,
+    required String subject,
+    required String message,
+  }) async {
     expect(sender, _sender);
     this.subject = subject;
     stored = message;
@@ -580,7 +672,9 @@ class _Email extends Fake implements EmailTable {
 class _User extends Fake implements UserTable {
   @override
   Future<EmailEntity> findUserByEmail(
-      DatabaseTransactionBase db, String email) async {
+    DatabaseTransactionBase db,
+    String email,
+  ) async {
     return EmailEntity(
       id: 'private-id',
       emailAddress: email,
@@ -591,7 +685,10 @@ class _User extends Fake implements UserTable {
 
   @override
   Future<AuthTokenEntity> insertAuthToken(
-      DatabaseTransactionBase db, UserEntity user, String userAgent) async {
+    DatabaseTransactionBase db,
+    UserEntity user,
+    String userAgent,
+  ) async {
     return AuthTokenEntity(
       id: 'private-auth-id',
       token: 'private-auth',
@@ -601,8 +698,11 @@ class _User extends Fake implements UserTable {
   }
 
   @override
-  Future<EmailConfirmEntity> insertEmailConfirmToken(DatabaseTransactionBase db,
-      EmailEntity email, AuthTokenEntity authToken) async {
+  Future<EmailConfirmEntity> insertEmailConfirmToken(
+    DatabaseTransactionBase db,
+    EmailEntity email,
+    AuthTokenEntity authToken,
+  ) async {
     return EmailConfirmEntity(
       email: email,
       token: 'private-confirmation',
@@ -613,7 +713,9 @@ class _User extends Fake implements UserTable {
 
   @override
   Future<EmailConfirmEntity?> findEmailConfirmToken(
-      DatabaseTransactionBase db, String token) async {
+    DatabaseTransactionBase db,
+    String token,
+  ) async {
     if (token != 'private-confirmed') {
       return null;
     }
@@ -628,7 +730,9 @@ class _User extends Fake implements UserTable {
 
 class _Files extends Fake implements FileCloudTable {
   @override
-  Future<FileInfoDto?> getFile(DatabaseTransactionBase db, UserEntity? user,
-          {required String fileToken}) async =>
-      null;
+  Future<FileInfoDto?> getFile(
+    DatabaseTransactionBase db,
+    UserEntity? user, {
+    required String fileToken,
+  }) async => null;
 }

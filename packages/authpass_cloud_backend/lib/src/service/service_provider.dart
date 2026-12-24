@@ -5,24 +5,17 @@ import 'package:authpass_cloud_backend/src/service/email_delivery_service.dart';
 import 'package:authpass_cloud_backend/src/service/email_service.dart';
 import 'package:authpass_cloud_backend/src/service/recaptcha_service.dart';
 
-class ServiceProvider {
-  ServiceProvider({
-    required this.env,
-    required this.cryptoService,
-    required this.emailService,
-    RecaptchaService? recaptchaService,
-  })  : recaptchaService = recaptchaService ??
-            RecaptchaService(secret: env.config.secrets.recaptchaSecretKey),
-        emailDeliveryService = EmailDeliveryService();
+class ServiceProvider({
+  required final Env env,
+  required final CryptoService cryptoService,
+  required final EmailService emailService,
+  RecaptchaService? recaptchaService,
+}) {
+  final RecaptchaService recaptchaService =
+      recaptchaService ??
+      RecaptchaService(secret: env.config.secrets.recaptchaSecretKey);
+  final emailDeliveryService = EmailDeliveryService();
 
-  final Env env;
-  final CryptoService cryptoService;
-  final EmailService emailService;
-  final RecaptchaService recaptchaService;
-  final EmailDeliveryService emailDeliveryService;
-
-  DatabaseAccess createDatabaseAccess() => DatabaseAccess(
-        cryptoService: cryptoService,
-        config: env.config.database,
-      );
+  DatabaseAccess createDatabaseAccess() =>
+      DatabaseAccess(cryptoService: cryptoService, config: env.config.database);
 }

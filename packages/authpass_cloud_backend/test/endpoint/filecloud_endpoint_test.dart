@@ -43,15 +43,19 @@ void main() {
             .filecloudFilePost(content, fileName: fileName)
             .requireSuccess();
         final response = await endpoint
-            .filecloudFilePut(content2,
-                fileToken: created.fileToken,
-                versionToken: created.versionToken)
+            .filecloudFilePut(
+              content2,
+              fileToken: created.fileToken,
+              versionToken: created.versionToken,
+            )
             .requireSuccess();
         fakeDate = fakeDate.add(const Duration(days: 14));
         final response2 = await endpoint
-            .filecloudFilePut(content3,
-                fileToken: created.fileToken,
-                versionToken: response.versionToken)
+            .filecloudFilePut(
+              content3,
+              fileToken: created.fileToken,
+              versionToken: response.versionToken,
+            )
             .requireSuccess();
         expect(created.versionToken, isNot(response.versionToken));
         expect(response.versionToken, isNot(response2.versionToken));
@@ -69,8 +73,11 @@ void main() {
       try {
         // ignore: unused_local_variable
         final response = await endpoint
-            .filecloudFilePut(content,
-                fileToken: created.fileToken, versionToken: 'wrong')
+            .filecloudFilePut(
+              content,
+              fileToken: created.fileToken,
+              versionToken: 'wrong',
+            )
             .requireSuccess();
         fail('Did not throw conflict.');
       } catch (e) {
@@ -85,12 +92,14 @@ void main() {
       expect(result.versionToken, isNotEmpty);
       expect(result.fileToken, isNotEmpty);
 
-      await endpoint
-          .filecloudFileDeletePost(FileId(fileToken: result.fileToken));
+      await endpoint.filecloudFileDeletePost(
+        FileId(fileToken: result.fileToken),
+      );
 
       try {
-        await endpoint
-            .filecloudFileRetrievePost(FileId(fileToken: result.fileToken));
+        await endpoint.filecloudFileRetrievePost(
+          FileId(fileToken: result.fileToken),
+        );
         fail('should throw');
       } catch (e) {
         expect(e, isA<NotFoundException>());
@@ -100,8 +109,9 @@ void main() {
       expect(list.files, isEmpty);
 
       try {
-        await endpoint
-            .filecloudFileMetadataPost(FileId(fileToken: result.fileToken));
+        await endpoint.filecloudFileMetadataPost(
+          FileId(fileToken: result.fileToken),
+        );
         fail('should have thrown.');
       } catch (e) {
         expect(e, isA<NotFoundException>());
@@ -115,12 +125,13 @@ void main() {
       expect(result.versionToken, isNotEmpty);
       expect(result.fileToken, isNotEmpty);
 
-      final response = await endpoint
-          .filecloudFileRetrievePost(FileId(fileToken: result.fileToken));
+      final response = await endpoint.filecloudFileRetrievePost(
+        FileId(fileToken: result.fileToken),
+      );
       expect(response.headers['etag']?.first, result.versionToken);
     });
     endpointTest('Update lastAccessAt', (endpoint) async {
-      DateTime now = DateTime.utc(2020, 1, 1);
+      var now = DateTime.utc(2020, 1, 1);
       await withClock(Clock(() => now), () async {
         await EndpointTestUtil.createUserConfirmed(endpoint);
         final result = await endpoint
@@ -132,8 +143,10 @@ void main() {
         now = now.add(const Duration(minutes: 5));
 
         Future<FileContent> load() async {
-          final fc = await endpoint.db.tables.fileCloud
-              .selectFileContent(endpoint.db, fileToken: result.fileToken);
+          final fc = await endpoint.db.tables.fileCloud.selectFileContent(
+            endpoint.db,
+            fileToken: result.fileToken,
+          );
           if (fc == null) {
             fail('fc must not be null');
           }
@@ -174,8 +187,10 @@ void main() {
       final list1 = await endpoint.filecloudFileGet().requireSuccess();
       expect(list1.files, hasLength(1));
 
-      await EndpointTestUtil.createUserConfirmed(endpoint,
-          email: 'second@example.com');
+      await EndpointTestUtil.createUserConfirmed(
+        endpoint,
+        email: 'second@example.com',
+      );
       final list2 = await endpoint.filecloudFileGet().requireSuccess();
       expect(list2.files, hasLength(0));
 
@@ -199,12 +214,13 @@ void main() {
       expect(result.versionToken, isNotEmpty);
       expect(result.fileToken, isNotEmpty);
 
-      final tokenResponse = await endpoint
-          .filecloudFileTokenCreatePost(FilecloudFileTokenCreatePostSchema(
-        fileToken: result.fileToken,
-        label: 'foo',
-        readOnly: true,
-      ));
+      final tokenResponse = await endpoint.filecloudFileTokenCreatePost(
+        FilecloudFileTokenCreatePostSchema(
+          fileToken: result.fileToken,
+          label: 'foo',
+          readOnly: true,
+        ),
+      );
       final token = tokenResponse.requireSuccess();
       expect(token.fileToken, isNotEmpty);
 
@@ -237,20 +253,27 @@ void main() {
         expect(result.fileToken, isNotEmpty);
 
         final a = await endpoint
-            .filecloudAttachmentPost(attachmentContent,
-                fileName: 'foo.bar', fileToken: result.fileToken)
+            .filecloudAttachmentPost(
+              attachmentContent,
+              fileName: 'foo.bar',
+              fileToken: result.fileToken,
+            )
             .requireSuccess();
         expect(a.attachmentToken, isNotEmpty);
         final a2 = await endpoint
-            .filecloudAttachmentPost(attachmentContent2,
-                fileName: 'foo.bar', fileToken: result.fileToken)
+            .filecloudAttachmentPost(
+              attachmentContent2,
+              fileName: 'foo.bar',
+              fileToken: result.fileToken,
+            )
             .requireSuccess();
         expect(a2.attachmentToken, isNotEmpty);
         expect(a.attachmentToken, isNot(a2.attachmentToken));
 
         final body = await endpoint
             .filecloudAttachmentRetrievePost(
-                AttachmentId(attachmentToken: a.attachmentToken))
+              AttachmentId(attachmentToken: a.attachmentToken),
+            )
             .requireSuccess();
         expect(body, attachmentContent);
 
@@ -258,8 +281,10 @@ void main() {
         {
           final stats = await fileCloud.countStats(endpoint.db);
           expect(stats.attachmentCount, 2);
-          expect(stats.attachmentLength,
-              attachmentContent.length + attachmentContent2.length);
+          expect(
+            stats.attachmentLength,
+            attachmentContent.length + attachmentContent2.length,
+          );
           expect(stats.attachmentUntouchedMonth, 0);
         }
 
@@ -270,9 +295,12 @@ void main() {
         }
 
         await endpoint
-            .filecloudAttachmentTouchPost(AttachmentTouch(
+            .filecloudAttachmentTouchPost(
+              AttachmentTouch(
                 file: FileId(fileToken: result.fileToken),
-                attachmentTokens: [a.attachmentToken]))
+                attachmentTokens: [a.attachmentToken],
+              ),
+            )
             .requireSuccess();
         {
           final stats = await fileCloud.countStats(endpoint.db);

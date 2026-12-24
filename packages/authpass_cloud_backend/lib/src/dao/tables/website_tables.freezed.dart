@@ -1,6 +1,6 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: type=lint
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'website_tables.dart';
@@ -9,161 +9,277 @@ part of 'website_tables.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#custom-getters-and-methods');
-
 /// @nodoc
 mixin _$WebsiteEntity {
-  String get id => throw _privateConstructorUsedError;
-  String get url => throw _privateConstructorUsedError;
-  String get urlCanonical => throw _privateConstructorUsedError;
 
-  @JsonKey(ignore: true)
-  $WebsiteEntityCopyWith<WebsiteEntity> get copyWith =>
-      throw _privateConstructorUsedError;
+ String get id; String get url; String get urlCanonical;
+/// Create a copy of WebsiteEntity
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WebsiteEntityCopyWith<WebsiteEntity> get copyWith => _$WebsiteEntityCopyWithImpl<WebsiteEntity>(this as WebsiteEntity, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as WebsiteEntity;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebsiteEntity&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.urlCanonical, _this.urlCanonical) || other.urlCanonical == _this.urlCanonical));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as WebsiteEntity;
+  return Object.hash(runtimeType,_this.id,_this.url,_this.urlCanonical);
+}
+
+@override
+String toString() {
+  final _this = this as WebsiteEntity;
+  return 'WebsiteEntity(id: ${_this.id}, url: ${_this.url}, urlCanonical: ${_this.urlCanonical})';
+}
+
+
 }
 
 /// @nodoc
-abstract class $WebsiteEntityCopyWith<$Res> {
-  factory $WebsiteEntityCopyWith(
-          WebsiteEntity value, $Res Function(WebsiteEntity) then) =
-      _$WebsiteEntityCopyWithImpl<$Res, WebsiteEntity>;
-  @useResult
-  $Res call({String id, String url, String urlCanonical});
-}
+abstract mixin class $WebsiteEntityCopyWith<$Res>  {
+  factory $WebsiteEntityCopyWith(WebsiteEntity value, $Res Function(WebsiteEntity) _then) = _$WebsiteEntityCopyWithImpl;
+@useResult
+$Res call({
+ String id, String url, String urlCanonical
+});
 
+
+
+
+}
 /// @nodoc
-class _$WebsiteEntityCopyWithImpl<$Res, $Val extends WebsiteEntity>
+class _$WebsiteEntityCopyWithImpl<$Res>
     implements $WebsiteEntityCopyWith<$Res> {
-  _$WebsiteEntityCopyWithImpl(this._value, this._then);
+  _$WebsiteEntityCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final WebsiteEntity _self;
+  final $Res Function(WebsiteEntity) _then;
 
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? id = null,
-    Object? url = null,
-    Object? urlCanonical = null,
-  }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      url: null == url
-          ? _value.url
-          : url // ignore: cast_nullable_to_non_nullable
-              as String,
-      urlCanonical: null == urlCanonical
-          ? _value.urlCanonical
-          : urlCanonical // ignore: cast_nullable_to_non_nullable
-              as String,
-    ) as $Val);
-  }
+/// Create a copy of WebsiteEntity
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? url = null,Object? urlCanonical = null,}) {
+  return _then(WebsiteEntity(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,urlCanonical: null == urlCanonical ? _self.urlCanonical : urlCanonical // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [WebsiteEntity].
+extension WebsiteEntityPatterns on WebsiteEntity {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _WebsiteEntity value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _WebsiteEntity() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _WebsiteEntity value)  $default,){
+final _that = this;
+switch (_that) {
+case _WebsiteEntity():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _WebsiteEntity value)?  $default,){
+final _that = this;
+switch (_that) {
+case _WebsiteEntity() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String url,  String urlCanonical)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _WebsiteEntity() when $default != null:
+return $default(_that.id,_that.url,_that.urlCanonical);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String url,  String urlCanonical)  $default,) {final _that = this;
+switch (_that) {
+case _WebsiteEntity():
+return $default(_that.id,_that.url,_that.urlCanonical);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String url,  String urlCanonical)?  $default,) {final _that = this;
+switch (_that) {
+case _WebsiteEntity() when $default != null:
+return $default(_that.id,_that.url,_that.urlCanonical);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
-abstract class _$$WebsiteEntityImplCopyWith<$Res>
-    implements $WebsiteEntityCopyWith<$Res> {
-  factory _$$WebsiteEntityImplCopyWith(
-          _$WebsiteEntityImpl value, $Res Function(_$WebsiteEntityImpl) then) =
-      __$$WebsiteEntityImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({String id, String url, String urlCanonical});
+
+
+class _WebsiteEntity implements WebsiteEntity {
+  const _WebsiteEntity({required this.id, required this.url, required this.urlCanonical});
+  
+
+@override final  String id;
+@override final  String url;
+@override final  String urlCanonical;
+
+/// Create a copy of WebsiteEntity
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$WebsiteEntityCopyWith<_WebsiteEntity> get copyWith => __$WebsiteEntityCopyWithImpl<_WebsiteEntity>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WebsiteEntity&&(identical(other.id, id) || other.id == id)&&(identical(other.url, url) || other.url == url)&&(identical(other.urlCanonical, urlCanonical) || other.urlCanonical == urlCanonical));
 }
 
-/// @nodoc
-class __$$WebsiteEntityImplCopyWithImpl<$Res>
-    extends _$WebsiteEntityCopyWithImpl<$Res, _$WebsiteEntityImpl>
-    implements _$$WebsiteEntityImplCopyWith<$Res> {
-  __$$WebsiteEntityImplCopyWithImpl(
-      _$WebsiteEntityImpl _value, $Res Function(_$WebsiteEntityImpl) _then)
-      : super(_value, _then);
 
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? id = null,
-    Object? url = null,
-    Object? urlCanonical = null,
-  }) {
-    return _then(_$WebsiteEntityImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      url: null == url
-          ? _value.url
-          : url // ignore: cast_nullable_to_non_nullable
-              as String,
-      urlCanonical: null == urlCanonical
-          ? _value.urlCanonical
-          : urlCanonical // ignore: cast_nullable_to_non_nullable
-              as String,
-    ));
-  }
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,url,urlCanonical);
 }
 
-/// @nodoc
-
-class _$WebsiteEntityImpl implements _WebsiteEntity {
-  const _$WebsiteEntityImpl(
-      {required this.id, required this.url, required this.urlCanonical});
-
-  @override
-  final String id;
-  @override
-  final String url;
-  @override
-  final String urlCanonical;
-
-  @override
-  String toString() {
+@override
+String toString() {
     return 'WebsiteEntity(id: $id, url: $url, urlCanonical: $urlCanonical)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$WebsiteEntityImpl &&
-            (identical(other.id, id) || other.id == id) &&
-            (identical(other.url, url) || other.url == url) &&
-            (identical(other.urlCanonical, urlCanonical) ||
-                other.urlCanonical == urlCanonical));
-  }
-
-  @override
-  int get hashCode => Object.hash(runtimeType, id, url, urlCanonical);
-
-  @JsonKey(ignore: true)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$WebsiteEntityImplCopyWith<_$WebsiteEntityImpl> get copyWith =>
-      __$$WebsiteEntityImplCopyWithImpl<_$WebsiteEntityImpl>(this, _$identity);
 }
 
-abstract class _WebsiteEntity implements WebsiteEntity {
-  const factory _WebsiteEntity(
-      {required final String id,
-      required final String url,
-      required final String urlCanonical}) = _$WebsiteEntityImpl;
 
-  @override
-  String get id;
-  @override
-  String get url;
-  @override
-  String get urlCanonical;
-  @override
-  @JsonKey(ignore: true)
-  _$$WebsiteEntityImplCopyWith<_$WebsiteEntityImpl> get copyWith =>
-      throw _privateConstructorUsedError;
 }
+
+/// @nodoc
+abstract mixin class _$WebsiteEntityCopyWith<$Res> implements $WebsiteEntityCopyWith<$Res> {
+  factory _$WebsiteEntityCopyWith(_WebsiteEntity value, $Res Function(_WebsiteEntity) _then) = __$WebsiteEntityCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String url, String urlCanonical
+});
+
+
+
+
+}
+/// @nodoc
+class __$WebsiteEntityCopyWithImpl<$Res>
+    implements _$WebsiteEntityCopyWith<$Res> {
+  __$WebsiteEntityCopyWithImpl(this._self, this._then);
+
+  final _WebsiteEntity _self;
+  final $Res Function(_WebsiteEntity) _then;
+
+/// Create a copy of WebsiteEntity
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? url = null,Object? urlCanonical = null,}) {
+  return _then(_WebsiteEntity(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,urlCanonical: null == urlCanonical ? _self.urlCanonical : urlCanonical // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+// dart format on

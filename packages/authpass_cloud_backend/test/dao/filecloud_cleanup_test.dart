@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables_enum.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -19,7 +18,7 @@ void main() {
   var now = DateTime.utc(2020, 1, 1);
 
   endpointTest('cleanup files', (endpoint) async {
-    await withClock(Clock((() => now)), () async {
+    await withClock(Clock(() => now), () async {
       await EndpointTestUtil.createUserConfirmed(endpoint);
       final result = await endpoint
           .filecloudFilePost(content, fileName: fileName)
@@ -50,7 +49,7 @@ void main() {
       ];
 
       for (final e in createFileConfig) {
-        for (int i = 0; i < e.key; i++) {
+        for (var i = 0; i < e.key; i++) {
           now = now.add(e.value);
           await putFileVersion();
         }
@@ -63,14 +62,17 @@ void main() {
       {
         final cleaned = await endpoint.db.tables.fileCloud.cleanup(endpoint.db);
         _logger.fine('cleaned debug: $cleaned');
-        final debug = await endpoint.db.tables.fileCloud
-            .listFileContentDebug(endpoint.db);
+        final debug = await endpoint.db.tables.fileCloud.listFileContentDebug(
+          endpoint.db,
+        );
         for (final v in debug) {
           _logger.fine(
-              'VERSION: ${(v.versionSignificance?.name ?? '').padLeft(15)}: ${now.difference(v.createdAt)}');
+            'VERSION: ${(v.versionSignificance?.name ?? '').padLeft(15)}: ${now.difference(v.createdAt)}',
+          );
         }
-        final stats =
-            await endpoint.db.tables.fileCloud.countStats(endpoint.db);
+        final stats = await endpoint.db.tables.fileCloud.countStats(
+          endpoint.db,
+        );
         expect(stats.fileCount, 1);
         expect(stats.fileContentCount, 22);
       }
@@ -80,8 +82,9 @@ void main() {
       now = now.add(const Duration(hours: 25));
       {
         await endpoint.db.tables.fileCloud.cleanup(endpoint.db);
-        final stats =
-            await endpoint.db.tables.fileCloud.countStats(endpoint.db);
+        final stats = await endpoint.db.tables.fileCloud.countStats(
+          endpoint.db,
+        );
         expect(stats.fileCount, 1);
         expect(stats.fileContentCount, 11);
       }
@@ -90,16 +93,18 @@ void main() {
       now = now.add(const Duration(days: 5 * 365));
       {
         await endpoint.db.tables.fileCloud.cleanup(endpoint.db);
-        final stats =
-            await endpoint.db.tables.fileCloud.countStats(endpoint.db);
+        final stats = await endpoint.db.tables.fileCloud.countStats(
+          endpoint.db,
+        );
         expect(stats.fileCount, 1);
         expect(stats.fileContentCount, 2);
       }
     });
   });
 
-  endpointTest('cleanup keeps the version before the current one',
-      (endpoint) async {
+  endpointTest('cleanup keeps the version before the current one', (
+    endpoint,
+  ) async {
     var now = DateTime.utc(2024, 3, 11, 9);
     await withClock(Clock(() => now), () async {
       final fileCloud = endpoint.db.tables.fileCloud;

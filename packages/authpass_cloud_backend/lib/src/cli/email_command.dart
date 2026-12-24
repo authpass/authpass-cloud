@@ -14,19 +14,19 @@ final _logger = Logger('authpass.email_command');
 class EmailReceiveCommand extends Command<void> {
   EmailReceiveCommand() {
     argParser.addOption(
-      ARG_BACKEND_URL,
+      argBackendUrl,
       help: 'Base URL to backend. (required)',
       valueHelp: 'URL',
     );
     argParser.addOption(
-      ARG_SECRET_TOKEN,
+      argSecretToken,
       help: 'Secret token to identify with backend. (required)',
       valueHelp: 'XXX',
     );
   }
 
-  static const ARG_BACKEND_URL = 'backend';
-  static const ARG_SECRET_TOKEN = 'token';
+  static const argBackendUrl = 'backend';
+  static const argSecretToken = 'token';
 
   @override
   String get name => 'email-receive';
@@ -37,13 +37,13 @@ class EmailReceiveCommand extends Command<void> {
   @override
   Future<void> run() async {
     final argResults = ArgumentError.checkNotNull(this.argResults);
-    final backend = argResults[ARG_BACKEND_URL] as String?;
-    final token = argResults[ARG_SECRET_TOKEN] as String?;
+    final backend = argResults[argBackendUrl] as String?;
+    final token = argResults[argSecretToken] as String?;
     if (backend == null) {
-      usageException('Required parameter $ARG_BACKEND_URL missing.');
+      usageException('Required parameter $argBackendUrl missing.');
     }
     if (token == null) {
-      usageException('Required parameter $ARG_SECRET_TOKEN missing.');
+      usageException('Required parameter $argSecretToken missing.');
     }
 
     _logger.finer('Reading body ..');

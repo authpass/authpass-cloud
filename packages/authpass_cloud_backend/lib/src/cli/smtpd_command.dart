@@ -13,11 +13,13 @@ final _logger = Logger('authpass.smtpd_command');
 
 const healthCheckLocal = 'HealthCheck';
 const healthCheckHost = 'mail.authpass.app';
-final healthCheckPattern = RegExp([
-  RegExp.escape(healthCheckLocal),
-  r'-([a-z0-9\-\.]+)@',
-  RegExp.escape(healthCheckHost)
-].join(''));
+final healthCheckPattern = RegExp(
+  [
+    RegExp.escape(healthCheckLocal),
+    r'-([a-z0-9\-\.]+)@',
+    RegExp.escape(healthCheckHost),
+  ].join(''),
+);
 String healthcheckAddress([String? prefix = '']) =>
     '$healthCheckLocal-$prefix${DateTime.now().millisecondsSinceEpoch}'
     '@$healthCheckHost';
@@ -52,20 +54,18 @@ class SmtpdCommand extends BaseBackendCommand {
     final env = await loadEnv();
 
     await SmtpBackendServer(
-        env: env,
-        config: SmtpConfig(
-          address: InternetAddress.anyIPv4,
-          port: port,
-          hostname: hostname,
-        )).start();
+      env: env,
+      config: SmtpConfig(
+        address: InternetAddress.anyIPv4,
+        port: port,
+        hostname: hostname,
+      ),
+    ).start();
   }
 }
 
-class SmtpBackendServer extends BackendServer {
-  SmtpBackendServer({required super.env, required this.config});
-
-  final SmtpConfig config;
-
+class SmtpBackendServer({required super.env, required final SmtpConfig config})
+    extends BackendServer {
   Future<void> start() async {
     _logger.fine('Starting SMTP server.');
     final serviceProvider = await prepareServiceProviderAndDatabase();
@@ -88,26 +88,28 @@ Future<void> withSmtpBindLogging(Future<void> Function() start) {
   final failures = RateLimitedFailureLog(_logger, 'SMTP listener bind failed.');
   return IOOverrides.runZoned(
     start,
-    serverSocketBind: (address, port,
-        {backlog = 0, v6Only = false, shared = false}) {
-      // Bind outside this override to avoid recursively intercepting it.
-      return failures.run(() => parent.run(() => ServerSocket.bind(
-            address,
-            port,
-            backlog: backlog,
-            v6Only: v6Only,
-            shared: shared,
-          )));
-    },
+    serverSocketBind:
+        (address, port, {backlog = 0, v6Only = false, shared = false}) {
+          // Bind outside this override to avoid recursively intercepting it.
+          return failures.run(
+            () => parent.run(
+              () => ServerSocket.bind(
+                address,
+                port,
+                backlog: backlog,
+                v6Only: v6Only,
+                shared: shared,
+              ),
+            ),
+          );
+        },
   );
 }
 
-class AuthPassMailHandler extends MailHandler {
-  AuthPassMailHandler(this.serviceProvider, this.databaseAccess);
-
-  final ServiceProvider serviceProvider;
-  final DatabaseAccess databaseAccess;
-
+class AuthPassMailHandler(
+  final ServiceProvider serviceProvider,
+  final DatabaseAccess databaseAccess,
+) extends MailHandler {
   Future<SmtpStatusMessage> _run(
     String operation,
     Future<SmtpStatusMessage> Function(DatabaseTransaction) action,
@@ -123,7 +125,9 @@ class AuthPassMailHandler extends MailHandler {
 
   @override
   Future<SmtpStatusMessage> handleMail(
-      SmtpClient client, MailObject mailObject) async {
+    SmtpClient client,
+    MailObject mailObject,
+  ) async {
     if (healthCheckPattern.hasMatch(mailObject.envelope.recipient.first)) {
       return SmtpStatusMessage.successCompleted;
     }
@@ -133,7 +137,7 @@ class AuthPassMailHandler extends MailHandler {
           db,
           sender: mailObject.envelope.sender,
           recipient: recipient,
-          content: mailObject.content ?? '',
+          content: mailObject.content,
         );
       }
       return SmtpStatusMessage.successCompleted;
@@ -142,10 +146,14 @@ class AuthPassMailHandler extends MailHandler {
 
   @override
   Future<SmtpStatusMessage> verifyAddress(
-      SmtpClient client, String address) async {
+    SmtpClient client,
+    String address,
+  ) async {
     return await _run('address verification', (db) async {
-      if (!await serviceProvider.emailDeliveryService
-          .verifyAddressValid(db, address)) {
+      if (!await serviceProvider.emailDeliveryService.verifyAddressValid(
+        db,
+        address,
+      )) {
         if (healthCheckPattern.hasMatch(address)) {
           return SmtpStatusMessage.successCompleted;
         }

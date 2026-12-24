@@ -14,16 +14,14 @@ void configureBackendLogging({Level level = Level.ALL}) {
   final backend = Logger('authpass')
     ..clearListeners()
     ..level = level;
-  PrintAppender().attachToLogger(backend);
+  // Keep the plain line format, the default prefixes the isolate name.
+  PrintAppender(formatter: const DefaultLogRecordFormatter())
+      .attachToLogger(backend);
 }
 
 /// Report a fixed event at most once per minute for each retrying operation.
 /// The caller still owns the error and its retry policy.
-class RateLimitedFailureLog {
-  RateLimitedFailureLog(this._logger, this._message);
-
-  final Logger _logger;
-  final String _message;
+class RateLimitedFailureLog(final Logger _logger, final String _message) {
   DateTime? _lastFailure;
 
   Future<T> run<T>(Future<T> Function() operation) async {
@@ -48,9 +46,11 @@ class RateLimitedFailureLog {
 T withoutLibraryPrints<T>(T Function() action, {void Function()? onPrint}) =>
     runZoned(
       action,
-      zoneSpecification: ZoneSpecification(print: (_, __, ___, ____) {
-        onPrint?.call();
-      }),
+      zoneSpecification: ZoneSpecification(
+        print: (_, _, _, _) {
+          onPrint?.call();
+        },
+      ),
     );
 
 /// Shelf's IO adapter writes parse and asynchronous errors directly to

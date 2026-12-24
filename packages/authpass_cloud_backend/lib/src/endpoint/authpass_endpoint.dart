@@ -12,7 +12,6 @@ import 'package:authpass_cloud_backend/src/dao/website_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
-import 'package:authpass_cloud_backend/src/util/extension_methods.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -29,20 +28,13 @@ abstract class RepositoryProvider {
   FileCloudRepository get fileCloud;
 }
 
-class AuthPassCloudImpl extends AuthPassCloud {
-  AuthPassCloudImpl(
-    this.serviceProvider,
-    this.request,
-    this.db,
-    this.repository,
-  );
+class AuthPassCloudImpl(
+  final ServiceProvider serviceProvider,
+  final OpenApiRequest request,
+  final DatabaseTransaction db,
 
-  final ServiceProvider serviceProvider;
-  final OpenApiRequest request;
-  final DatabaseTransaction db;
-  @visibleForTesting
-  final RepositoryProvider repository;
-
+  @visibleForTesting final RepositoryProvider repository,
+) extends AuthPassCloud {
   Env get _env => serviceProvider.env;
 
   @override
@@ -56,12 +48,14 @@ class AuthPassCloudImpl extends AuthPassCloud {
   Future<UserGetResponse> userGet() async {
     final authToken = await _requireAuthToken();
     return UserGetResponse.response200(
-        await repository.user.findUserInfo(authToken: authToken));
+      await repository.user.findUserInfo(authToken: authToken),
+    );
   }
 
   @override
   Future<UserRegisterPostResponse> userRegisterPost(
-      RegisterRequest body) async {
+    RegisterRequest body,
+  ) async {
     final emailConfirm = await repository.user.createUserOrConfirmEmail(
       body.email,
       request.headerParameter(HttpHeaders.userAgentHeader).single,
@@ -72,36 +66,46 @@ class AuthPassCloudImpl extends AuthPassCloud {
         .emailConfirmGet(token: emailConfirm.token)
         .resolveUri(serviceProvider.env.baseUri);
     await serviceProvider.emailService.sendEmailConfirmationToken(
-        emailConfirm.email.emailAddress, url.toString());
+      emailConfirm.email.emailAddress,
+      url.toString(),
+    );
     _logger.fine('Registration confirmation requested.');
-    return UserRegisterPostResponse.response200(RegisterResponse(
-      userUuid: emailConfirm.email.user.id,
-      authToken: authToken.token,
-      status: RegisterResponseStatus.created,
-    ));
+    return UserRegisterPostResponse.response200(
+      RegisterResponse(
+        userUuid: emailConfirm.email.user.id,
+        authToken: authToken.token,
+        status: RegisterResponseStatus.created,
+      ),
+    );
   }
 
   @override
-  Future<EmailConfirmGetResponse> emailConfirmGet(
-      {required String token}) async {
+  Future<EmailConfirmGetResponse> emailConfirmGet({
+    required String token,
+  }) async {
     if (!await repository.user.isValidEmailConfirmToken(token)) {
       return EmailConfirmGetResponse.response400(
-          emailConfirmationTokenError(serviceProvider.env));
+        emailConfirmationTokenError(serviceProvider.env),
+      );
     }
     return EmailConfirmGetResponse.response200(
-        emailConfirmationPage(serviceProvider.env, token));
-//    throw UnimplementedError();
+      emailConfirmationPage(serviceProvider.env, token),
+    );
+    //    throw UnimplementedError();
   }
 
   @override
   Future<EmailConfirmPostResponse> emailConfirmPost(
-      EmailConfirmPostSchema body) async {
-    final success =
-        await serviceProvider.recaptchaService.verify(body.gRecaptchaResponse);
+    EmailConfirmPostSchema body,
+  ) async {
+    final success = await serviceProvider.recaptchaService.verify(
+      body.gRecaptchaResponse,
+    );
     if (success) {
       await repository.user.confirmEmailAddress(body.token);
       return EmailConfirmPostResponse.response200(
-          emailConfirmationSuccess(serviceProvider.env));
+        emailConfirmationSuccess(serviceProvider.env),
+      );
     }
     return EmailConfirmPostResponse.response400();
   }
@@ -114,29 +118,34 @@ class AuthPassCloudImpl extends AuthPassCloud {
         ? EmailStatusGetResponseBody200Status.created
         : EmailStatusGetResponseBody200Status.confirmed;
     return EmailStatusGetResponse.response200(
-        EmailStatusGetResponseBody200(status: status));
+      EmailStatusGetResponseBody200(status: status),
+    );
   }
 
   String? _authTokenString() {
     final data = SecuritySchemes.authToken.fromRequest(request);
-    final bearerToken = data?.bearerToken;
-    if (data == null || bearerToken == null || bearerToken.isEmpty) {
+    return switch (data?.bearerToken) {
+      null || '' => null,
+      final bearerToken => bearerToken,
+    };
+  }
+
+  Future<AuthTokenEntity?> _optionalAuthToken({
+    bool acceptUnconfirmed = false,
+  }) async {
+    final bearerToken = _authTokenString();
+    if (bearerToken == null) {
       return null;
     }
-    return bearerToken;
+    return await repository.user.findValidAuthToken(
+      bearerToken,
+      acceptUnconfirmed: acceptUnconfirmed,
+    );
   }
 
-  Future<AuthTokenEntity?> _optionalAuthToken(
-      {bool acceptUnconfirmed = false}) async {
-    return _authTokenString()
-        ?.let((bearerToken) => repository.user.findValidAuthToken(
-              bearerToken,
-              acceptUnconfirmed: acceptUnconfirmed,
-            ));
-  }
-
-  Future<AuthTokenEntity> _requireAuthToken(
-      {bool acceptUnconfirmed = false}) async {
+  Future<AuthTokenEntity> _requireAuthToken({
+    bool acceptUnconfirmed = false,
+  }) async {
     final bearerToken = _authTokenString();
     if (bearerToken == null) {
       throw UnauthorizedException('Missing auth token.');
@@ -154,15 +163,21 @@ class AuthPassCloudImpl extends AuthPassCloud {
   }
 
   @override
-  Future<EmailReceivePostResponse> emailReceivePost(String body,
-      {String? xAuthpassToken}) async {
+  Future<EmailReceivePostResponse> emailReceivePost(
+    String body, {
+    String? xAuthpassToken,
+  }) async {
     if (xAuthpassToken != _env.config.secrets.emailReceiveToken) {
-      return EmailReceivePostResponse.response403(MailSystemStatusCodes
-          .errorNotAcceptingNetworkMessages
-          .toString(message: 'Permission denied.'));
+      return EmailReceivePostResponse.response403(
+        MailSystemStatusCodes.errorNotAcceptingNetworkMessages.toString(
+          message: 'Permission denied.',
+        ),
+      );
     }
-    final status =
-        await serviceProvider.emailDeliveryService.deliverEmail(db, body);
+    final status = await serviceProvider.emailDeliveryService.deliverEmail(
+      db,
+      body,
+    );
     if (status.isSuccess) {
       return EmailReceivePostResponse.response200();
     } else {
@@ -172,7 +187,8 @@ class AuthPassCloudImpl extends AuthPassCloud {
 
   @override
   Future<MailboxCreatePostResponse> mailboxCreatePost(
-      MailboxCreatePostSchema body) async {
+    MailboxCreatePostSchema body,
+  ) async {
     final token = await _requireAuthToken();
     final address = await repository.email.createAddress(
       token.user,
@@ -180,7 +196,8 @@ class AuthPassCloudImpl extends AuthPassCloud {
       clientEntryUuid: body.entryUuid,
     );
     return MailboxCreatePostResponse.response200(
-        MailboxCreatePostResponseBody200(address: address));
+      MailboxCreatePostResponseBody200(address: address),
+    );
   }
 
   @override
@@ -211,8 +228,9 @@ class AuthPassCloudImpl extends AuthPassCloud {
     return MailboxListGetResponse.response200(
       MailboxListGetResponseBody200(
         page: Page(
-          nextPageToken:
-              emails.length < limit ? null : page.nextPage(limit).encode(),
+          nextPageToken: emails.length < limit
+              ? null
+              : page.nextPage(limit).encode(),
           sinceToken: page.until.toIso8601String(),
         ),
         data: emails.map((e) => e.toEmailMessage()).toList(),
@@ -221,11 +239,14 @@ class AuthPassCloudImpl extends AuthPassCloud {
   }
 
   @override
-  Future<MailboxMessageGetResponse> mailboxMessageGet(
-      {required ApiUuid messageId}) async {
+  Future<MailboxMessageGetResponse> mailboxMessageGet({
+    required ApiUuid messageId,
+  }) async {
     final token = await _requireAuthToken();
-    final body = await repository.email.findEmailMessageBody(token.user,
-        messageId: messageId.encodeToString());
+    final body = await repository.email.findEmailMessageBody(
+      token.user,
+      messageId: messageId.encodeToString(),
+    );
     if (body == null) {
       throw NotFoundException('Message not found.');
     }
@@ -237,15 +258,20 @@ class AuthPassCloudImpl extends AuthPassCloud {
     final token = await _requireAuthToken();
     final mailboxList = await repository.email.findMailboxAll(token.user);
     return MailboxGetResponse.response200(
-        MailboxGetResponseBody200(data: mailboxList));
+      MailboxGetResponseBody200(data: mailboxList),
+    );
   }
 
   @override
-  Future<MailboxMessageMarkReadResponse> mailboxMessageMarkRead(
-      {required ApiUuid messageId}) async {
+  Future<MailboxMessageMarkReadResponse> mailboxMessageMarkRead({
+    required ApiUuid messageId,
+  }) async {
     final token = await _requireAuthToken();
-    if (!await repository.email.markAsRead(token.user,
-        messageId: messageId.encodeToString(), isRead: true)) {
+    if (!await repository.email.markAsRead(
+      token.user,
+      messageId: messageId.encodeToString(),
+      isRead: true,
+    )) {
       throw NotFoundException('Message not found.');
     }
     return MailboxMessageMarkReadResponse.response200();
@@ -253,21 +279,29 @@ class AuthPassCloudImpl extends AuthPassCloud {
 
   @override
   Future<MailMassupdatePostResponse> mailMassupdatePost(
-      MailMassupdatePostSchema body) async {
+    MailMassupdatePostSchema body,
+  ) async {
     final token = await _requireAuthToken();
     final updated = await repository.email.messageMassUpdate(
-        token.user, body.filter,
-        messageIds: body.messageIds, isRead: body.isRead);
+      token.user,
+      body.filter,
+      messageIds: body.messageIds,
+      isRead: body.isRead,
+    );
     _logger.fine('Updated $updated messages.');
     return MailMassupdatePostResponse.response200();
   }
 
   @override
-  Future<MailboxMessageMarkUnReadResponse> mailboxMessageMarkUnRead(
-      {required ApiUuid messageId}) async {
+  Future<MailboxMessageMarkUnReadResponse> mailboxMessageMarkUnRead({
+    required ApiUuid messageId,
+  }) async {
     final token = await _requireAuthToken();
-    if (!await repository.email.markAsRead(token.user,
-        messageId: messageId.encodeToString(), isRead: false)) {
+    if (!await repository.email.markAsRead(
+      token.user,
+      messageId: messageId.encodeToString(),
+      isRead: false,
+    )) {
       throw NotFoundException('Message not found.');
     }
     return MailboxMessageMarkUnReadResponse.response200();
@@ -275,36 +309,46 @@ class AuthPassCloudImpl extends AuthPassCloud {
 
   @override
   Future<MailboxMessageForwardResponse> mailboxMessageForward(
-      MailboxMessageForwardSchema body,
-      {required ApiUuid messageId}) async {
+    MailboxMessageForwardSchema body, {
+    required ApiUuid messageId,
+  }) async {
     final token = await _requireAuthToken();
-    final body = await repository.email.findEmailMessageBody(token.user,
-        messageId: messageId.encodeToString());
+    final body = await repository.email.findEmailMessageBody(
+      token.user,
+      messageId: messageId.encodeToString(),
+    );
     final userInfo = await repository.user.findUserInfo(authToken: token);
 
     if (body == null) {
       throw NotFoundException('Message not found.');
     }
 
-    await serviceProvider.emailService
-        .forwardMimeMessage(body, userInfo.emails.first.address);
+    await serviceProvider.emailService.forwardMimeMessage(
+      body,
+      userInfo.emails.first.address,
+    );
     return MailboxMessageForwardResponse.response200();
   }
 
   @override
-  Future<MailboxMessageDeleteResponse> mailboxMessageDelete(
-      {required ApiUuid messageId}) async {
+  Future<MailboxMessageDeleteResponse> mailboxMessageDelete({
+    required ApiUuid messageId,
+  }) async {
     final token = await _requireAuthToken();
-    if (!await repository.email
-        .deleteMessage(token.user, messageId: messageId.encodeToString())) {
+    if (!await repository.email.deleteMessage(
+      token.user,
+      messageId: messageId.encodeToString(),
+    )) {
       throw NotFoundException('Message not found.');
     }
     return MailboxMessageDeleteResponse.response200();
   }
 
   @override
-  Future<MailboxUpdateResponse> mailboxUpdate(MailboxUpdateSchema body,
-      {required String mailboxAddress}) async {
+  Future<MailboxUpdateResponse> mailboxUpdate(
+    MailboxUpdateSchema body, {
+    required String mailboxAddress,
+  }) async {
     final token = await _requireAuthToken();
     if (await repository.email.updateMailbox(
       token.user,
@@ -323,9 +367,13 @@ class AuthPassCloudImpl extends AuthPassCloud {
   Future<StatusGetResponse> statusGet() async {
     final token = await _requireAuthToken();
     final status = await repository.email.generateUserStatus(token.user);
-    return StatusGetResponse.response200(StatusGetResponseBody200(
+    return StatusGetResponse.response200(
+      StatusGetResponseBody200(
         mail: StatusGetResponseBody200Mail(
-            messagesUnread: status.messagesUnread)));
+          messagesUnread: status.messagesUnread,
+        ),
+      ),
+    );
   }
 
   @override
@@ -336,17 +384,19 @@ class AuthPassCloudImpl extends AuthPassCloud {
     if (image == null) {
       return WebsiteImageGetResponse.response404()
         ..headers.addAll({
-          'cache-control': ['public, max-age=${maxAge.inSeconds}']
+          'cache-control': ['public, max-age=${maxAge.inSeconds}'],
         });
       // throw NotFoundException('Unable to find image for $uri ($url)');
     }
     return WebsiteImageGetResponse.response200(
-        OpenApiContentType.parse(image.mimeType), image.bytes)
+        OpenApiContentType.parse(image.mimeType),
+        image.bytes,
+      )
       ..headers.addAll({
         'x-brightness': [image.brightness.toString()],
         'x-size': ['${image.width}x${image.height}'],
         'x-original-url': [image.uri],
-        'cache-control': ['public, max-age=${maxAge.inSeconds}']
+        'cache-control': ['public, max-age=${maxAge.inSeconds}'],
       });
   }
 
@@ -360,21 +410,30 @@ class AuthPassCloudImpl extends AuthPassCloud {
   }
 
   @override
-  Future<FilecloudFilePostResponse> filecloudFilePost(Uint8List body,
-      {required String fileName}) async {
+  Future<FilecloudFilePostResponse> filecloudFilePost(
+    Uint8List body, {
+    required String fileName,
+  }) async {
     final token = await _requireAuthToken();
-    final response =
-        await repository.fileCloud.createFile(token.user, fileName, body);
+    final response = await repository.fileCloud.createFile(
+      token.user,
+      fileName,
+      body,
+    );
     return FilecloudFilePostResponse.response200(
-        FilecloudFilePostResponseBody200(
-      fileToken: response.fileToken,
-      versionToken: response.versionToken,
-    ));
+      FilecloudFilePostResponseBody200(
+        fileToken: response.fileToken,
+        versionToken: response.versionToken,
+      ),
+    );
   }
 
   @override
-  Future<FilecloudFilePutResponse> filecloudFilePut(Uint8List body,
-      {required String fileToken, required String versionToken}) async {
+  Future<FilecloudFilePutResponse> filecloudFilePut(
+    Uint8List body, {
+    required String fileToken,
+    required String versionToken,
+  }) async {
     final token = await _requireAuthToken();
     final version = await repository.fileCloud.updateFile(
       token.user,
@@ -382,14 +441,15 @@ class AuthPassCloudImpl extends AuthPassCloud {
       versionToken: versionToken,
       bytes: body,
     );
-    return FilecloudFilePutResponse.response200(FilecloudFilePutResponseBody200(
-      versionToken: version.versionToken,
-    ));
+    return FilecloudFilePutResponse.response200(
+      FilecloudFilePutResponseBody200(versionToken: version.versionToken),
+    );
   }
 
   @override
   Future<FilecloudFileRetrievePostResponse> filecloudFileRetrievePost(
-      FileId body) async {
+    FileId body,
+  ) async {
     final token = await _optionalAuthToken();
     final fc = await repository.fileCloud.retrieveFileContent(
       user: token?.user,
@@ -411,10 +471,13 @@ class AuthPassCloudImpl extends AuthPassCloud {
 
   @override
   Future<FilecloudFileDeletePostResponse> filecloudFileDeletePost(
-      FileId body) async {
+    FileId body,
+  ) async {
     final token = await _requireAuthToken();
-    if (await repository.fileCloud
-        .deleteFile(token.user, fileToken: body.fileToken)) {
+    if (await repository.fileCloud.deleteFile(
+      token.user,
+      fileToken: body.fileToken,
+    )) {
       return FilecloudFileDeletePostResponse.response204();
     } else {
       throw NotFoundException('File not found.');
@@ -423,7 +486,8 @@ class AuthPassCloudImpl extends AuthPassCloud {
 
   @override
   Future<FilecloudFileTokenCreatePostResponse> filecloudFileTokenCreatePost(
-      FilecloudFileTokenCreatePostSchema body) async {
+    FilecloudFileTokenCreatePostSchema body,
+  ) async {
     final token = await _requireAuthToken();
     if (body.userEmail != null) {
       throw UnimplementedError();
@@ -435,25 +499,33 @@ class AuthPassCloudImpl extends AuthPassCloud {
       label: body.label,
     );
     return FilecloudFileTokenCreatePostResponse.response200(
-        FileId(fileToken: newFileToken));
+      FileId(fileToken: newFileToken),
+    );
   }
 
   @override
   Future<FilecloudFileTokenListPostResponse> filecloudFileTokenListPost(
-      FileId body) async {
+    FileId body,
+  ) async {
     final token = await _requireAuthToken();
-    final tokens = await repository.fileCloud
-        .listFileTokens(token.user, fileToken: body.fileToken);
+    final tokens = await repository.fileCloud.listFileTokens(
+      token.user,
+      fileToken: body.fileToken,
+    );
     return FilecloudFileTokenListPostResponse.response200(
-        FilecloudFileTokenListPostResponseBody200(tokens: tokens));
+      FilecloudFileTokenListPostResponseBody200(tokens: tokens),
+    );
   }
 
   @override
   Future<FilecloudFileMetadataPostResponse> filecloudFileMetadataPost(
-      FileId body) async {
+    FileId body,
+  ) async {
     final token = await _optionalAuthToken();
-    final details = await repository.fileCloud
-        .getFileDetails(token?.user, fileToken: body.fileToken);
+    final details = await repository.fileCloud.getFileDetails(
+      token?.user,
+      fileToken: body.fileToken,
+    );
     return FilecloudFileMetadataPostResponse.response200(details);
   }
 
@@ -471,22 +543,25 @@ class AuthPassCloudImpl extends AuthPassCloud {
       fileToken: fileToken,
     );
     return FilecloudAttachmentPostResponse.response200(
-        FilecloudAttachmentPostResponseBody200(attachmentToken: attachment));
+      FilecloudAttachmentPostResponseBody200(attachmentToken: attachment),
+    );
   }
 
   @override
   Future<FilecloudAttachmentRetrievePostResponse>
-      filecloudAttachmentRetrievePost(AttachmentId body) async {
+  filecloudAttachmentRetrievePost(AttachmentId body) async {
     // ignore: unused_local_variable
     final token = await _requireAuthToken();
-    final bytes = await repository.fileCloud
-        .retrieveAttachmentContent(body.attachmentToken);
+    final bytes = await repository.fileCloud.retrieveAttachmentContent(
+      body.attachmentToken,
+    );
     return FilecloudAttachmentRetrievePostResponse.response200(bytes);
   }
 
   @override
   Future<FilecloudAttachmentTouchPostResponse> filecloudAttachmentTouchPost(
-      AttachmentTouch body) async {
+    AttachmentTouch body,
+  ) async {
     final token = await _requireAuthToken();
     await repository.fileCloud.touchAttachment(
       token.user,
@@ -498,7 +573,8 @@ class AuthPassCloudImpl extends AuthPassCloud {
 
   @override
   Future<FilecloudAttachmentUnlinkPostResponse> filecloudAttachmentUnlinkPost(
-      AttachmentTouch body) async {
+    AttachmentTouch body,
+  ) async {
     final token = await _requireAuthToken();
     await repository.fileCloud.unlinkAttachment(
       token.user,
@@ -511,24 +587,29 @@ class AuthPassCloudImpl extends AuthPassCloud {
   @override
   Future<UserDeleteGetResponse> userDeleteGet() async {
     return UserDeleteGetResponse.response200(
-        deleteUserByEmailFormInput(serviceProvider.env));
+      deleteUserByEmailFormInput(serviceProvider.env),
+    );
   }
 
   @override
-  Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet(
-      {required String token}) async {
+  Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet({
+    required String token,
+  }) async {
     if (!await repository.user.isValidEmailConfirmToken(token)) {
       return UserDeleteConfirmGetResponse.response400('');
     }
     return UserDeleteConfirmGetResponse.response200(
-        deleteUserEmailConfirmationPage(serviceProvider.env, token));
+      deleteUserEmailConfirmationPage(serviceProvider.env, token),
+    );
   }
 
   @override
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
-      UserDeleteConfirmPostSchema body) async {
-    final success =
-        await serviceProvider.recaptchaService.verify(body.gRecaptchaResponse);
+    UserDeleteConfirmPostSchema body,
+  ) async {
+    final success = await serviceProvider.recaptchaService.verify(
+      body.gRecaptchaResponse,
+    );
     if (!success) {
       return UserDeleteConfirmPostResponse.response400();
     }
@@ -537,12 +618,14 @@ class AuthPassCloudImpl extends AuthPassCloud {
       return UserDeleteConfirmPostResponse.response400();
     }
     return UserDeleteConfirmPostResponse.response200(
-        deleteUserSuccessPage(serviceProvider.env, token.email));
+      deleteUserSuccessPage(serviceProvider.env, token.email),
+    );
   }
 
   @override
   Future<UserDeletePostResponse> userDeletePost(
-      UserDeletePostSchema body) async {
+    UserDeletePostSchema body,
+  ) async {
     final emailConfirm = await repository.user.createUserOrConfirmEmail(
       body.email,
       request.headerParameter(HttpHeaders.userAgentHeader).single,
@@ -553,27 +636,21 @@ class AuthPassCloudImpl extends AuthPassCloud {
         .userDeleteConfirmGet(token: emailConfirm.token)
         .resolveUri(serviceProvider.env.baseUri);
     await serviceProvider.emailService.sendEmailConfirmationForUserDeleteToken(
-        emailConfirm.email.emailAddress, url.toString());
+      emailConfirm.email.emailAddress,
+      url.toString(),
+    );
     _logger.fine('Account deletion confirmation requested.');
     return UserDeletePostResponse.response200(
-        deleteUserEmailVerificationSent(serviceProvider.env));
+      deleteUserEmailVerificationSent(serviceProvider.env),
+    );
   }
 }
 
-class PageToken {
-  PageToken(this.offset, this.until, this.since);
-  factory PageToken.decode(String pageToken) {
+class PageToken(final int offset, final DateTime until, final DateTime since) {
+  factory decode(String pageToken) {
     final split = utf8.decode(base64.decode(pageToken)).split(';');
-    return PageToken(
-      int.parse(split[0]),
-      _dec(split[1]),
-      _dec(split[2]),
-    );
+    return PageToken(int.parse(split[0]), _dec(split[1]), _dec(split[2]));
   }
-
-  final int offset;
-  final DateTime until;
-  final DateTime since;
 
   static int _enc(DateTime dateTime) => dateTime.toUtc().millisecondsSinceEpoch;
   static DateTime _dec(String value) =>

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -15,36 +16,24 @@ final _logger = Logger('authpass.besticon');
 
 const _maxImageFileSize = 10 * 1024 * 1024;
 
-class ImageInfo {
-  ImageInfo({
-    required this.uri,
-    required this.fileName,
-    required this.mimeType,
-    required this.bytes,
-    required this.originalByteLength,
-    required this.width,
-    required this.height,
-    required this.brightness,
-    required this.imageLinkType,
-  });
-
+class ImageInfo({
   /// the original uri from which the image was downloaded.
-  final String uri;
+  required final String uri,
 
   /// the file name of the image. if the image was reencoded this might
   /// be different from [uri].
-  final String fileName;
-  final String mimeType;
-  final Uint8List bytes;
+  required final String fileName,
+  required final String mimeType,
+  required final Uint8List bytes,
 
   /// when the image was re encoded, this contains
   /// the size of the original image.
-  final int? originalByteLength;
-  final int width;
-  final int height;
-  final double brightness;
-  final ImageLinkType imageLinkType;
-
+  required final int? originalByteLength,
+  required final int width,
+  required final int height,
+  required final double brightness,
+  required final ImageLinkType imageLinkType,
+}) {
   double score({int optimalSize = 512, int optimalRatio = 1}) {
     final image = this;
     // const optimalSize = 512;
@@ -52,8 +41,8 @@ class ImageInfo {
     // right now, this scoring only works for square images ;-)
     assert(optimalRatio == 1);
 
-    final sizeScoreDistance =
-        (optimalSize - max(image.width, image.height)).abs();
+    final sizeScoreDistance = (optimalSize - max(image.width, image.height))
+        .abs();
     final sizeScore = sizeScoreDistance == 0
         ? 1
         : 1 - (max(0.01, sizeScoreDistance) / optimalSize);
@@ -76,12 +65,7 @@ extension IterableImageInfo<T extends Iterable<ImageInfo>> on T {
   String toDebugString() => map((e) => 'score: ${e.score()}: $e').join('\n');
 }
 
-class ImageLink {
-  ImageLink({required this.type, required this.uri});
-
-  final ImageLinkType type;
-  final Uri uri;
-}
+class ImageLink({required final ImageLinkType type, required final Uri uri});
 
 enum ImageLinkType {
   logo,
@@ -96,31 +80,8 @@ enum ImageLinkType {
   logoGuessed,
 }
 
-const _LinkImageTypeName = 'ImageLinkType';
-
-extension ImageLinkTypeExt on ImageLinkType {
-  static const _length = _LinkImageTypeName.length;
-  static final _mapping = _createMapping();
-
-  static ImageLinkType fromString(String value) =>
-      _mapping[value] ?? (() => throw StateError('Invalid type: $value'))();
-
-  static Map<String, ImageLinkType> _createMapping() {
-    if (_LinkImageTypeName !=
-        ImageLinkType.values.first.toString().split('.').first) {
-      throw StateError('Name changed for $_LinkImageTypeName?');
-    }
-    return Map.fromEntries(
-        ImageLinkType.values.map((e) => MapEntry(e.asString(), e)));
-  }
-
-  String asString() => toString().substring(_length + 1);
-}
-
-class ResponseException implements Exception {
-  ResponseException({required this.response});
-  final Response response;
-
+class ResponseException({required final Response response})
+    implements Exception {
   String debugString() {
     return '${toString()}\n${response.body}';
   }
@@ -132,7 +93,7 @@ class ResponseException implements Exception {
   }
 }
 
-const _CSS_PATHS_LINK = [
+const _cssPathsLink = [
   "link[rel='icon']",
   "link[rel='shortcut icon']",
   "link[rel='apple-touch-icon']",
@@ -142,38 +103,31 @@ const _CSS_PATHS_LINK = [
   "link[rel='ICON']",
   "link[rel='SHORTCUT ICON']",
   "link[rel='APPLE-TOUCH-ICON']",
-  "link[rel='APPLE-TOUCH-ICON-PRECOMPOSED']"
+  "link[rel='APPLE-TOUCH-ICON-PRECOMPOSED']",
 ];
 
-const _CSS_PATH_META = [
-  "meta[itemprop='image']",
-];
+const _cssPathMeta = ["meta[itemprop='image']"];
 
-const _CSS_LOGO_IMG_PATHS = [
+const _cssLogoImgPaths = [
   '.logo img',
   '.site-logo img',
   'img.logo',
   'img#logo',
   '.navbar-brand img',
-  '.brand img'
+  '.brand img',
 ];
 
-const _ICON_PATHS = [
+const _iconPaths = [
   '/favicon.ico',
   '/apple-touch-icon.png',
-  '/apple-touch-icon-precomposed.png'
+  '/apple-touch-icon-precomposed.png',
 ];
 
-class _CssPathLink {
-  _CssPathLink({
-    required this.cssPath,
-    required this.linkAttribute,
-    required this.linkType,
-  });
-  final String cssPath;
-  final String linkAttribute;
-  final ImageLinkType linkType;
-
+class _CssPathLink({
+  required final String cssPath,
+  required final String linkAttribute,
+  required final ImageLinkType linkType,
+}) {
   @override
   String toString() {
     return '_CssPathLink{cssPath: $cssPath, linkAttribute: $linkAttribute, linkType: $linkType}';
@@ -184,73 +138,91 @@ Iterable<_CssPathLink> _createCssPathLinks(
   List<String> cssPaths,
   String linkAttribute,
   ImageLinkType type,
-) =>
-    cssPaths.map((e) => _CssPathLink(
-          cssPath: e,
-          linkAttribute: linkAttribute,
-          linkType: type,
-        ));
+) => cssPaths.map(
+  (e) => _CssPathLink(cssPath: e, linkAttribute: linkAttribute, linkType: type),
+);
 
 final _cssPaths =
-    _createCssPathLinks(_CSS_PATHS_LINK, 'href', ImageLinkType.favico)
+    _createCssPathLinks(_cssPathsLink, 'href', ImageLinkType.favico)
         .followedBy(
-            _createCssPathLinks(
-                _CSS_LOGO_IMG_PATHS, 'src', ImageLinkType.logoGuessed))
-        .followedBy(_createCssPathLinks(
-            _CSS_PATH_META, 'content', ImageLinkType.logoGuessed))
+          _createCssPathLinks(
+            _cssLogoImgPaths,
+            'src',
+            ImageLinkType.logoGuessed,
+          ),
+        )
+        .followedBy(
+          _createCssPathLinks(
+            _cssPathMeta,
+            'content',
+            ImageLinkType.logoGuessed,
+          ),
+        )
         .toList();
 
-class DecodedImage {
-  DecodedImage(
-    this.image,
-    this.decoder, {
-    this.encodedBytes,
-    this.encodedMimetype,
-    this.encodedFileExtension,
-  })  : assert((encodedBytes == null &&
+class DecodedImage(
+  final Image? image,
+  final Decoder decoder, {
+  final Uint8List? encodedBytes,
+  final String? encodedMimetype,
+
+  /// file extension including `.`, e.g. `.webp`
+  final String? encodedFileExtension,
+}) {
+  this
+    : assert(
+        (encodedBytes == null &&
                 encodedMimetype == null &&
                 encodedFileExtension == null) ||
             (encodedBytes != null &&
                 encodedMimetype != null &&
-                encodedFileExtension != null)),
-        assert(encodedFileExtension == null ||
-            encodedFileExtension.startsWith('.'));
-
-  final Image? image;
-  final Decoder decoder;
-  final Uint8List? encodedBytes;
-  final String? encodedMimetype;
-
-  /// file extension including `.`, e.g. `.webp`
-  final String? encodedFileExtension;
+                encodedFileExtension != null),
+      ),
+      assert(
+        encodedFileExtension == null || encodedFileExtension.startsWith('.'),
+      );
 }
 
-extension MyIterableWhereNotNull<E> on Iterable<E?> {
-  /// Returns a new lazy [Iterable] with all elements which are not null.
-  Iterable<E> myWhereNotNull() => where((element) => element != null).cast<E>();
-}
-
-class BestIcon {
-  BestIcon({this.requestTimeout = const Duration(seconds: 10)});
-
+class BestIcon({
   /// Limits loading the page, including redirects, and then each image.
   /// Callers hold a database transaction, so an unresponsive website must
   /// not keep them waiting.
-  final Duration requestTimeout;
+  final Duration requestTimeout = const Duration(seconds: 10),
+}) {
+  final Client _client = IOClient(
+    HttpClient()..connectionTimeout = const Duration(seconds: 5),
+  );
 
-  final Client _client =
-      IOClient(HttpClient()..connectionTimeout = const Duration(seconds: 5));
+  /// Runs [load] and aborts its requests once [requestTimeout] is over.
+  Future<T> _withTimeout<T>(
+    Future<T> Function(Future<void> abortTrigger) load,
+  ) async {
+    final abort = Completer<void>();
+    final timer = Timer(requestTimeout, abort.complete);
+    try {
+      return await load(abort.future);
+    } on RequestAbortedException {
+      throw TimeoutException('No complete response.', requestTimeout);
+    } finally {
+      timer.cancel();
+    }
+  }
 
-  Future<Response> _requestGet(Uri uri, {int count = 0}) async {
+  Future<Response> _requestGet(
+    Uri uri,
+    Future<void> abortTrigger, {
+    int count = 0,
+  }) async {
     if (count > 10) {
       throw StateError('Too many redirects for $uri, after $count.');
     }
-    final req = Request('GET', uri)..followRedirects = false;
+    final req = AbortableRequest('GET', uri, abortTrigger: abortTrigger)
+      ..followRedirects = false;
     final response = await Response.fromStream(await _client.send(req));
     final location = response.headers[HttpHeaders.locationHeader];
     if (location != null) {
       final locationUri = uri.resolve(location);
-      return await _requestGet(locationUri, count: count + 1);
+      return await _requestGet(locationUri, abortTrigger, count: count + 1);
     }
 
     _requireSuccess(response);
@@ -280,115 +252,136 @@ class BestIcon {
         encodedFileExtension: '.png',
       );
     }
-    return DecodedImage(
-      decoder.decode(bytes),
-      decoder,
-    );
+    return DecodedImage(decoder.decode(bytes), decoder);
   }
 
   Future<FetchImageResult> fetchImages(Uri uri) async {
     final imageLinkResult = await _findImageLinks(uri);
     final imageLinks = imageLinkResult.value;
-    final images = (await Future.wait(imageLinks.map((imageLink) async {
-      try {
-        final response =
-            await _client.get(imageLink.uri).timeout(requestTimeout);
-        _requireSuccess(response, acceptOnly: HttpStatus.ok);
-        final contentType = ArgumentError.checkNotNull(
+    final images = (await Future.wait(
+      imageLinks.map((imageLink) async {
+        try {
+          final response = await _withTimeout(
+            (abortTrigger) async => Response.fromStream(
+              await _client.send(
+                AbortableRequest(
+                  'GET',
+                  imageLink.uri,
+                  abortTrigger: abortTrigger,
+                ),
+              ),
+            ),
+          );
+          _requireSuccess(response, acceptOnly: HttpStatus.ok);
+          final contentType = ArgumentError.checkNotNull(
             response.headers[HttpHeaders.contentTypeHeader],
-            HttpHeaders.contentTypeHeader);
-        final ct = ContentType.parse(contentType);
-        final imageBytes = response.bodyBytes;
-        if (imageBytes.lengthInBytes > _maxImageFileSize) {
-          _logger.warning('Image too large (${imageBytes.length} bytes).');
-          return null;
-        }
-        final decoded = _decodeImageAndReEncode(imageBytes);
-        final decodedImage = decoded?.image;
-        if (decoded == null || decodedImage == null) {
-          _logger.fine('Unable to decode image (${imageBytes.length} bytes).');
-          return null;
-        }
-        final fileName = imageLink.uri.pathSegments.last;
+            HttpHeaders.contentTypeHeader,
+          );
+          final ct = ContentType.parse(contentType);
+          final imageBytes = response.bodyBytes;
+          if (imageBytes.lengthInBytes > _maxImageFileSize) {
+            _logger.warning('Image too large (${imageBytes.length} bytes).');
+            return null;
+          }
+          final decoded = _decodeImageAndReEncode(imageBytes);
+          final decodedImage = decoded?.image;
+          if (decoded == null || decodedImage == null) {
+            _logger.fine(
+              'Unable to decode image (${imageBytes.length} bytes).',
+            );
+            return null;
+          }
+          final fileName = imageLink.uri.pathSegments.last;
 
-        final brightness = _analyseImageBrightnessRatio(decodedImage);
-        return ImageInfo(
-          uri: imageLink.uri.toString(),
-          fileName: fileName + (decoded.encodedFileExtension ?? ''),
-          mimeType: decoded.encodedMimetype ?? ct.mimeType,
-          bytes: decoded.encodedBytes ?? imageBytes,
-          originalByteLength:
-              decoded.encodedBytes == null ? null : imageBytes.length,
-          width: decodedImage.width,
-          height: decodedImage.height,
-          brightness: brightness,
-          imageLinkType: imageLink.type,
-        );
-      } on ResponseException catch (e) {
-        if (e.response.statusCode == 404 &&
-            imageLink.type == ImageLinkType.favicoGuessed) {
-          // completely ignore guessed paths.
-        } else {
-          _logger.fine('Image fetch failed (HTTP ${e.response.statusCode}).');
+          final brightness = _analyseImageBrightnessRatio(decodedImage);
+          return ImageInfo(
+            uri: imageLink.uri.toString(),
+            fileName: fileName + (decoded.encodedFileExtension ?? ''),
+            mimeType: decoded.encodedMimetype ?? ct.mimeType,
+            bytes: decoded.encodedBytes ?? imageBytes,
+            originalByteLength: decoded.encodedBytes == null
+                ? null
+                : imageBytes.length,
+            width: decodedImage.width,
+            height: decodedImage.height,
+            brightness: brightness,
+            imageLinkType: imageLink.type,
+          );
+        } on ResponseException catch (e) {
+          if (e.response.statusCode == 404 &&
+              imageLink.type == ImageLinkType.favicoGuessed) {
+            // completely ignore guessed paths.
+          } else {
+            _logger.fine('Image fetch failed (HTTP ${e.response.statusCode}).');
+          }
+          return null;
+        } catch (e) {
+          _logger.severe('Image fetch failed (${e.runtimeType}).');
+          return null;
         }
-        return null;
-      } catch (e) {
-        _logger.severe('Image fetch failed (${e.runtimeType}).');
-        return null;
-      }
-    })))
-        .whereNotNull()
-        .toList();
-    return FetchImageResult(
-      urlCanonical: imageLinkResult.key,
-      images: images,
-    );
+      }),
+    )).nonNulls.toList();
+    return FetchImageResult(urlCanonical: imageLinkResult.key, images: images);
   }
 
   Future<MapEntry<Uri, List<ImageLink>>> _findImageLinks(Uri uri) async {
-    final response = await _requestGet(uri).timeout(requestTimeout);
+    final response = await _withTimeout(
+      (abortTrigger) => _requestGet(uri, abortTrigger),
+    );
     final baseUri = response.request?.url ?? uri;
     _requireSuccess(response);
     final dom = parse(response.body, sourceUrl: baseUri.toString());
 
     return MapEntry(
-        baseUri,
-        _cssPaths
-            .expand((cssPath) {
-              _logger.finer('looking for $cssPath');
-              return dom.querySelectorAll(cssPath.cssPath).map((el) {
-                final link = el.attributes[cssPath.linkAttribute];
-                if (link == null) {
-                  _logger.warning('Missing image link attribute.');
-                  return null;
-                }
-                _logger.fine('Found $cssPath');
-                return ImageLink(
-                    type: cssPath.linkType, uri: baseUri.resolve(link));
-              });
-            })
-            .followedBy(_ICON_PATHS.map((e) => ImageLink(
-                type: ImageLinkType.favicoGuessed, uri: baseUri.resolve(e))))
-            .followedBy(dom
-                .querySelectorAll('script[type="application/ld+json"]')
-                .map((e) {
+      baseUri,
+      _cssPaths
+          .expand((cssPath) {
+            _logger.finer('looking for $cssPath');
+            return dom.querySelectorAll(cssPath.cssPath).map((el) {
+              final link = el.attributes[cssPath.linkAttribute];
+              if (link == null) {
+                _logger.warning('Missing image link attribute.');
+                return null;
+              }
+              _logger.fine('Found $cssPath');
+              return ImageLink(
+                type: cssPath.linkType,
+                uri: baseUri.resolve(link),
+              );
+            });
+          })
+          .followedBy(
+            _iconPaths.map(
+              (e) => ImageLink(
+                type: ImageLinkType.favicoGuessed,
+                uri: baseUri.resolve(e),
+              ),
+            ),
+          )
+          .followedBy(
+            dom.querySelectorAll('script[type="application/ld+json"]').map((e) {
               final jsonText = e.text;
               try {
                 final ldJson = json.decode(jsonText) as Map<String, dynamic>;
                 final dynamic logo = ldJson['logo'];
                 if (logo is String) {
                   return ImageLink(
-                      type: ImageLinkType.logo, uri: Uri.parse(logo));
+                    type: ImageLinkType.logo,
+                    uri: Uri.parse(logo),
+                  );
                 }
               } catch (e) {
-                _logger
-                    .severe('Linked data parsing failed (${e.runtimeType}).');
+                _logger.severe(
+                  'Linked data parsing failed (${e.runtimeType}).',
+                );
               }
               return null;
-            }))
-            .whereNotNull()
-            .distinctBy((e) => e.uri)
-            .toList());
+            }),
+          )
+          .nonNulls
+          .distinctBy((e) => e.uri)
+          .toList(),
+    );
   }
 
   void _requireSuccess(Response response, {int? acceptOnly}) {
@@ -431,17 +424,16 @@ class BestIcon {
     return darkPixelCount / count;
   }
 
-  /// Closes all connections, including those of requests which timed out.
+  /// Closes all connections.
   void dispose() {
     _client.close();
   }
 }
 
-class FetchImageResult {
-  FetchImageResult({required this.urlCanonical, required this.images});
-  final Uri? urlCanonical;
-  final List<ImageInfo> images;
-
+class FetchImageResult({
+  required final Uri? urlCanonical,
+  required final List<ImageInfo> images,
+}) {
   @override
   String toString() {
     return 'FetchImageResult{urlCanonical: $urlCanonical, images: $images}';

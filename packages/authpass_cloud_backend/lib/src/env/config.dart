@@ -12,22 +12,38 @@ class ConfigFileRoot {
     required this.database,
     required this.mailbox,
   }) : http = http ?? HttpConfig.defaults();
-  factory ConfigFileRoot.fromJson(Map json) => _$ConfigFileRootFromJson(json);
+  factory ConfigFileRoot.fromJson(Map<dynamic, dynamic> json) =>
+      _$ConfigFileRootFromJson(json);
   Map<String, dynamic> toJson() => _$ConfigFileRootToJson(this);
 
   final HttpConfig http;
   final EmailConfig email;
   final SecretsConfig secrets;
-  @JsonKey(required: true)
+  @JsonKey(required: true, fromJson: _databaseConfigFromJson)
   final DatabaseConfig database;
   final MailboxConfig mailbox;
 }
 
+/// Used for everything the configuration file or `DBCONFIG` leaves out or
+/// leaves empty.
+final defaultDatabaseConfig = DatabaseConfig(
+  host: 'localhost',
+  port: 5432,
+  databaseName: 'authpass',
+  username: 'authpass',
+  password: 'blubb',
+);
+
+DatabaseConfig _databaseConfigFromJson(Map<dynamic, dynamic> json) =>
+    DatabaseConfig.fromJson({
+      ...defaultDatabaseConfig.toJson(),
+      for (final MapEntry(:key, :value) in json.entries)
+        if (value != null) ...{key as String: value},
+    });
+
 @JsonSerializable()
 class MailboxConfig {
-  MailboxConfig({
-    required this.defaultHost,
-  });
+  MailboxConfig({required this.defaultHost});
   factory MailboxConfig.fromJson(Map<String, dynamic> json) =>
       _$MailboxConfigFromJson(json);
   Map<String, dynamic> toJson() => _$MailboxConfigToJson(this);
@@ -37,10 +53,7 @@ class MailboxConfig {
 
 @JsonSerializable(anyMap: true, checked: true)
 class HttpConfig {
-  const HttpConfig({
-    required this.host,
-    required this.port,
-  });
+  const HttpConfig({required this.host, required this.port});
   factory HttpConfig.fromJson(Map<String, dynamic> json) =>
       _$HttpConfigFromJson(json);
   factory HttpConfig.defaults() => HttpConfig.fromJson(<String, dynamic>{});
@@ -54,12 +67,9 @@ class HttpConfig {
 
 @JsonSerializable(anyMap: true, checked: true)
 class EmailConfig {
-  EmailConfig({
-    required this.fromAddress,
-    this.fromName,
-    this.smtp,
-  });
-  factory EmailConfig.fromJson(Map json) => _$EmailConfigFromJson(json);
+  EmailConfig({required this.fromAddress, this.fromName, this.smtp});
+  factory EmailConfig.fromJson(Map<dynamic, dynamic> json) =>
+      _$EmailConfigFromJson(json);
   Map<String, dynamic> toJson() => _$EmailConfigToJson(this);
 
   final EmailSmtpConfig? smtp;
@@ -79,7 +89,8 @@ class EmailSmtpConfig {
     this.allowInsecure = false,
     this.ignoreBadCertificate = false,
   });
-  factory EmailSmtpConfig.fromJson(Map json) => _$EmailSmtpConfigFromJson(json);
+  factory EmailSmtpConfig.fromJson(Map<dynamic, dynamic> json) =>
+      _$EmailSmtpConfigFromJson(json);
   Map<String, dynamic> toJson() => _$EmailSmtpConfigToJson(this);
 
   @JsonKey(required: true)
@@ -101,7 +112,8 @@ class SecretsConfig {
     required this.emailReceiveToken,
     required this.systemStatusSecret,
   });
-  factory SecretsConfig.fromJson(Map json) => _$SecretsConfigFromJson(json);
+  factory SecretsConfig.fromJson(Map<dynamic, dynamic> json) =>
+      _$SecretsConfigFromJson(json);
   Map<String, dynamic> toJson() => _$SecretsConfigToJson(this);
 
   final String recaptchaSecretKey;

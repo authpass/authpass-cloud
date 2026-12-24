@@ -11,86 +11,73 @@ import 'package:postgres_utils/postgres_utils.dart';
 
 final _logger = Logger('authpass.user_tables');
 
-enum AuthTokenStatus {
-  created,
-  active,
-  disabled,
-}
+enum AuthTokenStatus { created, active, disabled }
 
-extension on AuthTokenStatus {
-  String get name => toString().split('.')[1];
-}
+const _missingValue = '____';
 
-AuthTokenStatus authTokenStatusFromName(String? name) =>
-    AuthTokenStatus.values.firstWhere((element) => element.name == name);
-
-const _MISSING_VALUE = '____';
-
-class UserTable extends TableBase with TableConstants {
-  UserTable({required this.cryptoService});
-
-  static const TABLE_USER = '"user"';
-  static const _TABLE_AUTH_TOKEN = 'auth_token';
-  static const _COLUMN_STATUS = 'status';
-  static const _TABLE_EMAIL = 'user_email';
-  static const COLUMN_USER_ID = 'user_id';
-  static const _TABLE_EMAIL_CONFIRM = 'user_email_confirm';
-  static const _COLUMN_TOKEN = 'token';
+class UserTable({required final CryptoService cryptoService})
+    extends TableBase
+    with TableConstants {
+  static const tableUser = '"user"';
+  static const _tableAuthToken = 'auth_token';
+  static const _columnStatus = 'status';
+  static const _tableEmail = 'user_email';
+  static const columnUserId = 'user_id';
+  static const _tableEmailConfirm = 'user_email_confirm';
+  static const _columnToken = 'token';
 
   /// reference from email token to auth token.
-  static const _COLUMN_AUTH_TOKEN_ID = 'auth_token_id';
-  static const _COLUMN_EMAIL_ID = 'email_id';
-  static const _COLUMN_EMAIL_ADDRESS = 'email_address';
-  static const _COLUMN_CONFIRMED_AT = 'confirmed_at';
-  static const _TYPE_STATUS = 'AuthTokenStatus';
-  static const _COLUMN_USER_AGENT = 'user_agent';
+  static const _columnAuthTokenId = 'auth_token_id';
+  static const _columnEmailId = 'email_id';
+  static const _columnEmailAddress = 'email_address';
+  static const _columnConfirmedAt = 'confirmed_at';
+  static const _typeStatus = 'AuthTokenStatus';
+  static const _columnUserAgent = 'user_agent';
   // sha-256 hash of email address used when deleting.
   static const _columnDeletedBy = 'deleted_by';
 
-  final CryptoService cryptoService;
-
   @override
   List<String> get tables => [
-        TABLE_USER,
-        _TABLE_AUTH_TOKEN,
-        _TABLE_EMAIL,
-        _TABLE_EMAIL_CONFIRM,
-      ];
+    tableUser,
+    _tableAuthToken,
+    _tableEmail,
+    _tableEmailConfirm,
+  ];
 
   @override
-  List<String> get types => [_TYPE_STATUS];
+  List<String> get types => [_typeStatus];
 
   Future<void> createTables(DatabaseTransactionBase conn) async {
     await conn.execute('''
-    CREATE TABLE $TABLE_USER (
+    CREATE TABLE $tableUser (
       $columnId uuid primary key,
       $specColumnCreatedAt
     );
-    CREATE TYPE $_TYPE_STATUS AS ENUM 
+    CREATE TYPE $_typeStatus AS ENUM 
       (${AuthTokenStatus.values.map((e) => "'${e.name}'").join(',')});
-    CREATE TABLE $_TABLE_AUTH_TOKEN (
+    CREATE TABLE $_tableAuthToken (
       $columnId uuid primary key,
-      $COLUMN_USER_ID uuid not null references $TABLE_USER ($columnId),
-      $_COLUMN_TOKEN varchar not null,
-      $_COLUMN_STATUS $_TYPE_STATUS not null,
+      $columnUserId uuid not null references $tableUser ($columnId),
+      $_columnToken varchar not null,
+      $_columnStatus $_typeStatus not null,
       $specColumnCreatedAt,
 
-      UNIQUE ($_COLUMN_TOKEN)
+      UNIQUE ($_columnToken)
     );
-    CREATE TABLE $_TABLE_EMAIL (
+    CREATE TABLE $_tableEmail (
       $columnId uuid primary key,
-      $COLUMN_USER_ID uuid not null references $TABLE_USER ($columnId),
-      $_COLUMN_EMAIL_ADDRESS varchar not null,
+      $columnUserId uuid not null references $tableUser ($columnId),
+      $_columnEmailAddress varchar not null,
       $specColumnCreatedAt,
-      $_COLUMN_CONFIRMED_AT $typeTimestamp default null,
+      $_columnConfirmedAt $typeTimestamp default null,
       
-      UNIQUE ($_COLUMN_EMAIL_ADDRESS)
+      UNIQUE ($_columnEmailAddress)
     );
-    CREATE TABLE $_TABLE_EMAIL_CONFIRM (
-      $_COLUMN_EMAIL_ID uuid not null references $_TABLE_EMAIL ($columnId),
-      $_COLUMN_TOKEN varchar not null unique,
-      $_COLUMN_AUTH_TOKEN_ID uuid references $_TABLE_AUTH_TOKEN ($columnId),
-      $_COLUMN_CONFIRMED_AT $typeTimestamp default null,
+    CREATE TABLE $_tableEmailConfirm (
+      $_columnEmailId uuid not null references $_tableEmail ($columnId),
+      $_columnToken varchar not null unique,
+      $_columnAuthTokenId uuid references $_tableAuthToken ($columnId),
+      $_columnConfirmedAt $typeTimestamp default null,
       $specColumnCreatedAt
     );
     ''');
@@ -98,15 +85,15 @@ class UserTable extends TableBase with TableConstants {
 
   Future<void> migrate8(DatabaseTransactionBase db) async {
     await db.execute('''
-    ALTER TABLE $_TABLE_AUTH_TOKEN ADD $_COLUMN_USER_AGENT VARCHAR NOT NULL DEFAULT 'unknown';
-    ALTER TABLE $_TABLE_AUTH_TOKEN ALTER $_COLUMN_USER_AGENT DROP DEFAULT;
+    ALTER TABLE $_tableAuthToken ADD $_columnUserAgent VARCHAR NOT NULL DEFAULT 'unknown';
+    ALTER TABLE $_tableAuthToken ALTER $_columnUserAgent DROP DEFAULT;
     ''');
   }
 
   Future<void> migrate18(DatabaseTransactionBase db) async {
     await db.execute('''
-    ALTER TABLE $TABLE_USER ADD COLUMN $columnDeletedAt $typeTimestamp NULL;
-    ALTER TABLE $TABLE_USER ADD COLUMN $_columnDeletedBy VARCHAR NULL;
+    ALTER TABLE $tableUser ADD COLUMN $columnDeletedAt $typeTimestamp NULL;
+    ALTER TABLE $tableUser ADD COLUMN $_columnDeletedBy VARCHAR NULL;
     ''');
   }
 
@@ -115,13 +102,18 @@ class UserTable extends TableBase with TableConstants {
   }
 
   Future<EmailEntity?> findUserByEmail(
-      DatabaseTransactionBase db, String email) async {
+    DatabaseTransactionBase db,
+    String email,
+  ) async {
     email = _normalizeEmail(email);
-    final query = await db.query('''
-      SELECT u.$columnId, e.$columnId, e.$_COLUMN_CONFIRMED_AT FROM $TABLE_USER u 
-        INNER JOIN $_TABLE_EMAIL e ON u.$columnId = e.$COLUMN_USER_ID
-      WHERE e.$_COLUMN_EMAIL_ADDRESS = @email
-    ''', values: {'email': email});
+    final query = await db.query(
+      '''
+      SELECT u.$columnId, e.$columnId, e.$_columnConfirmedAt FROM $tableUser u 
+        INNER JOIN $_tableEmail e ON u.$columnId = e.$columnUserId
+      WHERE e.$_columnEmailAddress = @email
+    ''',
+      values: {'email': email},
+    );
     if (query.isEmpty) {
       return null;
     }
@@ -140,14 +132,15 @@ class UserTable extends TableBase with TableConstants {
     String userAgent,
   ) async {
     final tokenUuid = cryptoService.createSecureUuid();
-    final authToken =
-        cryptoService.createSecureToken(type: TokenType.emailConfirm);
-    await db.executeInsert(_TABLE_AUTH_TOKEN, {
+    final authToken = cryptoService.createSecureToken(
+      type: TokenType.emailConfirm,
+    );
+    await db.executeInsert(_tableAuthToken, {
       columnId: tokenUuid,
-      COLUMN_USER_ID: user.id,
-      _COLUMN_TOKEN: authToken,
-      _COLUMN_STATUS: AuthTokenStatus.created.name,
-      _COLUMN_USER_AGENT: userAgent,
+      columnUserId: user.id,
+      _columnToken: authToken,
+      _columnStatus: AuthTokenStatus.created.name,
+      _columnUserAgent: userAgent,
     });
     return AuthTokenEntity(
       id: tokenUuid,
@@ -157,19 +150,26 @@ class UserTable extends TableBase with TableConstants {
     );
   }
 
-  Future<EmailConfirmEntity> insertEmailConfirmToken(DatabaseTransactionBase db,
-      EmailEntity email, AuthTokenEntity authToken) async {
-    final emailToken =
-        cryptoService.createSecureToken(type: TokenType.emailConfirm);
-    await db.execute('''
-          INSERT INTO $_TABLE_EMAIL_CONFIRM 
-          ($_COLUMN_EMAIL_ID, $_COLUMN_TOKEN, $_COLUMN_AUTH_TOKEN_ID)
+  Future<EmailConfirmEntity> insertEmailConfirmToken(
+    DatabaseTransactionBase db,
+    EmailEntity email,
+    AuthTokenEntity authToken,
+  ) async {
+    final emailToken = cryptoService.createSecureToken(
+      type: TokenType.emailConfirm,
+    );
+    await db.execute(
+      '''
+          INSERT INTO $_tableEmailConfirm 
+          ($_columnEmailId, $_columnToken, $_columnAuthTokenId)
         values (@emailUuid, @emailToken, @authTokenId);
-    ''', values: {
-      'emailUuid': email.id,
-      'emailToken': emailToken,
-      'authTokenId': authToken.id,
-    });
+    ''',
+      values: {
+        'emailUuid': email.id,
+        'emailToken': emailToken,
+        'authTokenId': authToken.id,
+      },
+    );
     return EmailConfirmEntity(
       email: email,
       token: emailToken,
@@ -179,10 +179,13 @@ class UserTable extends TableBase with TableConstants {
   }
 
   Future<bool> isValidEmailToken(
-      DatabaseTransactionBase db, String token) async {
+    DatabaseTransactionBase db,
+    String token,
+  ) async {
     final result = await db.query(
-        '''SELECT $_COLUMN_CONFIRMED_AT FROM $_TABLE_EMAIL_CONFIRM WHERE token = @token''',
-        values: {'token': token});
+      '''SELECT $_columnConfirmedAt FROM $_tableEmailConfirm WHERE token = @token''',
+      values: {'token': token},
+    );
     if (result.isEmpty) {
       return false;
     }
@@ -196,93 +199,103 @@ class UserTable extends TableBase with TableConstants {
 
   Future<AuthTokenEntity?> findAuthToken(
     DatabaseTransactionBase db, {
-    String authToken = _MISSING_VALUE,
-    String tokenId = _MISSING_VALUE,
+    String authToken = _missingValue,
+    String tokenId = _missingValue,
   }) async {
     late String where;
     late Map<String, Object?> values;
 
-    if (!identical(authToken, _MISSING_VALUE)) {
-      where = ' $_COLUMN_TOKEN = @token ';
+    if (!identical(authToken, _missingValue)) {
+      where = ' $_columnToken = @token ';
       values = {'token': authToken};
-    } else if (!identical(tokenId, _MISSING_VALUE)) {
+    } else if (!identical(tokenId, _missingValue)) {
       where = '$columnId = @id ';
       values = {'id': tokenId};
     } else {
       throw ArgumentError.notNull(
-          'either authToken or tokenId must be defined.');
-    }
-    return db.query(
-        '''select $columnId, $COLUMN_USER_ID, $_COLUMN_TOKEN, $_COLUMN_STATUS FROM $_TABLE_AUTH_TOKEN WHERE $where''',
-        values: values).singleOrNull((row) {
-      return AuthTokenEntity(
-        id: row[0] as String,
-        token: row[2] as String,
-        status: authTokenStatusFromName(row[3] as String?),
-        user: UserEntity(id: row[1] as String),
+        'either authToken or tokenId must be defined.',
       );
-    });
+    }
+    return db
+        .query(
+          '''select $columnId, $columnUserId, $_columnToken, $_columnStatus::text FROM $_tableAuthToken WHERE $where''',
+          values: values,
+        )
+        .singleOrNull((row) {
+          return AuthTokenEntity(
+            id: row[0] as String,
+            token: row[2] as String,
+            status: AuthTokenStatus.values.byName(row[3] as String),
+            user: UserEntity(id: row[1] as String),
+          );
+        });
   }
 
   Future<EmailConfirmEntity?> findEmailConfirmToken(
-      DatabaseTransactionBase db, String token) async {
-    return await db.query('''SELECT $_COLUMN_EMAIL_ID,
-     $_COLUMN_TOKEN, $_COLUMN_AUTH_TOKEN_ID, $_COLUMN_CONFIRMED_AT 
-     FROM $_TABLE_EMAIL_CONFIRM WHERE $_COLUMN_TOKEN = @token ''',
-        values: {'token': token}).singleOrNull((row) async {
-      final email = await (findEmailById(db, row[0] as String));
-      if (email == null) {
-        return null;
-      }
-      final authToken = row[2] == null
-          ? null
-          : await findAuthToken(db, tokenId: row[2] as String);
-      return EmailConfirmEntity(
-        email: email,
-        token: row[1] as String,
-        authToken: authToken,
-        confirmedAt: row[3] as DateTime?,
-      );
-    });
+    DatabaseTransactionBase db,
+    String token,
+  ) async {
+    return await db
+        .query(
+          '''SELECT $_columnEmailId,
+     $_columnToken, $_columnAuthTokenId, $_columnConfirmedAt 
+     FROM $_tableEmailConfirm WHERE $_columnToken = @token ''',
+          values: {'token': token},
+        )
+        .singleOrNull((row) async {
+          final email = await findEmailById(db, row[0] as String);
+          if (email == null) {
+            return null;
+          }
+          final authToken = row[2] == null
+              ? null
+              : await findAuthToken(db, tokenId: row[2] as String);
+          return EmailConfirmEntity(
+            email: email,
+            token: row[1] as String,
+            authToken: authToken,
+            confirmedAt: row[3] as DateTime?,
+          );
+        });
   }
 
   Future<EmailEntity?> findEmailById(
-      DatabaseTransactionBase db, String emailId) async {
-    return db.query('''SELECT $COLUMN_USER_ID, $_COLUMN_EMAIL_ADDRESS, 
-    $_COLUMN_CONFIRMED_AT FROM $_TABLE_EMAIL WHERE $columnId = @id''',
-        values: {'id': emailId}).singleOrNull((row) {
-      return EmailEntity(
-        id: emailId,
-        emailAddress: row[1] as String,
-        user: UserEntity(id: row[0] as String),
-        confirmedAt: row[2] as DateTime?,
-      );
-    });
+    DatabaseTransactionBase db,
+    String emailId,
+  ) async {
+    return db
+        .query(
+          '''SELECT $columnUserId, $_columnEmailAddress, 
+    $_columnConfirmedAt FROM $_tableEmail WHERE $columnId = @id''',
+          values: {'id': emailId},
+        )
+        .singleOrNull((row) {
+          return EmailEntity(
+            id: emailId,
+            emailAddress: row[1] as String,
+            user: UserEntity(id: row[0] as String),
+            confirmedAt: row[2] as DateTime?,
+          );
+        });
   }
 
   Future<EmailConfirmEntity> insertUser(
-      DatabaseTransactionBase db, String email, String userAgent) async {
+    DatabaseTransactionBase db,
+    String email,
+    String userAgent,
+  ) async {
     email = _normalizeEmail(email);
     final userUuid = cryptoService.createSecureUuid();
     final emailUuid = cryptoService.createSecureUuid();
-    final result = await db.execute(
-      '''
-      INSERT INTO $TABLE_USER ($columnId) values (@uuid);
-      INSERT INTO $_TABLE_EMAIL 
-        ($columnId, $COLUMN_USER_ID, $_COLUMN_EMAIL_ADDRESS)
-        values
-        (@emailUuid, @uuid, @email);
-      ''',
-      values: {
-        'uuid': userUuid,
-        'emailUuid': emailUuid,
-        'email': email,
-      },
-    );
+    await db.executeInsert(tableUser, {columnId: userUuid});
+    await db.executeInsert(_tableEmail, {
+      columnId: emailUuid,
+      columnUserId: userUuid,
+      _columnEmailAddress: email,
+    });
     final user = UserEntity(id: userUuid);
     final authToken = await insertAuthToken(db, user, userAgent);
-    _logger.fine('Inserted new user, result: $result');
-    assert(result == 1);
+    _logger.fine('Inserted new user.');
     return insertEmailConfirmToken(
       db,
       EmailEntity(
@@ -295,10 +308,13 @@ class UserTable extends TableBase with TableConstants {
     );
   }
 
-  Future<void> updateAuthToken(DatabaseTransactionBase db, String id,
-      {required AuthTokenStatus status}) async {
+  Future<void> updateAuthToken(
+    DatabaseTransactionBase db,
+    String id, {
+    required AuthTokenStatus status,
+  }) async {
     await db.execute(
-      '''UPDATE $_TABLE_AUTH_TOKEN SET $_COLUMN_STATUS = @status WHERE $columnId = @id''',
+      '''UPDATE $_tableAuthToken SET $_columnStatus = @status WHERE $columnId = @id''',
       values: {'status': status.name, 'id': id},
       expectedResultCount: 1,
     );
@@ -310,27 +326,31 @@ class UserTable extends TableBase with TableConstants {
     DateTime? confirmedAt,
   }) async {
     await db.execute(
-      '''UPDATE $_TABLE_EMAIL_CONFIRM SET $_COLUMN_CONFIRMED_AT = @confirmedAt WHERE token = @token''',
+      '''UPDATE $_tableEmailConfirm SET $_columnConfirmedAt = @confirmedAt WHERE token = @token''',
       values: {'confirmedAt': confirmedAt, 'token': emailConfirm.token},
       expectedResultCount: 1,
     );
     if (emailConfirm.email.confirmedAt == null && confirmedAt != null) {
-      await db.executeUpdate(_TABLE_EMAIL, set: {
-        _COLUMN_CONFIRMED_AT: confirmedAt
-      }, where: {
-        columnId: emailConfirm.email.id,
-      });
+      await db.executeUpdate(
+        _tableEmail,
+        set: {_columnConfirmedAt: confirmedAt},
+        where: {columnId: emailConfirm.email.id},
+      );
     }
   }
 
   Future<SystemStatusUser> countUsers(DatabaseTransactionBase db) async {
     final confirmed = await db
-        .query('SELECT COUNT(*), COUNT(distinct user_id) '
-            ' FROM $_TABLE_EMAIL WHERE $_COLUMN_CONFIRMED_AT IS NOT NULL')
+        .query(
+          'SELECT COUNT(*), COUNT(distinct user_id) '
+          ' FROM $_tableEmail WHERE $_columnConfirmedAt IS NOT NULL',
+        )
         .single;
     final unconfirmed = await db
-        .query('SELECT COUNT(*) FROM $_TABLE_EMAIL'
-            ' WHERE $_COLUMN_CONFIRMED_AT IS NULL')
+        .query(
+          'SELECT COUNT(*) FROM $_tableEmail'
+          ' WHERE $_columnConfirmedAt IS NULL',
+        )
         .single;
     return SystemStatusUser(
       emailConfirmed: confirmed[0] as int,
@@ -340,120 +360,91 @@ class UserTable extends TableBase with TableConstants {
   }
 
   Future<List<UserEmail>> findEmailsByUser(
-      DatabaseTransactionBase db, UserEntity user) async {
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) async {
     final result = await db.query(
-        'SELECT $_COLUMN_EMAIL_ADDRESS, $_COLUMN_CONFIRMED_AT FROM $_TABLE_EMAIL WHERE $COLUMN_USER_ID = @userId',
-        values: {'userId': user.id});
+      'SELECT $_columnEmailAddress, $_columnConfirmedAt FROM $_tableEmail WHERE $columnUserId = @userId',
+      values: {'userId': user.id},
+    );
     return result
-        .map((e) => UserEmail(
-              address: e[0] as String,
-              confirmedAt: e[1] as DateTime,
-            ))
+        .map(
+          (e) =>
+              UserEmail(address: e[0] as String, confirmedAt: e[1] as DateTime),
+        )
         .toList(growable: false);
   }
 
-  Future<DbUpdateTracker> deleteUserAndAllReferences(DatabaseTransactionBase db,
-      EmailConfirmEntity emailConfirmEntity, AuthTokenEntity authToken) async {
+  Future<DbUpdateTracker> deleteUserAndAllReferences(
+    DatabaseTransactionBase db,
+    EmailConfirmEntity emailConfirmEntity,
+    AuthTokenEntity authToken,
+  ) async {
     final user = authToken.user;
     final ret = DbUpdateTracker('user');
     await ret.track(
-      _TABLE_EMAIL_CONFIRM,
+      _tableEmailConfirm,
       () async => await db.query(
-        'DELETE FROM $_TABLE_EMAIL_CONFIRM WHERE $_COLUMN_EMAIL_ID IN (SELECT $columnId FROM $_TABLE_EMAIL WHERE $COLUMN_USER_ID = @userId)',
+        'DELETE FROM $_tableEmailConfirm WHERE $_columnEmailId IN (SELECT $columnId FROM $_tableEmail WHERE $columnUserId = @userId)',
         values: {'userId': user.id},
       ),
     );
     await ret.track(
-      _TABLE_EMAIL,
+      _tableEmail,
       () async => await db.query(
-        'DELETE FROM $_TABLE_EMAIL WHERE $COLUMN_USER_ID = @userId',
+        'DELETE FROM $_tableEmail WHERE $columnUserId = @userId',
         values: {'userId': user.id},
       ),
     );
     await ret.track(
-      _TABLE_AUTH_TOKEN,
+      _tableAuthToken,
       () async => db.query(
-        'DELETE FROM $_TABLE_AUTH_TOKEN WHERE $COLUMN_USER_ID = @userId',
+        'DELETE FROM $_tableAuthToken WHERE $columnUserId = @userId',
         values: {'userId': user.id},
       ),
     );
     final now = clock.now().toUtc();
-    final deletedByEmailBytes =
-        utf8.encode(emailConfirmEntity.email.emailAddress);
+    final deletedByEmailBytes = utf8.encode(
+      emailConfirmEntity.email.emailAddress,
+    );
     final deletedBySha = sha256.convert(deletedByEmailBytes);
     await db.executeUpdate(
-      TABLE_USER,
-      set: {
-        columnDeletedAt: now,
-        _columnDeletedBy: deletedBySha.toString(),
-      },
+      tableUser,
+      set: {columnDeletedAt: now, _columnDeletedBy: deletedBySha.toString()},
       where: {columnId: user.id},
     );
     return ret;
   }
 }
 
-class AuthTokenEntity {
-  AuthTokenEntity({
-    required this.id,
-    required this.token,
-    required this.status,
-    required this.user,
-  });
-  final String id;
-  final String token;
-  final AuthTokenStatus status;
-  final UserEntity user;
-}
+class AuthTokenEntity({
+  required final String id,
+  required final String token,
+  required final AuthTokenStatus status,
+  required final UserEntity user,
+});
 
-class UserEntity {
-  UserEntity({
-    required this.id,
-  });
-
-  final String id;
-
+class UserEntity({required final String id}) {
   @override
-  bool operator ==(Object other) {
-    if (other is UserEntity) {
-      return id == other.id;
-    }
-    return super == other;
-  }
+  bool operator ==(Object other) => other is UserEntity && id == other.id;
 
   @override
   int get hashCode => id.hashCode;
 
   @override
-  String toString() {
-    return 'UserEntity{id: $id}';
-  }
+  String toString() => 'UserEntity{id: $id}';
 }
 
-class EmailEntity {
-  EmailEntity({
-    required this.id,
-    required this.emailAddress,
-    required this.user,
-    required this.confirmedAt,
-  });
+class EmailEntity({
+  required final String id,
+  required final String emailAddress,
+  required final UserEntity user,
+  required final DateTime? confirmedAt,
+});
 
-  final String id;
-  final String emailAddress;
-  final UserEntity user;
-  final DateTime? confirmedAt;
-}
-
-class EmailConfirmEntity {
-  EmailConfirmEntity({
-    required this.email,
-    required this.token,
-    required this.authToken,
-    required this.confirmedAt,
-  });
-
-  final EmailEntity email;
-  final String token;
-  final AuthTokenEntity? authToken;
-  final DateTime? confirmedAt;
-}
+class EmailConfirmEntity({
+  required final EmailEntity email,
+  required final String token,
+  required final AuthTokenEntity? authToken,
+  required final DateTime? confirmedAt,
+});
