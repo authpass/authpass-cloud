@@ -45,7 +45,7 @@ final _env = ProdEnv(
   ConfigFileRoot(
     email: _email,
     secrets: EmptySecrets(),
-    database: DatabaseConfig.defaults,
+    database: defaultDatabaseConfig,
     mailbox: MailboxConfig(defaultHost: 'example.invalid'),
   ),
 );

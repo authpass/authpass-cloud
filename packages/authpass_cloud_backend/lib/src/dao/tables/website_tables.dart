@@ -220,7 +220,7 @@ class WebsiteTable extends TableBase with TableConstants {
 }
 
 @freezed
-class WebsiteEntity with _$WebsiteEntity {
+abstract class WebsiteEntity with _$WebsiteEntity {
   const factory WebsiteEntity({
     required String id,
     required String url,

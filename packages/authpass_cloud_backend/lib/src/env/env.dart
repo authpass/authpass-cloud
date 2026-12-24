@@ -85,6 +85,6 @@ class DevEnv extends Env {
     http: HttpConfig.defaults(),
     email: EmailConfig(fromAddress: 'fake@address.com'),
     secrets: EmptySecrets(),
-    database: DatabaseConfig.fromEnvironment(),
+    database: DatabaseConfig.fromEnvironment(defaults: defaultDatabaseConfig),
   );
 }

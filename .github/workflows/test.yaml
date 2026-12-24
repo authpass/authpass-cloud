@@ -30,12 +30,22 @@ jobs:
           persist-credentials: false
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
-          sdk: 3.2.5
+          sdk: 3.14.3
       - name: Set up database
         working-directory: packages/authpass_cloud_backend
         run: |
           dart pub get --enforce-lockfile
           dart run --enable-asserts bin/authpass_backend.dart setupdb
+      - name: Check format and lints
+        run: |
+          for package in authpass_cloud_shared authpass_cloud_backend; do
+            (
+              cd "packages/$package"
+              dart pub get --enforce-lockfile
+              dart format --output=none --set-exit-if-changed .
+              dart analyze --fatal-infos
+            )
+          done
       - run: _tools/test-coverage.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

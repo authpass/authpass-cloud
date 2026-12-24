@@ -18,10 +18,24 @@ class ConfigFileRoot {
   final HttpConfig http;
   final EmailConfig email;
   final SecretsConfig secrets;
-  @JsonKey(required: true)
+  @JsonKey(required: true, fromJson: _databaseConfigFromJson)
   final DatabaseConfig database;
   final MailboxConfig mailbox;
 }
+
+/// Used for everything the configuration file or `DBCONFIG` leaves out.
+final defaultDatabaseConfig = DatabaseConfig(
+  host: 'localhost',
+  port: 5432,
+  databaseName: 'authpass',
+  username: 'authpass',
+  password: 'blubb',
+);
+
+DatabaseConfig _databaseConfigFromJson(Map json) => DatabaseConfig.fromJson({
+  ...defaultDatabaseConfig.toJson(),
+  ...json.cast<String, dynamic>(),
+});
 
 @JsonSerializable()
 class MailboxConfig {

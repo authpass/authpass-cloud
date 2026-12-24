@@ -540,7 +540,7 @@ class FileCloudTable extends TableBase with TableConstants {
           f.$columnUserId, f.$columnId, ft.$_columnTokenType
   ''';
 
-  FileInfoDto _fileInfoParse(PostgreSQLResultRow row) {
+  FileInfoDto _fileInfoParse(ResultRow row) {
     return FileInfoDto(
       fileId: row[7] as String,
       owner: UserEntity(id: row[6] as String),
@@ -667,7 +667,7 @@ class FileCloudTable extends TableBase with TableConstants {
     DatabaseTransactionBase db,
   ) async {
     final query = await db.query('''
-        SELECT fc.$columnCreatedAt, fc.$_columnSignificance,
+        SELECT fc.$columnCreatedAt, fc.$_columnSignificance::text,
           fc.$_columnContentCount
         FROM $TABLE_FILE_CONTENT fc
         ''');
@@ -729,10 +729,7 @@ class FileCloudTable extends TableBase with TableConstants {
     await db.executeInsert(TABLE_LOG, {
       columnId: cryptoService.createSecureUuid(),
       columnCreatedAt: clock.now().toUtc(),
-      _columnLogBody: CustomTypeBind(
-        PostgreSQLDataType.jsonb,
-        logBody.toJson(),
-      ),
+      _columnLogBody: logBody.toJson(),
     });
   }
 
@@ -818,7 +815,7 @@ class FileCloudTable extends TableBase with TableConstants {
 }
 
 @freezed
-class CleanupStats with _$CleanupStats {
+abstract class CleanupStats with _$CleanupStats {
   const factory CleanupStats({
     required int timeMs,
     required int count,
@@ -887,7 +884,7 @@ class FileUpdated {
 
 @visibleForTesting
 @freezed
-class FileContentDebug with _$FileContentDebug {
+abstract class FileContentDebug with _$FileContentDebug {
   const factory FileContentDebug({
     required DateTime createdAt,
     required VersionSignificance? versionSignificance,
@@ -901,7 +898,7 @@ abstract class DebugLogBody {
 }
 
 @freezed
-class CleanupStatsLog with _$CleanupStatsLog implements DebugLogBody {
+abstract class CleanupStatsLog with _$CleanupStatsLog implements DebugLogBody {
   const factory CleanupStatsLog({
     required int timeMs,
     required int cleanupCount,

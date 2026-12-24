@@ -1,8 +1,9 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-// ignore_for_file: prefer_initializing_formals, library_private_types_in_public_api
+// ignore_for_file: prefer_initializing_formals, library_private_types_in_public_api, annotate_overrides
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+
 import 'dart:typed_data' as _i1;
 
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -13,7 +14,7 @@ part 'authpass_cloud.openapi.g.dart';
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SystemStatusUser implements OpenApiContent {
-  SystemStatusUser({
+  const SystemStatusUser({
     required this.emailConfirmed,
     required this.userConfirmed,
     required this.emailUnconfirmed,
@@ -22,22 +23,13 @@ class SystemStatusUser implements OpenApiContent {
   factory SystemStatusUser.fromJson(Map<String, dynamic> jsonMap) =>
       _$SystemStatusUserFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'emailConfirmed',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'emailConfirmed', includeIfNull: false)
   final int emailConfirmed;
 
-  @JsonKey(
-    name: 'userConfirmed',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'userConfirmed', includeIfNull: false)
   final int userConfirmed;
 
-  @JsonKey(
-    name: 'emailUnconfirmed',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'emailUnconfirmed', includeIfNull: false)
   final int emailUnconfirmed;
 
   Map<String, dynamic> toJson() => _$SystemStatusUserToJson(this);
@@ -49,7 +41,7 @@ class SystemStatusUser implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SystemStatusWebsite implements OpenApiContent {
-  SystemStatusWebsite({
+  const SystemStatusWebsite({
     required this.websiteCount,
     required this.urlCanonicalCount,
   });
@@ -57,16 +49,10 @@ class SystemStatusWebsite implements OpenApiContent {
   factory SystemStatusWebsite.fromJson(Map<String, dynamic> jsonMap) =>
       _$SystemStatusWebsiteFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'websiteCount',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'websiteCount', includeIfNull: false)
   final int websiteCount;
 
-  @JsonKey(
-    name: 'urlCanonicalCount',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'urlCanonicalCount', includeIfNull: false)
   final int urlCanonicalCount;
 
   Map<String, dynamic> toJson() => _$SystemStatusWebsiteToJson(this);
@@ -78,7 +64,7 @@ class SystemStatusWebsite implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SystemStatusMailbox implements OpenApiContent {
-  SystemStatusMailbox({
+  const SystemStatusMailbox({
     required this.mailboxCount,
     required this.messageCount,
     required this.messageReadCount,
@@ -87,22 +73,13 @@ class SystemStatusMailbox implements OpenApiContent {
   factory SystemStatusMailbox.fromJson(Map<String, dynamic> jsonMap) =>
       _$SystemStatusMailboxFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'mailboxCount',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'mailboxCount', includeIfNull: false)
   final int mailboxCount;
 
-  @JsonKey(
-    name: 'messageCount',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'messageCount', includeIfNull: false)
   final int messageCount;
 
-  @JsonKey(
-    name: 'messageReadCount',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'messageReadCount', includeIfNull: false)
   final int messageReadCount;
 
   Map<String, dynamic> toJson() => _$SystemStatusMailboxToJson(this);
@@ -114,7 +91,7 @@ class SystemStatusMailbox implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SystemStatusFileCloud implements OpenApiContent {
-  SystemStatusFileCloud({
+  const SystemStatusFileCloud({
     required this.fileCount,
     required this.fileTotalLength,
     required this.fileContentCount,
@@ -128,54 +105,30 @@ class SystemStatusFileCloud implements OpenApiContent {
   factory SystemStatusFileCloud.fromJson(Map<String, dynamic> jsonMap) =>
       _$SystemStatusFileCloudFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'fileCount',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileCount', includeIfNull: false)
   final int fileCount;
 
-  @JsonKey(
-    name: 'fileTotalLength',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileTotalLength', includeIfNull: false)
   final int fileTotalLength;
 
-  @JsonKey(
-    name: 'fileContentCount',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileContentCount', includeIfNull: false)
   final int fileContentCount;
 
-  @JsonKey(
-    name: 'attachmentLength',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'attachmentLength', includeIfNull: false)
   final int attachmentLength;
 
-  @JsonKey(
-    name: 'attachmentCount',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'attachmentCount', includeIfNull: false)
   final int attachmentCount;
 
-  @JsonKey(
-    name: 'attachmentUntouchedMonth',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'attachmentUntouchedMonth', includeIfNull: false)
   final int attachmentUntouchedMonth;
 
   /// Number of files accessed in the last 24 hours, but are older than 48 hours.
-  @JsonKey(
-    name: 'countRecentlyAccessed',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'countRecentlyAccessed', includeIfNull: false)
   final int countRecentlyAccessed;
 
   /// Number of files older than 14 days, accessed within the last 7 days.
-  @JsonKey(
-    name: 'countWeekAccessed',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'countWeekAccessed', includeIfNull: false)
   final int countWeekAccessed;
 
   Map<String, dynamic> toJson() => _$SystemStatusFileCloudToJson(this);
@@ -187,7 +140,7 @@ class SystemStatusFileCloud implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SystemStatus implements OpenApiContent {
-  SystemStatus({
+  const SystemStatus({
     required this.user,
     required this.website,
     required this.mailbox,
@@ -198,34 +151,19 @@ class SystemStatus implements OpenApiContent {
   factory SystemStatus.fromJson(Map<String, dynamic> jsonMap) =>
       _$SystemStatusFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'user',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'user', includeIfNull: false)
   final SystemStatusUser user;
 
-  @JsonKey(
-    name: 'website',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'website', includeIfNull: false)
   final SystemStatusWebsite website;
 
-  @JsonKey(
-    name: 'mailbox',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'mailbox', includeIfNull: false)
   final SystemStatusMailbox mailbox;
 
-  @JsonKey(
-    name: 'fileCloud',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileCloud', includeIfNull: false)
   final SystemStatusFileCloud fileCloud;
 
-  @JsonKey(
-    name: 'queryTime',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'queryTime', includeIfNull: false)
   final int queryTime;
 
   Map<String, dynamic> toJson() => _$SystemStatusToJson(this);
@@ -237,24 +175,15 @@ class SystemStatus implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class UserEmail implements OpenApiContent {
-  UserEmail({
-    required this.address,
-    required this.confirmedAt,
-  });
+  const UserEmail({required this.address, required this.confirmedAt});
 
   factory UserEmail.fromJson(Map<String, dynamic> jsonMap) =>
       _$UserEmailFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'address',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'address', includeIfNull: false)
   final String address;
 
-  @JsonKey(
-    name: 'confirmedAt',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'confirmedAt', includeIfNull: false)
   final DateTime confirmedAt;
 
   Map<String, dynamic> toJson() => _$UserEmailToJson(this);
@@ -266,15 +195,12 @@ class UserEmail implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class UserInfo implements OpenApiContent {
-  UserInfo({required this.emails});
+  const UserInfo({required this.emails});
 
   factory UserInfo.fromJson(Map<String, dynamic> jsonMap) =>
       _$UserInfoFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'emails',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'emails', includeIfNull: false)
   final List<UserEmail> emails;
 
   Map<String, dynamic> toJson() => _$UserInfoToJson(this);
@@ -286,16 +212,13 @@ class UserInfo implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class RegisterRequest implements OpenApiContent {
-  RegisterRequest({required this.email});
+  const RegisterRequest({required this.email});
 
   factory RegisterRequest.fromJson(Map<String, dynamic> jsonMap) =>
       _$RegisterRequestFromJson(jsonMap);
 
   /// Email address for the current user.
-  @JsonKey(
-    name: 'email',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'email', includeIfNull: false)
   final String email;
 
   Map<String, dynamic> toJson() => _$RegisterRequestToJson(this);
@@ -325,7 +248,7 @@ extension RegisterResponseStatusExt on RegisterResponseStatus {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class RegisterResponse implements OpenApiContent {
-  RegisterResponse({
+  const RegisterResponse({
     required this.userUuid,
     required this.authToken,
     required this.status,
@@ -335,24 +258,15 @@ class RegisterResponse implements OpenApiContent {
       _$RegisterResponseFromJson(jsonMap);
 
   /// Uuid of the newly registered user.
-  @JsonKey(
-    name: 'userUuid',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'userUuid', includeIfNull: false)
   final String userUuid;
 
   /// Auth token which can be used for authentication, once email is confirmed.
-  @JsonKey(
-    name: 'authToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'authToken', includeIfNull: false)
   final String authToken;
 
   /// Status of the user and auth token (created or confirmed).
-  @JsonKey(
-    name: 'status',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'status', includeIfNull: false)
   final RegisterResponseStatus status;
 
   Map<String, dynamic> toJson() => _$RegisterResponseToJson(this);
@@ -364,26 +278,17 @@ class RegisterResponse implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class Page implements OpenApiContent {
-  Page({
-    this.nextPageToken,
-    this.sinceToken,
-  });
+  const Page({this.nextPageToken, this.sinceToken});
 
   factory Page.fromJson(Map<String, dynamic> jsonMap) =>
       _$PageFromJson(jsonMap);
 
   /// Token for the next page, might be null if there are no more pages.
-  @JsonKey(
-    name: 'nextPageToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'nextPageToken', includeIfNull: false)
   final String? nextPageToken;
 
   /// Once everything is synced, this token can be used for subsequent syncs.
-  @JsonKey(
-    name: 'sinceToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'sinceToken', includeIfNull: false)
   final String? sinceToken;
 
   Map<String, dynamic> toJson() => _$PageToJson(this);
@@ -395,7 +300,7 @@ class Page implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class EmailMessage implements OpenApiContent {
-  EmailMessage({
+  const EmailMessage({
     required this.id,
     required this.subject,
     required this.sender,
@@ -408,50 +313,29 @@ class EmailMessage implements OpenApiContent {
   factory EmailMessage.fromJson(Map<String, dynamic> jsonMap) =>
       _$EmailMessageFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'id',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'id', includeIfNull: false)
   @ApiUuidJsonConverter()
   final ApiUuid id;
 
-  @JsonKey(
-    name: 'subject',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'subject', includeIfNull: false)
   final String subject;
 
-  @JsonKey(
-    name: 'sender',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'sender', includeIfNull: false)
   final String sender;
 
-  @JsonKey(
-    name: 'mailboxEntryUuid',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'mailboxEntryUuid', includeIfNull: false)
   @ApiUuidJsonConverter()
   final ApiUuid mailboxEntryUuid;
 
-  @JsonKey(
-    name: 'createdAt',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'createdAt', includeIfNull: false)
   final DateTime createdAt;
 
   /// Body size in bytes.
-  @JsonKey(
-    name: 'size',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'size', includeIfNull: false)
   final int size;
 
   /// true if this mail was marked as read.
-  @JsonKey(
-    name: 'isRead',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'isRead', includeIfNull: false)
   final bool isRead;
 
   Map<String, dynamic> toJson() => _$EmailMessageToJson(this);
@@ -463,7 +347,7 @@ class EmailMessage implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class Mailbox implements OpenApiContent {
-  Mailbox({
+  const Mailbox({
     required this.id,
     required this.address,
     required this.label,
@@ -475,44 +359,26 @@ class Mailbox implements OpenApiContent {
   factory Mailbox.fromJson(Map<String, dynamic> jsonMap) =>
       _$MailboxFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'id',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'id', includeIfNull: false)
   @ApiUuidJsonConverter()
   final ApiUuid id;
 
   /// Unique email address (a@example.com)
-  @JsonKey(
-    name: 'address',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'address', includeIfNull: false)
   final String address;
 
   /// Label as given during create. (Can be empty string)
-  @JsonKey(
-    name: 'label',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'label', includeIfNull: false)
   final String label;
 
   /// Entry uuid given during create. (Can be empty string)
-  @JsonKey(
-    name: 'entryUuid',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'entryUuid', includeIfNull: false)
   final String entryUuid;
 
-  @JsonKey(
-    name: 'createdAt',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'createdAt', includeIfNull: false)
   final DateTime createdAt;
 
-  @JsonKey(
-    name: 'isDisabled',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'isDisabled', includeIfNull: false)
   final bool isDisabled;
 
   Map<String, dynamic> toJson() => _$MailboxToJson(this);
@@ -524,7 +390,7 @@ class Mailbox implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FileInfo implements OpenApiContent {
-  FileInfo({
+  const FileInfo({
     required this.fileToken,
     required this.versionToken,
     required this.name,
@@ -537,46 +403,25 @@ class FileInfo implements OpenApiContent {
   factory FileInfo.fromJson(Map<String, dynamic> jsonMap) =>
       _$FileInfoFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'fileToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileToken', includeIfNull: false)
   final String fileToken;
 
-  @JsonKey(
-    name: 'versionToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'versionToken', includeIfNull: false)
   final String versionToken;
 
-  @JsonKey(
-    name: 'name',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'name', includeIfNull: false)
   final String name;
 
-  @JsonKey(
-    name: 'createdAt',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'createdAt', includeIfNull: false)
   final DateTime createdAt;
 
-  @JsonKey(
-    name: 'updatedAt',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'updatedAt', includeIfNull: false)
   final DateTime updatedAt;
 
-  @JsonKey(
-    name: 'readOnly',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'readOnly', includeIfNull: false)
   final bool readOnly;
 
-  @JsonKey(
-    name: 'size',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'size', includeIfNull: false)
   final int size;
 
   Map<String, dynamic> toJson() => _$FileInfoToJson(this);
@@ -588,15 +433,12 @@ class FileInfo implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FileListResponse implements OpenApiContent {
-  FileListResponse({required this.files});
+  const FileListResponse({required this.files});
 
   factory FileListResponse.fromJson(Map<String, dynamic> jsonMap) =>
       _$FileListResponseFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'files',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'files', includeIfNull: false)
   final List<FileInfo> files;
 
   Map<String, dynamic> toJson() => _$FileListResponseToJson(this);
@@ -609,15 +451,12 @@ class FileListResponse implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class AttachmentId implements OpenApiContent {
-  AttachmentId({required this.attachmentToken});
+  const AttachmentId({required this.attachmentToken});
 
   factory AttachmentId.fromJson(Map<String, dynamic> jsonMap) =>
       _$AttachmentIdFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'attachmentToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'attachmentToken', includeIfNull: false)
   final String attachmentToken;
 
   Map<String, dynamic> toJson() => _$AttachmentIdToJson(this);
@@ -630,15 +469,12 @@ class AttachmentId implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FileId implements OpenApiContent {
-  FileId({required this.fileToken});
+  const FileId({required this.fileToken});
 
   factory FileId.fromJson(Map<String, dynamic> jsonMap) =>
       _$FileIdFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'fileToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileToken', includeIfNull: false)
   final String fileToken;
 
   Map<String, dynamic> toJson() => _$FileIdToJson(this);
@@ -650,25 +486,16 @@ class FileId implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class AttachmentTouch implements OpenApiContent {
-  AttachmentTouch({
-    required this.file,
-    required this.attachmentTokens,
-  });
+  const AttachmentTouch({required this.file, required this.attachmentTokens});
 
   factory AttachmentTouch.fromJson(Map<String, dynamic> jsonMap) =>
       _$AttachmentTouchFromJson(jsonMap);
 
   /// Object wrapping a [fileToken].
-  @JsonKey(
-    name: 'file',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'file', includeIfNull: false)
   final FileId file;
 
-  @JsonKey(
-    name: 'attachmentTokens',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'attachmentTokens', includeIfNull: false)
   final List<String> attachmentTokens;
 
   Map<String, dynamic> toJson() => _$AttachmentTouchToJson(this);
@@ -680,7 +507,7 @@ class AttachmentTouch implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FileTokenInfo implements OpenApiContent {
-  FileTokenInfo({
+  const FileTokenInfo({
     required this.fileToken,
     required this.createdAt,
     required this.label,
@@ -690,28 +517,16 @@ class FileTokenInfo implements OpenApiContent {
   factory FileTokenInfo.fromJson(Map<String, dynamic> jsonMap) =>
       _$FileTokenInfoFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'fileToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileToken', includeIfNull: false)
   final String fileToken;
 
-  @JsonKey(
-    name: 'createdAt',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'createdAt', includeIfNull: false)
   final DateTime createdAt;
 
-  @JsonKey(
-    name: 'label',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'label', includeIfNull: false)
   final String label;
 
-  @JsonKey(
-    name: 'readOnly',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'readOnly', includeIfNull: false)
   final bool readOnly;
 
   Map<String, dynamic> toJson() => _$FileTokenInfoToJson(this);
@@ -732,9 +547,9 @@ class CheckGetResponse200 extends CheckGetResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class CheckGetResponse extends OpenApiResponse
@@ -772,8 +587,8 @@ class CheckStatusPostResponse200 extends CheckStatusPostResponse
     implements OpenApiResponseBodyJson {
   /// Status
   CheckStatusPostResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -784,16 +599,17 @@ class CheckStatusPostResponse200 extends CheckStatusPostResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class CheckStatusPostResponse extends OpenApiResponse
@@ -832,8 +648,8 @@ class UserGetResponse200 extends UserGetResponse
     implements OpenApiResponseBodyJson {
   /// OK
   UserGetResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -844,16 +660,17 @@ class UserGetResponse200 extends UserGetResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class UserGetResponse extends OpenApiResponse
@@ -892,8 +709,8 @@ class UserRegisterPostResponse200 extends UserRegisterPostResponse
     implements OpenApiResponseBodyJson {
   /// OK
   UserRegisterPostResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -904,16 +721,17 @@ class UserRegisterPostResponse200 extends UserRegisterPostResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class UserRegisterPostResponse extends OpenApiResponse
@@ -964,23 +782,21 @@ extension EmailStatusGetResponseBody200StatusExt
   static EmailStatusGetResponseBody200Status fromName(String name) =>
       _names[name] ??
       _throwStateError(
-          'Invalid enum name: $name for EmailStatusGetResponseBody200Status');
+        'Invalid enum name: $name for EmailStatusGetResponseBody200Status',
+      );
   String get name => toString().substring(36);
 }
 
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class EmailStatusGetResponseBody200 implements OpenApiContent {
-  EmailStatusGetResponseBody200({this.status});
+  const EmailStatusGetResponseBody200({this.status});
 
   factory EmailStatusGetResponseBody200.fromJson(
-          Map<String, dynamic> jsonMap) =>
-      _$EmailStatusGetResponseBody200FromJson(jsonMap);
+    Map<String, dynamic> jsonMap,
+  ) => _$EmailStatusGetResponseBody200FromJson(jsonMap);
 
-  @JsonKey(
-    name: 'status',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'status', includeIfNull: false)
   final EmailStatusGetResponseBody200Status? status;
 
   Map<String, dynamic> toJson() => _$EmailStatusGetResponseBody200ToJson(this);
@@ -993,8 +809,8 @@ class EmailStatusGetResponse200 extends EmailStatusGetResponse
     implements OpenApiResponseBodyJson {
   /// Whether it was confirmed or not.
   EmailStatusGetResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -1005,16 +821,17 @@ class EmailStatusGetResponse200 extends EmailStatusGetResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class EmailStatusGetResponse extends OpenApiResponse
@@ -1023,8 +840,8 @@ sealed class EmailStatusGetResponse extends OpenApiResponse
 
   /// Whether it was confirmed or not.
   factory EmailStatusGetResponse.response200(
-          EmailStatusGetResponseBody200 body) =>
-      EmailStatusGetResponse200.response200(body);
+    EmailStatusGetResponseBody200 body,
+  ) => EmailStatusGetResponse200.response200(body);
 
   R map<R>({
     required ResponseMap<EmailStatusGetResponse200, R> on200,
@@ -1066,10 +883,10 @@ class EmailConfirmGetResponse200 extends EmailConfirmGetResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 class EmailConfirmGetResponse400 extends EmailConfirmGetResponse
@@ -1088,10 +905,10 @@ class EmailConfirmGetResponse400 extends EmailConfirmGetResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 sealed class EmailConfirmGetResponse extends OpenApiResponse
@@ -1149,10 +966,10 @@ class EmailConfirmPostResponse200 extends EmailConfirmPostResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 class EmailConfirmPostResponse400 extends EmailConfirmPostResponse {
@@ -1167,9 +984,9 @@ class EmailConfirmPostResponse400 extends EmailConfirmPostResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class EmailConfirmPostResponse extends OpenApiResponse
@@ -1214,7 +1031,7 @@ sealed class EmailConfirmPostResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class EmailConfirmPostSchema implements OpenApiContent {
-  EmailConfirmPostSchema({
+  const EmailConfirmPostSchema({
     required this.token,
     required this.gRecaptchaResponse,
   });
@@ -1222,16 +1039,10 @@ class EmailConfirmPostSchema implements OpenApiContent {
   factory EmailConfirmPostSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$EmailConfirmPostSchemaFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'token',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'token', includeIfNull: false)
   final String token;
 
-  @JsonKey(
-    name: 'g-recaptcha-response',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'g-recaptcha-response', includeIfNull: false)
   final String gRecaptchaResponse;
 
   Map<String, dynamic> toJson() => _$EmailConfirmPostSchemaToJson(this);
@@ -1256,10 +1067,10 @@ class UserDeleteGetResponse200 extends UserDeleteGetResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 sealed class UserDeleteGetResponse extends OpenApiResponse
@@ -1310,10 +1121,10 @@ class UserDeletePostResponse200 extends UserDeletePostResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 class UserDeletePostResponse404 extends UserDeletePostResponse {
@@ -1328,9 +1139,9 @@ class UserDeletePostResponse404 extends UserDeletePostResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class UserDeletePostResponse extends OpenApiResponse
@@ -1375,15 +1186,12 @@ sealed class UserDeletePostResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class UserDeletePostSchema implements OpenApiContent {
-  UserDeletePostSchema({required this.email});
+  const UserDeletePostSchema({required this.email});
 
   factory UserDeletePostSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$UserDeletePostSchemaFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'email',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'email', includeIfNull: false)
   final String email;
 
   Map<String, dynamic> toJson() => _$UserDeletePostSchemaToJson(this);
@@ -1408,10 +1216,10 @@ class UserDeleteConfirmGetResponse200 extends UserDeleteConfirmGetResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 class UserDeleteConfirmGetResponse400 extends UserDeleteConfirmGetResponse
@@ -1430,10 +1238,10 @@ class UserDeleteConfirmGetResponse400 extends UserDeleteConfirmGetResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 sealed class UserDeleteConfirmGetResponse extends OpenApiResponse
@@ -1491,10 +1299,10 @@ class UserDeleteConfirmPostResponse200 extends UserDeleteConfirmPostResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 class UserDeleteConfirmPostResponse400 extends UserDeleteConfirmPostResponse {
@@ -1509,9 +1317,9 @@ class UserDeleteConfirmPostResponse400 extends UserDeleteConfirmPostResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class UserDeleteConfirmPostResponse extends OpenApiResponse
@@ -1556,7 +1364,7 @@ sealed class UserDeleteConfirmPostResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class UserDeleteConfirmPostSchema implements OpenApiContent {
-  UserDeleteConfirmPostSchema({
+  const UserDeleteConfirmPostSchema({
     required this.token,
     required this.gRecaptchaResponse,
   });
@@ -1564,16 +1372,10 @@ class UserDeleteConfirmPostSchema implements OpenApiContent {
   factory UserDeleteConfirmPostSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$UserDeleteConfirmPostSchemaFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'token',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'token', includeIfNull: false)
   final String token;
 
-  @JsonKey(
-    name: 'g-recaptcha-response',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'g-recaptcha-response', includeIfNull: false)
   final String gRecaptchaResponse;
 
   Map<String, dynamic> toJson() => _$UserDeleteConfirmPostSchemaToJson(this);
@@ -1585,15 +1387,12 @@ class UserDeleteConfirmPostSchema implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class StatusGetResponseBody200Mail implements OpenApiContent {
-  StatusGetResponseBody200Mail({required this.messagesUnread});
+  const StatusGetResponseBody200Mail({required this.messagesUnread});
 
   factory StatusGetResponseBody200Mail.fromJson(Map<String, dynamic> jsonMap) =>
       _$StatusGetResponseBody200MailFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'messagesUnread',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'messagesUnread', includeIfNull: false)
   final int messagesUnread;
 
   Map<String, dynamic> toJson() => _$StatusGetResponseBody200MailToJson(this);
@@ -1605,15 +1404,12 @@ class StatusGetResponseBody200Mail implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class StatusGetResponseBody200 implements OpenApiContent {
-  StatusGetResponseBody200({required this.mail});
+  const StatusGetResponseBody200({required this.mail});
 
   factory StatusGetResponseBody200.fromJson(Map<String, dynamic> jsonMap) =>
       _$StatusGetResponseBody200FromJson(jsonMap);
 
-  @JsonKey(
-    name: 'mail',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'mail', includeIfNull: false)
   final StatusGetResponseBody200Mail mail;
 
   Map<String, dynamic> toJson() => _$StatusGetResponseBody200ToJson(this);
@@ -1626,8 +1422,8 @@ class StatusGetResponse200 extends StatusGetResponse
     implements OpenApiResponseBodyJson {
   /// Information of the logged in account.
   StatusGetResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -1638,16 +1434,17 @@ class StatusGetResponse200 extends StatusGetResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class StatusGetResponse extends OpenApiResponse
@@ -1685,15 +1482,12 @@ sealed class StatusGetResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class MailboxGetResponseBody200 implements OpenApiContent {
-  MailboxGetResponseBody200({this.data});
+  const MailboxGetResponseBody200({this.data});
 
   factory MailboxGetResponseBody200.fromJson(Map<String, dynamic> jsonMap) =>
       _$MailboxGetResponseBody200FromJson(jsonMap);
 
-  @JsonKey(
-    name: 'data',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'data', includeIfNull: false)
   final List<Mailbox>? data;
 
   Map<String, dynamic> toJson() => _$MailboxGetResponseBody200ToJson(this);
@@ -1706,8 +1500,8 @@ class MailboxGetResponse200 extends MailboxGetResponse
     implements OpenApiResponseBodyJson {
   /// On Success returns unpaginated list (right now) of all mailboxes.
   MailboxGetResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -1718,16 +1512,17 @@ class MailboxGetResponse200 extends MailboxGetResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxGetResponse extends OpenApiResponse
@@ -1765,17 +1560,14 @@ sealed class MailboxGetResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class MailboxCreatePostResponseBody200 implements OpenApiContent {
-  MailboxCreatePostResponseBody200({this.address});
+  const MailboxCreatePostResponseBody200({this.address});
 
   factory MailboxCreatePostResponseBody200.fromJson(
-          Map<String, dynamic> jsonMap) =>
-      _$MailboxCreatePostResponseBody200FromJson(jsonMap);
+    Map<String, dynamic> jsonMap,
+  ) => _$MailboxCreatePostResponseBody200FromJson(jsonMap);
 
   /// The address of the new mailbox.
-  @JsonKey(
-    name: 'address',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'address', includeIfNull: false)
   final String? address;
 
   Map<String, dynamic> toJson() =>
@@ -1789,8 +1581,8 @@ class MailboxCreatePostResponse200 extends MailboxCreatePostResponse
     implements OpenApiResponseBodyJson {
   /// Successfully created mailbox.
   MailboxCreatePostResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -1801,16 +1593,17 @@ class MailboxCreatePostResponse200 extends MailboxCreatePostResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxCreatePostResponse extends OpenApiResponse
@@ -1819,8 +1612,8 @@ sealed class MailboxCreatePostResponse extends OpenApiResponse
 
   /// Successfully created mailbox.
   factory MailboxCreatePostResponse.response200(
-          MailboxCreatePostResponseBody200 body) =>
-      MailboxCreatePostResponse200.response200(body);
+    MailboxCreatePostResponseBody200 body,
+  ) => MailboxCreatePostResponse200.response200(body);
 
   R map<R>({
     required ResponseMap<MailboxCreatePostResponse200, R> on200,
@@ -1849,26 +1642,17 @@ sealed class MailboxCreatePostResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class MailboxCreatePostSchema implements OpenApiContent {
-  MailboxCreatePostSchema({
-    required this.label,
-    required this.entryUuid,
-  });
+  const MailboxCreatePostSchema({required this.label, required this.entryUuid});
 
   factory MailboxCreatePostSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$MailboxCreatePostSchemaFromJson(jsonMap);
 
   /// label for this mailbox, can be an empty string.
-  @JsonKey(
-    name: 'label',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'label', includeIfNull: false)
   final String label;
 
   /// Client provided entry uuid to match with password entry, can be an empty string.
-  @JsonKey(
-    name: 'entryUuid',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'entryUuid', includeIfNull: false)
   final String entryUuid;
 
   Map<String, dynamic> toJson() => _$MailboxCreatePostSchemaToJson(this);
@@ -1880,25 +1664,16 @@ class MailboxCreatePostSchema implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class MailboxListGetResponseBody200 implements OpenApiContent {
-  MailboxListGetResponseBody200({
-    required this.page,
-    required this.data,
-  });
+  const MailboxListGetResponseBody200({required this.page, required this.data});
 
   factory MailboxListGetResponseBody200.fromJson(
-          Map<String, dynamic> jsonMap) =>
-      _$MailboxListGetResponseBody200FromJson(jsonMap);
+    Map<String, dynamic> jsonMap,
+  ) => _$MailboxListGetResponseBody200FromJson(jsonMap);
 
-  @JsonKey(
-    name: 'page',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'page', includeIfNull: false)
   final Page page;
 
-  @JsonKey(
-    name: 'data',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'data', includeIfNull: false)
   final List<EmailMessage> data;
 
   Map<String, dynamic> toJson() => _$MailboxListGetResponseBody200ToJson(this);
@@ -1911,8 +1686,8 @@ class MailboxListGetResponse200 extends MailboxListGetResponse
     implements OpenApiResponseBodyJson {
   /// Successful list
   MailboxListGetResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -1923,16 +1698,17 @@ class MailboxListGetResponse200 extends MailboxListGetResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxListGetResponse extends OpenApiResponse
@@ -1941,8 +1717,8 @@ sealed class MailboxListGetResponse extends OpenApiResponse
 
   /// Successful list
   factory MailboxListGetResponse.response200(
-          MailboxListGetResponseBody200 body) =>
-      MailboxListGetResponse200.response200(body);
+    MailboxListGetResponseBody200 body,
+  ) => MailboxListGetResponse200.response200(body);
 
   R map<R>({
     required ResponseMap<MailboxListGetResponse200, R> on200,
@@ -1980,9 +1756,9 @@ class MailMassupdatePostResponse200 extends MailMassupdatePostResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailMassupdatePostResponse extends OpenApiResponse
@@ -2032,14 +1808,15 @@ extension MailMassupdatePostSchemaFilterExt on MailMassupdatePostSchemaFilter {
   static MailMassupdatePostSchemaFilter fromName(String name) =>
       _names[name] ??
       _throwStateError(
-          'Invalid enum name: $name for MailMassupdatePostSchemaFilter');
+        'Invalid enum name: $name for MailMassupdatePostSchemaFilter',
+      );
   String get name => toString().substring(31);
 }
 
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class MailMassupdatePostSchema implements OpenApiContent {
-  MailMassupdatePostSchema({
+  const MailMassupdatePostSchema({
     required this.filter,
     this.messageIds,
     this.isRead,
@@ -2048,23 +1825,14 @@ class MailMassupdatePostSchema implements OpenApiContent {
   factory MailMassupdatePostSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$MailMassupdatePostSchemaFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'filter',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'filter', includeIfNull: false)
   final MailMassupdatePostSchemaFilter filter;
 
   /// Only used if filter=messageIds
-  @JsonKey(
-    name: 'messageIds',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'messageIds', includeIfNull: false)
   final List<String>? messageIds;
 
-  @JsonKey(
-    name: 'isRead',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'isRead', includeIfNull: false)
   final bool? isRead;
 
   Map<String, dynamic> toJson() => _$MailMassupdatePostSchemaToJson(this);
@@ -2085,9 +1853,9 @@ class MailboxUpdateResponse200 extends MailboxUpdateResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxUpdateResponse extends OpenApiResponse
@@ -2125,7 +1893,7 @@ sealed class MailboxUpdateResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class MailboxUpdateSchema implements OpenApiContent {
-  MailboxUpdateSchema({
+  const MailboxUpdateSchema({
     this.label,
     this.entryUuid,
     this.isDeleted,
@@ -2136,34 +1904,19 @@ class MailboxUpdateSchema implements OpenApiContent {
   factory MailboxUpdateSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$MailboxUpdateSchemaFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'label',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'label', includeIfNull: false)
   final String? label;
 
-  @JsonKey(
-    name: 'entryUuid',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'entryUuid', includeIfNull: false)
   final String? entryUuid;
 
-  @JsonKey(
-    name: 'isDeleted',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'isDeleted', includeIfNull: false)
   final bool? isDeleted;
 
-  @JsonKey(
-    name: 'isDisabled',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'isDisabled', includeIfNull: false)
   final bool? isDisabled;
 
-  @JsonKey(
-    name: 'isHidden',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'isHidden', includeIfNull: false)
   final bool? isHidden;
 
   Map<String, dynamic> toJson() => _$MailboxUpdateSchemaToJson(this);
@@ -2188,10 +1941,10 @@ class MailboxMessageGetResponse200 extends MailboxMessageGetResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxMessageGetResponse extends OpenApiResponse
@@ -2238,9 +1991,9 @@ class MailboxMessageDeleteResponse200 extends MailboxMessageDeleteResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxMessageDeleteResponse extends OpenApiResponse
@@ -2287,9 +2040,9 @@ class MailboxMessageForwardResponse200 extends MailboxMessageForwardResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxMessageForwardResponse extends OpenApiResponse
@@ -2327,15 +2080,12 @@ sealed class MailboxMessageForwardResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class MailboxMessageForwardSchema implements OpenApiContent {
-  MailboxMessageForwardSchema({this.email});
+  const MailboxMessageForwardSchema({this.email});
 
   factory MailboxMessageForwardSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$MailboxMessageForwardSchemaFromJson(jsonMap);
 
-  @JsonKey(
-    name: 'email',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'email', includeIfNull: false)
   final String? email;
 
   Map<String, dynamic> toJson() => _$MailboxMessageForwardSchemaToJson(this);
@@ -2356,9 +2106,9 @@ class MailboxMessageMarkReadResponse200 extends MailboxMessageMarkReadResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxMessageMarkReadResponse extends OpenApiResponse
@@ -2406,9 +2156,9 @@ class MailboxMessageMarkUnReadResponse200
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class MailboxMessageMarkUnReadResponse extends OpenApiResponse
@@ -2455,9 +2205,9 @@ class EmailReceivePostResponse200 extends EmailReceivePostResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 class EmailReceivePostResponse403 extends EmailReceivePostResponse
@@ -2476,10 +2226,10 @@ class EmailReceivePostResponse403 extends EmailReceivePostResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 sealed class EmailReceivePostResponse extends OpenApiResponse
@@ -2526,8 +2276,8 @@ class FilecloudFileMetadataPostResponse200
     implements OpenApiResponseBodyJson {
   /// Successful retrieving file metadata.
   FilecloudFileMetadataPostResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -2538,16 +2288,17 @@ class FilecloudFileMetadataPostResponse200
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudFileMetadataPostResponse extends OpenApiResponse
@@ -2595,15 +2346,16 @@ class FilecloudFileRetrievePostResponse200
   final _i1.Uint8List body;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/octet-set');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/octet-set',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudFileRetrievePostResponse extends OpenApiResponse
@@ -2651,9 +2403,9 @@ class FilecloudFileDeletePostResponse204
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudFileDeletePostResponse extends OpenApiResponse
@@ -2693,8 +2445,8 @@ class FilecloudFileTokenCreatePostResponse200
     implements OpenApiResponseBodyJson {
   /// Successfully created token.
   FilecloudFileTokenCreatePostResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -2705,16 +2457,17 @@ class FilecloudFileTokenCreatePostResponse200
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudFileTokenCreatePostResponse extends OpenApiResponse
@@ -2752,7 +2505,7 @@ sealed class FilecloudFileTokenCreatePostResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FilecloudFileTokenCreatePostSchema implements OpenApiContent {
-  FilecloudFileTokenCreatePostSchema({
+  const FilecloudFileTokenCreatePostSchema({
     required this.fileToken,
     required this.label,
     this.userEmail,
@@ -2760,34 +2513,22 @@ class FilecloudFileTokenCreatePostSchema implements OpenApiContent {
   });
 
   factory FilecloudFileTokenCreatePostSchema.fromJson(
-          Map<String, dynamic> jsonMap) =>
-      _$FilecloudFileTokenCreatePostSchemaFromJson(jsonMap);
+    Map<String, dynamic> jsonMap,
+  ) => _$FilecloudFileTokenCreatePostSchemaFromJson(jsonMap);
 
   /// The fileToken identifying the file to share
-  @JsonKey(
-    name: 'fileToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileToken', includeIfNull: false)
   final String fileToken;
 
   /// Some label to help the user remember why they created the token.
-  @JsonKey(
-    name: 'label',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'label', includeIfNull: false)
   final String label;
 
   /// Email address for the user to create a token. If null, the token will not be bound to a specific user.
-  @JsonKey(
-    name: 'userEmail',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'userEmail', includeIfNull: false)
   final String? userEmail;
 
-  @JsonKey(
-    name: 'readOnly',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'readOnly', includeIfNull: false)
   final bool readOnly;
 
   Map<String, dynamic> toJson() =>
@@ -2800,16 +2541,13 @@ class FilecloudFileTokenCreatePostSchema implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FilecloudFileTokenListPostResponseBody200 implements OpenApiContent {
-  FilecloudFileTokenListPostResponseBody200({required this.tokens});
+  const FilecloudFileTokenListPostResponseBody200({required this.tokens});
 
   factory FilecloudFileTokenListPostResponseBody200.fromJson(
-          Map<String, dynamic> jsonMap) =>
-      _$FilecloudFileTokenListPostResponseBody200FromJson(jsonMap);
+    Map<String, dynamic> jsonMap,
+  ) => _$FilecloudFileTokenListPostResponseBody200FromJson(jsonMap);
 
-  @JsonKey(
-    name: 'tokens',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'tokens', includeIfNull: false)
   final List<FileTokenInfo> tokens;
 
   Map<String, dynamic> toJson() =>
@@ -2824,8 +2562,8 @@ class FilecloudFileTokenListPostResponse200
     implements OpenApiResponseBodyJson {
   ///
   FilecloudFileTokenListPostResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -2836,16 +2574,17 @@ class FilecloudFileTokenListPostResponse200
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudFileTokenListPostResponse extends OpenApiResponse
@@ -2854,8 +2593,8 @@ sealed class FilecloudFileTokenListPostResponse extends OpenApiResponse
 
   ///
   factory FilecloudFileTokenListPostResponse.response200(
-          FilecloudFileTokenListPostResponseBody200 body) =>
-      FilecloudFileTokenListPostResponse200.response200(body);
+    FilecloudFileTokenListPostResponseBody200 body,
+  ) => FilecloudFileTokenListPostResponse200.response200(body);
 
   R map<R>({
     required ResponseMap<FilecloudFileTokenListPostResponse200, R> on200,
@@ -2885,8 +2624,8 @@ class FilecloudFileGetResponse200 extends FilecloudFileGetResponse
     implements OpenApiResponseBodyJson {
   /// List of files of the user
   FilecloudFileGetResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -2897,16 +2636,17 @@ class FilecloudFileGetResponse200 extends FilecloudFileGetResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudFileGetResponse extends OpenApiResponse
@@ -2944,17 +2684,14 @@ sealed class FilecloudFileGetResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FilecloudFilePutResponseBody200 implements OpenApiContent {
-  FilecloudFilePutResponseBody200({required this.versionToken});
+  const FilecloudFilePutResponseBody200({required this.versionToken});
 
   factory FilecloudFilePutResponseBody200.fromJson(
-          Map<String, dynamic> jsonMap) =>
-      _$FilecloudFilePutResponseBody200FromJson(jsonMap);
+    Map<String, dynamic> jsonMap,
+  ) => _$FilecloudFilePutResponseBody200FromJson(jsonMap);
 
   /// Token identifieing the version of this file. Must be used for updating the file.
-  @JsonKey(
-    name: 'versionToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'versionToken', includeIfNull: false)
   final String versionToken;
 
   Map<String, dynamic> toJson() =>
@@ -2968,8 +2705,8 @@ class FilecloudFilePutResponse200 extends FilecloudFilePutResponse
     implements OpenApiResponseBodyJson {
   /// Successful file update
   FilecloudFilePutResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -2980,16 +2717,17 @@ class FilecloudFilePutResponse200 extends FilecloudFilePutResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 class FilecloudFilePutResponse409 extends FilecloudFilePutResponse {
@@ -3004,9 +2742,9 @@ class FilecloudFilePutResponse409 extends FilecloudFilePutResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudFilePutResponse extends OpenApiResponse
@@ -3015,8 +2753,8 @@ sealed class FilecloudFilePutResponse extends OpenApiResponse
 
   /// Successful file update
   factory FilecloudFilePutResponse.response200(
-          FilecloudFilePutResponseBody200 body) =>
-      FilecloudFilePutResponse200.response200(body);
+    FilecloudFilePutResponseBody200 body,
+  ) => FilecloudFilePutResponse200.response200(body);
 
   /// conflict: versionToken was not the latest version.
   factory FilecloudFilePutResponse.response409() =>
@@ -3052,27 +2790,21 @@ sealed class FilecloudFilePutResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FilecloudFilePostResponseBody200 implements OpenApiContent {
-  FilecloudFilePostResponseBody200({
+  const FilecloudFilePostResponseBody200({
     required this.fileToken,
     required this.versionToken,
   });
 
   factory FilecloudFilePostResponseBody200.fromJson(
-          Map<String, dynamic> jsonMap) =>
-      _$FilecloudFilePostResponseBody200FromJson(jsonMap);
+    Map<String, dynamic> jsonMap,
+  ) => _$FilecloudFilePostResponseBody200FromJson(jsonMap);
 
   /// Unique token to reference the newly created file.
-  @JsonKey(
-    name: 'fileToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'fileToken', includeIfNull: false)
   final String fileToken;
 
   /// Token identifieing the version of this file. Must be used for updating the file.
-  @JsonKey(
-    name: 'versionToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'versionToken', includeIfNull: false)
   final String versionToken;
 
   Map<String, dynamic> toJson() =>
@@ -3086,8 +2818,8 @@ class FilecloudFilePostResponse200 extends FilecloudFilePostResponse
     implements OpenApiResponseBodyJson {
   /// successful file creation.
   FilecloudFilePostResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -3098,16 +2830,17 @@ class FilecloudFilePostResponse200 extends FilecloudFilePostResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudFilePostResponse extends OpenApiResponse
@@ -3116,8 +2849,8 @@ sealed class FilecloudFilePostResponse extends OpenApiResponse
 
   /// successful file creation.
   factory FilecloudFilePostResponse.response200(
-          FilecloudFilePostResponseBody200 body) =>
-      FilecloudFilePostResponse200.response200(body);
+    FilecloudFilePostResponseBody200 body,
+  ) => FilecloudFilePostResponse200.response200(body);
 
   R map<R>({
     required ResponseMap<FilecloudFilePostResponse200, R> on200,
@@ -3146,17 +2879,14 @@ sealed class FilecloudFilePostResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class FilecloudAttachmentPostResponseBody200 implements OpenApiContent {
-  FilecloudAttachmentPostResponseBody200({required this.attachmentToken});
+  const FilecloudAttachmentPostResponseBody200({required this.attachmentToken});
 
   factory FilecloudAttachmentPostResponseBody200.fromJson(
-          Map<String, dynamic> jsonMap) =>
-      _$FilecloudAttachmentPostResponseBody200FromJson(jsonMap);
+    Map<String, dynamic> jsonMap,
+  ) => _$FilecloudAttachmentPostResponseBody200FromJson(jsonMap);
 
   /// Unique token to reference the newly created file.
-  @JsonKey(
-    name: 'attachmentToken',
-    includeIfNull: false,
-  )
+  @JsonKey(name: 'attachmentToken', includeIfNull: false)
   final String attachmentToken;
 
   Map<String, dynamic> toJson() =>
@@ -3170,8 +2900,8 @@ class FilecloudAttachmentPostResponse200 extends FilecloudAttachmentPostResponse
     implements OpenApiResponseBodyJson {
   /// successfully created attachment.
   FilecloudAttachmentPostResponse200.response200(this.body)
-      : status = 200,
-        bodyJson = body.toJson();
+    : status = 200,
+      bodyJson = body.toJson();
 
   @override
   final int status;
@@ -3182,16 +2912,17 @@ class FilecloudAttachmentPostResponse200 extends FilecloudAttachmentPostResponse
   final Map<String, dynamic> bodyJson;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/json');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'bodyJson': bodyJson,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudAttachmentPostResponse extends OpenApiResponse
@@ -3200,8 +2931,8 @@ sealed class FilecloudAttachmentPostResponse extends OpenApiResponse
 
   /// successfully created attachment.
   factory FilecloudAttachmentPostResponse.response200(
-          FilecloudAttachmentPostResponseBody200 body) =>
-      FilecloudAttachmentPostResponse200.response200(body);
+    FilecloudAttachmentPostResponseBody200 body,
+  ) => FilecloudAttachmentPostResponse200.response200(body);
 
   R map<R>({
     required ResponseMap<FilecloudAttachmentPostResponse200, R> on200,
@@ -3240,9 +2971,9 @@ class FilecloudAttachmentTouchPostResponse200
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudAttachmentTouchPostResponse extends OpenApiResponse
@@ -3290,9 +3021,9 @@ class FilecloudAttachmentUnlinkPostResponse200
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudAttachmentUnlinkPostResponse extends OpenApiResponse
@@ -3332,7 +3063,7 @@ class FilecloudAttachmentRetrievePostResponse200
     implements OpenApiResponseBodyBinary {
   /// The requested file
   FilecloudAttachmentRetrievePostResponse200.response200(this.body)
-      : status = 200;
+    : status = 200;
 
   @override
   final int status;
@@ -3341,15 +3072,16 @@ class FilecloudAttachmentRetrievePostResponse200
   final _i1.Uint8List body;
 
   @override
-  final OpenApiContentType contentType =
-      OpenApiContentType.parse('application/octet-set');
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/octet-set',
+  );
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 sealed class FilecloudAttachmentRetrievePostResponse extends OpenApiResponse
@@ -3358,8 +3090,8 @@ sealed class FilecloudAttachmentRetrievePostResponse extends OpenApiResponse
 
   /// The requested file
   factory FilecloudAttachmentRetrievePostResponse.response200(
-          _i1.Uint8List body) =>
-      FilecloudAttachmentRetrievePostResponse200.response200(body);
+    _i1.Uint8List body,
+  ) => FilecloudAttachmentRetrievePostResponse200.response200(body);
 
   R map<R>({
     required ResponseMap<FilecloudAttachmentRetrievePostResponse200, R> on200,
@@ -3388,10 +3120,8 @@ sealed class FilecloudAttachmentRetrievePostResponse extends OpenApiResponse
 class WebsiteImageGetResponse200 extends WebsiteImageGetResponse
     implements OpenApiResponseBodyBinary {
   /// Image
-  WebsiteImageGetResponse200.response200(
-    this.contentType,
-    this.body,
-  ) : status = 200;
+  WebsiteImageGetResponse200.response200(this.contentType, this.body)
+    : status = 200;
 
   @override
   final int status;
@@ -3404,10 +3134,10 @@ class WebsiteImageGetResponse200 extends WebsiteImageGetResponse
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'body': body,
-        'contentType': contentType,
-      };
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
 }
 
 class WebsiteImageGetResponse404 extends WebsiteImageGetResponse {
@@ -3422,9 +3152,9 @@ class WebsiteImageGetResponse404 extends WebsiteImageGetResponse {
 
   @override
   Map<String, Object?> propertiesToString() => {
-        'status': status,
-        'contentType': contentType,
-      };
+    'status': status,
+    'contentType': contentType,
+  };
 }
 
 sealed class WebsiteImageGetResponse extends OpenApiResponse
@@ -3435,11 +3165,7 @@ sealed class WebsiteImageGetResponse extends OpenApiResponse
   factory WebsiteImageGetResponse.response200(
     OpenApiContentType contentType,
     _i1.Uint8List body,
-  ) =>
-      WebsiteImageGetResponse200.response200(
-        contentType,
-        body,
-      );
+  ) => WebsiteImageGetResponse200.response200(contentType, body);
 
   /// No image found for this url.
   factory WebsiteImageGetResponse.response404() =>
@@ -3501,7 +3227,8 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// Confirm with recaptcha
   /// post: /email/confirm
   Future<EmailConfirmPostResponse> emailConfirmPost(
-      EmailConfirmPostSchema body);
+    EmailConfirmPostSchema body,
+  );
 
   /// Shows a form to enter email address to start deletion process.
   /// get: /user/delete
@@ -3513,13 +3240,15 @@ abstract class AuthPassCloud implements ApiEndpoint {
 
   /// Confirm deleting of user/email address.
   /// get: /user/delete/confirm
-  Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet(
-      {required String token});
+  Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet({
+    required String token,
+  });
 
   /// Confirm with recaptcha
   /// post: /user/delete/confirm
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
-      UserDeleteConfirmPostSchema body);
+    UserDeleteConfirmPostSchema body,
+  );
 
   /// Get status of the user account.
   /// get: /status
@@ -3532,7 +3261,8 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// Creates a new (random) email address mailbox.
   /// post: /mailbox/create
   Future<MailboxCreatePostResponse> mailboxCreatePost(
-      MailboxCreatePostSchema body);
+    MailboxCreatePostSchema body,
+  );
 
   /// List all emails in all mailboxes of the current user.
   ///
@@ -3545,7 +3275,8 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// Apply the given update to all matching mails.
   /// post: /mail/massupdate
   Future<MailMassupdatePostResponse> mailMassupdatePost(
-      MailMassupdatePostSchema body);
+    MailMassupdatePostSchema body,
+  );
 
   /// Update information about mailbox
   /// put: /mailbox/update/{mailboxAddress}
@@ -3556,13 +3287,15 @@ abstract class AuthPassCloud implements ApiEndpoint {
 
   /// Fetch raw email message.
   /// get: /mailbox/message/{messageId}
-  Future<MailboxMessageGetResponse> mailboxMessageGet(
-      {required ApiUuid messageId});
+  Future<MailboxMessageGetResponse> mailboxMessageGet({
+    required ApiUuid messageId,
+  });
 
   /// Delete the given message.
   /// delete: /mailbox/message/{messageId}
-  Future<MailboxMessageDeleteResponse> mailboxMessageDelete(
-      {required ApiUuid messageId});
+  Future<MailboxMessageDeleteResponse> mailboxMessageDelete({
+    required ApiUuid messageId,
+  });
 
   /// Forward email to users actual email address
   /// post: /mailbox/message/{messageId}/forward
@@ -3573,13 +3306,15 @@ abstract class AuthPassCloud implements ApiEndpoint {
 
   /// Mark message as read
   /// put: /mailbox/message/{messageId}/read
-  Future<MailboxMessageMarkReadResponse> mailboxMessageMarkRead(
-      {required ApiUuid messageId});
+  Future<MailboxMessageMarkReadResponse> mailboxMessageMarkRead({
+    required ApiUuid messageId,
+  });
 
   /// Mark message as unread (again)
   /// delete: /mailbox/message/{messageId}/read
-  Future<MailboxMessageMarkUnReadResponse> mailboxMessageMarkUnRead(
-      {required ApiUuid messageId});
+  Future<MailboxMessageMarkUnReadResponse> mailboxMessageMarkUnRead({
+    required ApiUuid messageId,
+  });
 
   /// Receive emails throw smtp bridge.
   /// post: /email/receive
@@ -3593,13 +3328,15 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// post: /filecloud/file/metadata
   /// [body]: Object wrapping a [fileToken].
   Future<FilecloudFileMetadataPostResponse> filecloudFileMetadataPost(
-      FileId body);
+    FileId body,
+  );
 
   /// Retrieve a previously created file.
   /// post: /filecloud/file/retrieve
   /// [body]: Object wrapping a [fileToken].
   Future<FilecloudFileRetrievePostResponse> filecloudFileRetrievePost(
-      FileId body);
+    FileId body,
+  );
 
   /// Deletes a file with the given fileToken
   /// post: /filecloud/file/delete
@@ -3609,13 +3346,15 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// Create file tokens which can be used to share the file.
   /// post: /filecloud/file/token/create
   Future<FilecloudFileTokenCreatePostResponse> filecloudFileTokenCreatePost(
-      FilecloudFileTokenCreatePostSchema body);
+    FilecloudFileTokenCreatePostSchema body,
+  );
 
   /// List all tokens for a given file. Only available for the owner of the file.
   /// post: /filecloud/file/token/list
   /// [body]: Object wrapping a [fileToken].
   Future<FilecloudFileTokenListPostResponse> filecloudFileTokenListPost(
-      FileId body);
+    FileId body,
+  );
 
   /// List available files for user
   /// get: /filecloud/file
@@ -3647,18 +3386,20 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// Touches an attachment that it is still in use for the given file.
   /// post: /filecloud/attachment/touch
   Future<FilecloudAttachmentTouchPostResponse> filecloudAttachmentTouchPost(
-      AttachmentTouch body);
+    AttachmentTouch body,
+  );
 
   /// Release a attachment - used when an attachment is removed from a file.
   /// post: /filecloud/attachment/unlink
   Future<FilecloudAttachmentUnlinkPostResponse> filecloudAttachmentUnlinkPost(
-      AttachmentTouch body);
+    AttachmentTouch body,
+  );
 
   /// Retrieve an attachment.
   /// post: /filecloud/attachment/retrieve
   /// [body]: Object wrapping a [attachmentToken].
   Future<FilecloudAttachmentRetrievePostResponse>
-      filecloudAttachmentRetrievePost(AttachmentId body);
+  filecloudAttachmentRetrievePost(AttachmentId body);
 
   /// Load the best image for the given website.
   /// get: /website/image
@@ -3669,11 +3410,7 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   factory AuthPassCloudClient(
     Uri baseUri,
     OpenApiRequestSender requestSender,
-  ) =>
-      _AuthPassCloudClientImpl._(
-        baseUri,
-        requestSender,
-      );
+  ) => _AuthPassCloudClientImpl._(baseUri, requestSender);
 
   /// Health check.
   /// Health check of endpoint data
@@ -3711,7 +3448,8 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// post: /email/confirm
   ///
   Future<EmailConfirmPostResponse> emailConfirmPost(
-      EmailConfirmPostSchema body);
+    EmailConfirmPostSchema body,
+  );
 
   /// Shows a form to enter email address to start deletion process.
   /// get: /user/delete
@@ -3727,14 +3465,16 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// get: /user/delete/confirm
   ///
   /// * [token]: Unique token which was sent to email address.
-  Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet(
-      {required String token});
+  Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet({
+    required String token,
+  });
 
   /// Confirm with recaptcha
   /// post: /user/delete/confirm
   ///
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
-      UserDeleteConfirmPostSchema body);
+    UserDeleteConfirmPostSchema body,
+  );
 
   /// Get status of the user account.
   /// get: /status
@@ -3750,7 +3490,8 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// post: /mailbox/create
   ///
   Future<MailboxCreatePostResponse> mailboxCreatePost(
-      MailboxCreatePostSchema body);
+    MailboxCreatePostSchema body,
+  );
 
   /// List all emails in all mailboxes of the current user.
   ///
@@ -3767,7 +3508,8 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// post: /mail/massupdate
   ///
   Future<MailMassupdatePostResponse> mailMassupdatePost(
-      MailMassupdatePostSchema body);
+    MailMassupdatePostSchema body,
+  );
 
   /// Update information about mailbox
   /// put: /mailbox/update/{mailboxAddress}
@@ -3780,14 +3522,16 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// Fetch raw email message.
   /// get: /mailbox/message/{messageId}
   ///
-  Future<MailboxMessageGetResponse> mailboxMessageGet(
-      {required ApiUuid messageId});
+  Future<MailboxMessageGetResponse> mailboxMessageGet({
+    required ApiUuid messageId,
+  });
 
   /// Delete the given message.
   /// delete: /mailbox/message/{messageId}
   ///
-  Future<MailboxMessageDeleteResponse> mailboxMessageDelete(
-      {required ApiUuid messageId});
+  Future<MailboxMessageDeleteResponse> mailboxMessageDelete({
+    required ApiUuid messageId,
+  });
 
   /// Forward email to users actual email address
   /// post: /mailbox/message/{messageId}/forward
@@ -3800,14 +3544,16 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// Mark message as read
   /// put: /mailbox/message/{messageId}/read
   ///
-  Future<MailboxMessageMarkReadResponse> mailboxMessageMarkRead(
-      {required ApiUuid messageId});
+  Future<MailboxMessageMarkReadResponse> mailboxMessageMarkRead({
+    required ApiUuid messageId,
+  });
 
   /// Mark message as unread (again)
   /// delete: /mailbox/message/{messageId}/read
   ///
-  Future<MailboxMessageMarkUnReadResponse> mailboxMessageMarkUnRead(
-      {required ApiUuid messageId});
+  Future<MailboxMessageMarkUnReadResponse> mailboxMessageMarkUnRead({
+    required ApiUuid messageId,
+  });
 
   /// Receive emails throw smtp bridge.
   /// post: /email/receive
@@ -3824,14 +3570,16 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   ///
   /// [body]: Object wrapping a [fileToken].
   Future<FilecloudFileMetadataPostResponse> filecloudFileMetadataPost(
-      FileId body);
+    FileId body,
+  );
 
   /// Retrieve a previously created file.
   /// post: /filecloud/file/retrieve
   ///
   /// [body]: Object wrapping a [fileToken].
   Future<FilecloudFileRetrievePostResponse> filecloudFileRetrievePost(
-      FileId body);
+    FileId body,
+  );
 
   /// Deletes a file with the given fileToken
   /// post: /filecloud/file/delete
@@ -3843,14 +3591,16 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// post: /filecloud/file/token/create
   ///
   Future<FilecloudFileTokenCreatePostResponse> filecloudFileTokenCreatePost(
-      FilecloudFileTokenCreatePostSchema body);
+    FilecloudFileTokenCreatePostSchema body,
+  );
 
   /// List all tokens for a given file. Only available for the owner of the file.
   /// post: /filecloud/file/token/list
   ///
   /// [body]: Object wrapping a [fileToken].
   Future<FilecloudFileTokenListPostResponse> filecloudFileTokenListPost(
-      FileId body);
+    FileId body,
+  );
 
   /// List available files for user
   /// get: /filecloud/file
@@ -3887,20 +3637,22 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// post: /filecloud/attachment/touch
   ///
   Future<FilecloudAttachmentTouchPostResponse> filecloudAttachmentTouchPost(
-      AttachmentTouch body);
+    AttachmentTouch body,
+  );
 
   /// Release a attachment - used when an attachment is removed from a file.
   /// post: /filecloud/attachment/unlink
   ///
   Future<FilecloudAttachmentUnlinkPostResponse> filecloudAttachmentUnlinkPost(
-      AttachmentTouch body);
+    AttachmentTouch body,
+  );
 
   /// Retrieve an attachment.
   /// post: /filecloud/attachment/retrieve
   ///
   /// [body]: Object wrapping a [attachmentToken].
   Future<FilecloudAttachmentRetrievePostResponse>
-      filecloudAttachmentRetrievePost(AttachmentId body);
+  filecloudAttachmentRetrievePost(AttachmentId body);
 
   /// Load the best image for the given website.
   /// get: /website/image
@@ -3910,10 +3662,7 @@ abstract class AuthPassCloudClient implements OpenApiClient {
 
 class _AuthPassCloudClientImpl extends OpenApiClientBase
     implements AuthPassCloudClient {
-  _AuthPassCloudClientImpl._(
-    this.baseUri,
-    this.requestSender,
-  );
+  _AuthPassCloudClientImpl._(this.baseUri, this.requestSender);
 
   @override
   final Uri baseUri;
@@ -3927,18 +3676,11 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<CheckGetResponse> checkGet() async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/check',
-      [],
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            CheckGetResponse200.response200()
-      },
-    );
+    final request = OpenApiClientRequest('get', '/check', []);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          CheckGetResponse200.response200(),
+    });
   }
 
   /// Status Check.
@@ -3946,30 +3688,23 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<CheckStatusPostResponse> checkStatusPost({String? xSecret}) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/check/status',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/check/status', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addHeaderParameter(
-      'x-secret',
-      encodeString(xSecret),
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            CheckStatusPostResponse200.response200(
-                SystemStatus.fromJson(await response.responseBodyJson()))
-      },
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addHeaderParameter('x-secret', encodeString(xSecret));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          CheckStatusPostResponse200.response200(
+            SystemStatus.fromJson(await response.responseBodyJson()),
+          ),
+    });
   }
 
   /// Retrieve info about the currently logged in user and about the token.
@@ -3977,26 +3712,22 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<UserGetResponse> userGet() async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/user',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/user', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            UserGetResponse200.response200(
-                UserInfo.fromJson(await response.responseBodyJson()))
-      },
-    );
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserGetResponse200.response200(
+            UserInfo.fromJson(await response.responseBodyJson()),
+          ),
+    });
   }
 
   /// Create new user, or login the user using confirmation email.
@@ -4004,25 +3735,17 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<UserRegisterPostResponse> userRegisterPost(
-      RegisterRequest body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/user/register',
-      [],
-    );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+    RegisterRequest body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/register', []);
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            UserRegisterPostResponse200.response200(
-                RegisterResponse.fromJson(await response.responseBodyJson()))
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserRegisterPostResponse200.response200(
+            RegisterResponse.fromJson(await response.responseBodyJson()),
+          ),
+    });
   }
 
   /// Get the status of the current auth token (whether it was confirmed or not).
@@ -4030,27 +3753,24 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<EmailStatusGetResponse> emailStatusGet() async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/email/status',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/email/status', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            EmailStatusGetResponse200.response200(
-                EmailStatusGetResponseBody200.fromJson(
-                    await response.responseBodyJson()))
-      },
-    );
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          EmailStatusGetResponse200.response200(
+            EmailStatusGetResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
   }
 
   /// Confirm email address
@@ -4058,28 +3778,21 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   /// * [token]: Unique token which was sent to email address.
   @override
-  Future<EmailConfirmGetResponse> emailConfirmGet(
-      {required String token}) async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/email/confirm',
-      [],
-    );
-    request.addQueryParameter(
-      'token',
-      encodeString(token),
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            EmailConfirmGetResponse200.response200(
-                await response.responseBodyString()),
-        '400': (OpenApiClientResponse response) async =>
-            EmailConfirmGetResponse400.response400(
-                await response.responseBodyString()),
-      },
-    );
+  Future<EmailConfirmGetResponse> emailConfirmGet({
+    required String token,
+  }) async {
+    final request = OpenApiClientRequest('get', '/email/confirm', []);
+    request.addQueryParameter('token', encodeString(token));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          EmailConfirmGetResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          EmailConfirmGetResponse400.response400(
+            await response.responseBodyString(),
+          ),
+    });
   }
 
   /// Confirm with recaptcha
@@ -4087,27 +3800,19 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<EmailConfirmPostResponse> emailConfirmPost(
-      EmailConfirmPostSchema body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/email/confirm',
-      [],
-    );
-    request.setHeader(
-      'content-type',
-      'application/x-www-form-urlencoded',
-    );
+    EmailConfirmPostSchema body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/email/confirm', []);
+    request.setHeader('content-type', 'application/x-www-form-urlencoded');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            EmailConfirmPostResponse200.response200(
-                await response.responseBodyString()),
-        '400': (OpenApiClientResponse response) async =>
-            EmailConfirmPostResponse400.response400(),
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          EmailConfirmPostResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          EmailConfirmPostResponse400.response400(),
+    });
   }
 
   /// Shows a form to enter email address to start deletion process.
@@ -4115,19 +3820,13 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<UserDeleteGetResponse> userDeleteGet() async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/user/delete',
-      [],
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            UserDeleteGetResponse200.response200(
-                await response.responseBodyString())
-      },
-    );
+    final request = OpenApiClientRequest('get', '/user/delete', []);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeleteGetResponse200.response200(
+            await response.responseBodyString(),
+          ),
+    });
   }
 
   /// Request user deletion.
@@ -4135,27 +3834,19 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<UserDeletePostResponse> userDeletePost(
-      UserDeletePostSchema body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/user/delete',
-      [],
-    );
-    request.setHeader(
-      'content-type',
-      'application/x-www-form-urlencoded',
-    );
+    UserDeletePostSchema body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/delete', []);
+    request.setHeader('content-type', 'application/x-www-form-urlencoded');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            UserDeletePostResponse200.response200(
-                await response.responseBodyString()),
-        '404': (OpenApiClientResponse response) async =>
-            UserDeletePostResponse404.response404(),
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeletePostResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '404': (OpenApiClientResponse response) async =>
+          UserDeletePostResponse404.response404(),
+    });
   }
 
   /// Confirm deleting of user/email address.
@@ -4163,28 +3854,21 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   /// * [token]: Unique token which was sent to email address.
   @override
-  Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet(
-      {required String token}) async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/user/delete/confirm',
-      [],
-    );
-    request.addQueryParameter(
-      'token',
-      encodeString(token),
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            UserDeleteConfirmGetResponse200.response200(
-                await response.responseBodyString()),
-        '400': (OpenApiClientResponse response) async =>
-            UserDeleteConfirmGetResponse400.response400(
-                await response.responseBodyString()),
-      },
-    );
+  Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet({
+    required String token,
+  }) async {
+    final request = OpenApiClientRequest('get', '/user/delete/confirm', []);
+    request.addQueryParameter('token', encodeString(token));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeleteConfirmGetResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserDeleteConfirmGetResponse400.response400(
+            await response.responseBodyString(),
+          ),
+    });
   }
 
   /// Confirm with recaptcha
@@ -4192,27 +3876,19 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
-      UserDeleteConfirmPostSchema body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/user/delete/confirm',
-      [],
-    );
-    request.setHeader(
-      'content-type',
-      'application/x-www-form-urlencoded',
-    );
+    UserDeleteConfirmPostSchema body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/delete/confirm', []);
+    request.setHeader('content-type', 'application/x-www-form-urlencoded');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            UserDeleteConfirmPostResponse200.response200(
-                await response.responseBodyString()),
-        '400': (OpenApiClientResponse response) async =>
-            UserDeleteConfirmPostResponse400.response400(),
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeleteConfirmPostResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserDeleteConfirmPostResponse400.response400(),
+    });
   }
 
   /// Get status of the user account.
@@ -4220,26 +3896,24 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<StatusGetResponse> statusGet() async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/status',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/status', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            StatusGetResponse200.response200(StatusGetResponseBody200.fromJson(
-                await response.responseBodyJson()))
-      },
-    );
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          StatusGetResponse200.response200(
+            StatusGetResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
   }
 
   /// List of all mailboxes of the current user.
@@ -4247,27 +3921,24 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<MailboxGetResponse> mailboxGet() async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/mailbox',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/mailbox', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxGetResponse200.response200(
-                MailboxGetResponseBody200.fromJson(
-                    await response.responseBodyJson()))
-      },
-    );
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxGetResponse200.response200(
+            MailboxGetResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
   }
 
   /// Creates a new (random) email address mailbox.
@@ -4275,33 +3946,28 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<MailboxCreatePostResponse> mailboxCreatePost(
-      MailboxCreatePostSchema body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/mailbox/create',
-      [
-        SecurityRequirement(schemes: [
+    MailboxCreatePostSchema body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/mailbox/create', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxCreatePostResponse200.response200(
-                MailboxCreatePostResponseBody200.fromJson(
-                    await response.responseBodyJson()))
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxCreatePostResponse200.response200(
+            MailboxCreatePostResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
   }
 
   /// List all emails in all mailboxes of the current user.
@@ -4315,35 +3981,26 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     String? pageToken,
     String? sinceToken,
   }) async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/mailbox/list',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/mailbox/list', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addQueryParameter(
-      'page_token',
-      encodeString(pageToken),
-    );
-    request.addQueryParameter(
-      'since_token',
-      encodeString(sinceToken),
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxListGetResponse200.response200(
-                MailboxListGetResponseBody200.fromJson(
-                    await response.responseBodyJson()))
-      },
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addQueryParameter('page_token', encodeString(pageToken));
+    request.addQueryParameter('since_token', encodeString(sinceToken));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxListGetResponse200.response200(
+            MailboxListGetResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
   }
 
   /// Apply the given update to all matching mails.
@@ -4351,31 +4008,24 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<MailMassupdatePostResponse> mailMassupdatePost(
-      MailMassupdatePostSchema body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/mail/massupdate',
-      [
-        SecurityRequirement(schemes: [
+    MailMassupdatePostSchema body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/mail/massupdate', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailMassupdatePostResponse200.response200()
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailMassupdatePostResponse200.response200(),
+    });
   }
 
   /// Update information about mailbox
@@ -4390,93 +4040,87 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
       'put',
       '/mailbox/update/{mailboxAddress}',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
-    request.addPathParameter(
-      'mailboxAddress',
-      encodeString(mailboxAddress),
-    );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+    request.addPathParameter('mailboxAddress', encodeString(mailboxAddress));
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxUpdateResponse200.response200()
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxUpdateResponse200.response200(),
+    });
   }
 
   /// Fetch raw email message.
   /// get: /mailbox/message/{messageId}
   ///
   @override
-  Future<MailboxMessageGetResponse> mailboxMessageGet(
-      {required ApiUuid messageId}) async {
+  Future<MailboxMessageGetResponse> mailboxMessageGet({
+    required ApiUuid messageId,
+  }) async {
     final request = OpenApiClientRequest(
       'get',
       '/mailbox/message/{messageId}',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
       'messageId',
       encodeString(messageId.encodeToString()),
     );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxMessageGetResponse200.response200(
-                await response.responseBodyString())
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxMessageGetResponse200.response200(
+            await response.responseBodyString(),
+          ),
+    });
   }
 
   /// Delete the given message.
   /// delete: /mailbox/message/{messageId}
   ///
   @override
-  Future<MailboxMessageDeleteResponse> mailboxMessageDelete(
-      {required ApiUuid messageId}) async {
+  Future<MailboxMessageDeleteResponse> mailboxMessageDelete({
+    required ApiUuid messageId,
+  }) async {
     final request = OpenApiClientRequest(
       'delete',
       '/mailbox/message/{messageId}',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
       'messageId',
       encodeString(messageId.encodeToString()),
     );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxMessageDeleteResponse200.response200()
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxMessageDeleteResponse200.response200(),
+    });
   }
 
   /// Forward email to users actual email address
@@ -4491,92 +4135,88 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
       'post',
       '/mailbox/message/{messageId}/forward',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
       'messageId',
       encodeString(messageId.encodeToString()),
     );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxMessageForwardResponse200.response200()
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxMessageForwardResponse200.response200(),
+    });
   }
 
   /// Mark message as read
   /// put: /mailbox/message/{messageId}/read
   ///
   @override
-  Future<MailboxMessageMarkReadResponse> mailboxMessageMarkRead(
-      {required ApiUuid messageId}) async {
+  Future<MailboxMessageMarkReadResponse> mailboxMessageMarkRead({
+    required ApiUuid messageId,
+  }) async {
     final request = OpenApiClientRequest(
       'put',
       '/mailbox/message/{messageId}/read',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
       'messageId',
       encodeString(messageId.encodeToString()),
     );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxMessageMarkReadResponse200.response200()
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxMessageMarkReadResponse200.response200(),
+    });
   }
 
   /// Mark message as unread (again)
   /// delete: /mailbox/message/{messageId}/read
   ///
   @override
-  Future<MailboxMessageMarkUnReadResponse> mailboxMessageMarkUnRead(
-      {required ApiUuid messageId}) async {
+  Future<MailboxMessageMarkUnReadResponse> mailboxMessageMarkUnRead({
+    required ApiUuid messageId,
+  }) async {
     final request = OpenApiClientRequest(
       'delete',
       '/mailbox/message/{messageId}/read',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
       'messageId',
       encodeString(messageId.encodeToString()),
     );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            MailboxMessageMarkUnReadResponse200.response200()
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          MailboxMessageMarkUnReadResponse200.response200(),
+    });
   }
 
   /// Receive emails throw smtp bridge.
@@ -4589,30 +4229,21 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     String body, {
     required String xAuthpassToken,
   }) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/email/receive',
-      [],
-    );
+    final request = OpenApiClientRequest('post', '/email/receive', []);
     request.addHeaderParameter(
       'x-authpass-token',
       encodeString(xAuthpassToken),
     );
-    request.setHeader(
-      'content-type',
-      'text/plain',
-    );
+    request.setHeader('content-type', 'text/plain');
     request.setBody(OpenApiClientRequestBodyText(body));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            EmailReceivePostResponse200.response200(),
-        '403': (OpenApiClientResponse response) async =>
-            EmailReceivePostResponse403.response403(
-                await response.responseBodyString()),
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          EmailReceivePostResponse200.response200(),
+      '403': (OpenApiClientResponse response) async =>
+          EmailReceivePostResponse403.response403(
+            await response.responseBodyString(),
+          ),
+    });
   }
 
   /// Retrieve file meta data.
@@ -4621,32 +4252,26 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   /// [body]: Object wrapping a [fileToken].
   @override
   Future<FilecloudFileMetadataPostResponse> filecloudFileMetadataPost(
-      FileId body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file/metadata',
-      [
-        SecurityRequirement(schemes: [
+    FileId body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/filecloud/file/metadata', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudFileMetadataPostResponse200.response200(
-                FileInfo.fromJson(await response.responseBodyJson()))
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudFileMetadataPostResponse200.response200(
+            FileInfo.fromJson(await response.responseBodyJson()),
+          ),
+    });
   }
 
   /// Retrieve a previously created file.
@@ -4655,32 +4280,26 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   /// [body]: Object wrapping a [fileToken].
   @override
   Future<FilecloudFileRetrievePostResponse> filecloudFileRetrievePost(
-      FileId body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file/retrieve',
-      [
-        SecurityRequirement(schemes: [
+    FileId body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/filecloud/file/retrieve', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudFileRetrievePostResponse200.response200(
-                await response.responseBodyBytes())
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudFileRetrievePostResponse200.response200(
+            await response.responseBodyBytes(),
+          ),
+    });
   }
 
   /// Deletes a file with the given fileToken
@@ -4689,31 +4308,24 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   /// [body]: Object wrapping a [fileToken].
   @override
   Future<FilecloudFileDeletePostResponse> filecloudFileDeletePost(
-      FileId body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file/delete',
-      [
-        SecurityRequirement(schemes: [
+    FileId body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/filecloud/file/delete', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '204': (OpenApiClientResponse response) async =>
-            FilecloudFileDeletePostResponse204.response204()
-      },
-    );
+    return await sendRequest(request, {
+      '204': (OpenApiClientResponse response) async =>
+          FilecloudFileDeletePostResponse204.response204(),
+    });
   }
 
   /// Create file tokens which can be used to share the file.
@@ -4721,32 +4333,30 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<FilecloudFileTokenCreatePostResponse> filecloudFileTokenCreatePost(
-      FilecloudFileTokenCreatePostSchema body) async {
+    FilecloudFileTokenCreatePostSchema body,
+  ) async {
     final request = OpenApiClientRequest(
       'post',
       '/filecloud/file/token/create',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudFileTokenCreatePostResponse200.response200(
-                FileId.fromJson(await response.responseBodyJson()))
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudFileTokenCreatePostResponse200.response200(
+            FileId.fromJson(await response.responseBodyJson()),
+          ),
+    });
   }
 
   /// List all tokens for a given file. Only available for the owner of the file.
@@ -4755,33 +4365,28 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   /// [body]: Object wrapping a [fileToken].
   @override
   Future<FilecloudFileTokenListPostResponse> filecloudFileTokenListPost(
-      FileId body) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file/token/list',
-      [
-        SecurityRequirement(schemes: [
+    FileId body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/filecloud/file/token/list', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudFileTokenListPostResponse200.response200(
-                FilecloudFileTokenListPostResponseBody200.fromJson(
-                    await response.responseBodyJson()))
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudFileTokenListPostResponse200.response200(
+            FilecloudFileTokenListPostResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
   }
 
   /// List available files for user
@@ -4789,26 +4394,22 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<FilecloudFileGetResponse> filecloudFileGet() async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/filecloud/file',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/filecloud/file', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudFileGetResponse200.response200(
-                FileListResponse.fromJson(await response.responseBodyJson()))
-      },
-    );
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudFileGetResponse200.response200(
+            FileListResponse.fromJson(await response.responseBodyJson()),
+          ),
+    });
   }
 
   /// Update file
@@ -4820,42 +4421,30 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     required String fileToken,
     required String versionToken,
   }) async {
-    final request = OpenApiClientRequest(
-      'put',
-      '/filecloud/file',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('put', '/filecloud/file', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addHeaderParameter(
-      'fileToken',
-      encodeString(fileToken),
-    );
-    request.addHeaderParameter(
-      'versionToken',
-      encodeString(versionToken),
-    );
-    request.setHeader(
-      'content-type',
-      'application/octet-stream',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addHeaderParameter('fileToken', encodeString(fileToken));
+    request.addHeaderParameter('versionToken', encodeString(versionToken));
+    request.setHeader('content-type', 'application/octet-stream');
     request.setBody(OpenApiClientRequestBodyBinary(body));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudFilePutResponse200.response200(
-                FilecloudFilePutResponseBody200.fromJson(
-                    await response.responseBodyJson())),
-        '409': (OpenApiClientResponse response) async =>
-            FilecloudFilePutResponse409.response409(),
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudFilePutResponse200.response200(
+            FilecloudFilePutResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+      '409': (OpenApiClientResponse response) async =>
+          FilecloudFilePutResponse409.response409(),
+    });
   }
 
   /// Create new file
@@ -4866,36 +4455,27 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     _i1.Uint8List body, {
     required String fileName,
   }) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/filecloud/file', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addHeaderParameter(
-      'fileName',
-      encodeString(fileName),
-    );
-    request.setHeader(
-      'content-type',
-      'application/octet-stream',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addHeaderParameter('fileName', encodeString(fileName));
+    request.setHeader('content-type', 'application/octet-stream');
     request.setBody(OpenApiClientRequestBodyBinary(body));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudFilePostResponse200.response200(
-                FilecloudFilePostResponseBody200.fromJson(
-                    await response.responseBodyJson()))
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudFilePostResponse200.response200(
+            FilecloudFilePostResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
   }
 
   /// Create attachment
@@ -4907,40 +4487,28 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     required String fileName,
     required String fileToken,
   }) async {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/attachment',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/filecloud/attachment', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addHeaderParameter(
-      'fileName',
-      encodeString(fileName),
-    );
-    request.addHeaderParameter(
-      'fileToken',
-      encodeString(fileToken),
-    );
-    request.setHeader(
-      'content-type',
-      'application/octet-stream',
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addHeaderParameter('fileName', encodeString(fileName));
+    request.addHeaderParameter('fileToken', encodeString(fileToken));
+    request.setHeader('content-type', 'application/octet-stream');
     request.setBody(OpenApiClientRequestBodyBinary(body));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudAttachmentPostResponse200.response200(
-                FilecloudAttachmentPostResponseBody200.fromJson(
-                    await response.responseBodyJson()))
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudAttachmentPostResponse200.response200(
+            FilecloudAttachmentPostResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
   }
 
   /// Touches an attachment that it is still in use for the given file.
@@ -4948,31 +4516,28 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<FilecloudAttachmentTouchPostResponse> filecloudAttachmentTouchPost(
-      AttachmentTouch body) async {
+    AttachmentTouch body,
+  ) async {
     final request = OpenApiClientRequest(
       'post',
       '/filecloud/attachment/touch',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudAttachmentTouchPostResponse200.response200()
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudAttachmentTouchPostResponse200.response200(),
+    });
   }
 
   /// Release a attachment - used when an attachment is removed from a file.
@@ -4980,31 +4545,28 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<FilecloudAttachmentUnlinkPostResponse> filecloudAttachmentUnlinkPost(
-      AttachmentTouch body) async {
+    AttachmentTouch body,
+  ) async {
     final request = OpenApiClientRequest(
       'post',
       '/filecloud/attachment/unlink',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudAttachmentUnlinkPostResponse200.response200()
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudAttachmentUnlinkPostResponse200.response200(),
+    });
   }
 
   /// Retrieve an attachment.
@@ -5013,32 +4575,29 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   /// [body]: Object wrapping a [attachmentToken].
   @override
   Future<FilecloudAttachmentRetrievePostResponse>
-      filecloudAttachmentRetrievePost(AttachmentId body) async {
+  filecloudAttachmentRetrievePost(AttachmentId body) async {
     final request = OpenApiClientRequest(
       'post',
       '/filecloud/attachment/retrieve',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
-    request.setHeader(
-      'content-type',
-      'application/json',
-    );
+    request.setHeader('content-type', 'application/json');
     request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            FilecloudAttachmentRetrievePostResponse200.response200(
-                await response.responseBodyBytes())
-      },
-    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudAttachmentRetrievePostResponse200.response200(
+            await response.responseBodyBytes(),
+          ),
+    });
   }
 
   /// Load the best image for the given website.
@@ -5046,34 +4605,26 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   ///
   @override
   Future<WebsiteImageGetResponse> websiteImageGet({required String url}) async {
-    final request = OpenApiClientRequest(
-      'get',
-      '/website/image',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/website/image', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addQueryParameter(
-      'url',
-      encodeString(url),
-    );
-    return await sendRequest(
-      request,
-      {
-        '200': (OpenApiClientResponse response) async =>
-            WebsiteImageGetResponse200.response200(
-              response.responseContentType()!,
-              await response.responseBodyBytes(),
-            ),
-        '404': (OpenApiClientResponse response) async =>
-            WebsiteImageGetResponse404.response404(),
-      },
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addQueryParameter('url', encodeString(url));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          WebsiteImageGetResponse200.response200(
+            response.responseContentType()!,
+            await response.responseBodyBytes(),
+          ),
+      '404': (OpenApiClientResponse response) async =>
+          WebsiteImageGetResponse404.response404(),
+    });
   }
 }
 
@@ -5083,11 +4634,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// get: /check
   ///
   OpenApiClientRequest checkGet() {
-    final request = OpenApiClientRequest(
-      'get',
-      '/check',
-      [],
-    );
+    final request = OpenApiClientRequest('get', '/check', []);
     return request;
   }
 
@@ -5095,22 +4642,17 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /check/status
   ///
   OpenApiClientRequest checkStatusPost({String? xSecret}) {
-    final request = OpenApiClientRequest(
-      'post',
-      '/check/status',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/check/status', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addHeaderParameter(
-      'x-secret',
-      encodeString(xSecret),
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addHeaderParameter('x-secret', encodeString(xSecret));
     return request;
   }
 
@@ -5118,18 +4660,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// get: /user
   ///
   OpenApiClientRequest userGet() {
-    final request = OpenApiClientRequest(
-      'get',
-      '/user',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/user', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5137,11 +4677,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /user/register
   ///
   OpenApiClientRequest userRegisterPost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/user/register',
-      [],
-    );
+    final request = OpenApiClientRequest('post', '/user/register', []);
     return request;
   }
 
@@ -5149,18 +4685,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// get: /email/status
   ///
   OpenApiClientRequest emailStatusGet() {
-    final request = OpenApiClientRequest(
-      'get',
-      '/email/status',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/email/status', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5169,15 +4703,8 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   ///
   /// * [token]: Unique token which was sent to email address.
   OpenApiClientRequest emailConfirmGet({required String token}) {
-    final request = OpenApiClientRequest(
-      'get',
-      '/email/confirm',
-      [],
-    );
-    request.addQueryParameter(
-      'token',
-      encodeString(token),
-    );
+    final request = OpenApiClientRequest('get', '/email/confirm', []);
+    request.addQueryParameter('token', encodeString(token));
     return request;
   }
 
@@ -5185,11 +4712,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /email/confirm
   ///
   OpenApiClientRequest emailConfirmPost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/email/confirm',
-      [],
-    );
+    final request = OpenApiClientRequest('post', '/email/confirm', []);
     return request;
   }
 
@@ -5197,11 +4720,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// get: /user/delete
   ///
   OpenApiClientRequest userDeleteGet() {
-    final request = OpenApiClientRequest(
-      'get',
-      '/user/delete',
-      [],
-    );
+    final request = OpenApiClientRequest('get', '/user/delete', []);
     return request;
   }
 
@@ -5209,11 +4728,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /user/delete
   ///
   OpenApiClientRequest userDeletePost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/user/delete',
-      [],
-    );
+    final request = OpenApiClientRequest('post', '/user/delete', []);
     return request;
   }
 
@@ -5222,15 +4737,8 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   ///
   /// * [token]: Unique token which was sent to email address.
   OpenApiClientRequest userDeleteConfirmGet({required String token}) {
-    final request = OpenApiClientRequest(
-      'get',
-      '/user/delete/confirm',
-      [],
-    );
-    request.addQueryParameter(
-      'token',
-      encodeString(token),
-    );
+    final request = OpenApiClientRequest('get', '/user/delete/confirm', []);
+    request.addQueryParameter('token', encodeString(token));
     return request;
   }
 
@@ -5238,11 +4746,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /user/delete/confirm
   ///
   OpenApiClientRequest userDeleteConfirmPost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/user/delete/confirm',
-      [],
-    );
+    final request = OpenApiClientRequest('post', '/user/delete/confirm', []);
     return request;
   }
 
@@ -5250,18 +4754,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// get: /status
   ///
   OpenApiClientRequest statusGet() {
-    final request = OpenApiClientRequest(
-      'get',
-      '/status',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/status', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5269,18 +4771,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// get: /mailbox
   ///
   OpenApiClientRequest mailboxGet() {
-    final request = OpenApiClientRequest(
-      'get',
-      '/mailbox',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/mailbox', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5288,18 +4788,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /mailbox/create
   ///
   OpenApiClientRequest mailboxCreatePost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/mailbox/create',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/mailbox/create', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5309,30 +4807,19 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   ///
   /// * [pageToken]: Page token as returned by Page
   /// * [sinceToken]: As returned from a previous page object for a finished sync.
-  OpenApiClientRequest mailboxListGet({
-    String? pageToken,
-    String? sinceToken,
-  }) {
-    final request = OpenApiClientRequest(
-      'get',
-      '/mailbox/list',
-      [
-        SecurityRequirement(schemes: [
+  OpenApiClientRequest mailboxListGet({String? pageToken, String? sinceToken}) {
+    final request = OpenApiClientRequest('get', '/mailbox/list', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addQueryParameter(
-      'page_token',
-      encodeString(pageToken),
-    );
-    request.addQueryParameter(
-      'since_token',
-      encodeString(sinceToken),
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addQueryParameter('page_token', encodeString(pageToken));
+    request.addQueryParameter('since_token', encodeString(sinceToken));
     return request;
   }
 
@@ -5340,18 +4827,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /mail/massupdate
   ///
   OpenApiClientRequest mailMassupdatePost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/mail/massupdate',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/mail/massupdate', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5363,18 +4848,17 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'put',
       '/mailbox/update/{mailboxAddress}',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
-    request.addPathParameter(
-      'mailboxAddress',
-      encodeString(mailboxAddress),
-    );
+    request.addPathParameter('mailboxAddress', encodeString(mailboxAddress));
     return request;
   }
 
@@ -5386,12 +4870,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'get',
       '/mailbox/message/{messageId}',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
@@ -5409,12 +4895,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'delete',
       '/mailbox/message/{messageId}',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
@@ -5432,12 +4920,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'post',
       '/mailbox/message/{messageId}/forward',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
@@ -5455,12 +4945,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'put',
       '/mailbox/message/{messageId}/read',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
@@ -5478,12 +4970,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'delete',
       '/mailbox/message/{messageId}/read',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     request.addPathParameter(
@@ -5498,11 +4992,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   ///
   /// * [xAuthpassToken]: Security token to validate origin from trusted server
   OpenApiClientRequest emailReceivePost({required String xAuthpassToken}) {
-    final request = OpenApiClientRequest(
-      'post',
-      '/email/receive',
-      [],
-    );
+    final request = OpenApiClientRequest('post', '/email/receive', []);
     request.addHeaderParameter(
       'x-authpass-token',
       encodeString(xAuthpassToken),
@@ -5514,18 +5004,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /filecloud/file/metadata
   ///
   OpenApiClientRequest filecloudFileMetadataPost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file/metadata',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/filecloud/file/metadata', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5533,18 +5021,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /filecloud/file/retrieve
   ///
   OpenApiClientRequest filecloudFileRetrievePost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file/retrieve',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/filecloud/file/retrieve', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5552,18 +5038,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /filecloud/file/delete
   ///
   OpenApiClientRequest filecloudFileDeletePost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file/delete',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/filecloud/file/delete', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5575,12 +5059,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'post',
       '/filecloud/file/token/create',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     return request;
@@ -5590,18 +5076,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /filecloud/file/token/list
   ///
   OpenApiClientRequest filecloudFileTokenListPost() {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file/token/list',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/filecloud/file/token/list', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5609,18 +5093,16 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// get: /filecloud/file
   ///
   OpenApiClientRequest filecloudFileGet() {
-    final request = OpenApiClientRequest(
-      'get',
-      '/filecloud/file',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/filecloud/file', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
+          ),
+        ],
+      ),
+    ]);
     return request;
   }
 
@@ -5631,26 +5113,18 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     required String fileToken,
     required String versionToken,
   }) {
-    final request = OpenApiClientRequest(
-      'put',
-      '/filecloud/file',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('put', '/filecloud/file', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addHeaderParameter(
-      'fileToken',
-      encodeString(fileToken),
-    );
-    request.addHeaderParameter(
-      'versionToken',
-      encodeString(versionToken),
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addHeaderParameter('fileToken', encodeString(fileToken));
+    request.addHeaderParameter('versionToken', encodeString(versionToken));
     return request;
   }
 
@@ -5658,22 +5132,17 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// post: /filecloud/file
   ///
   OpenApiClientRequest filecloudFilePost({required String fileName}) {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/file',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/filecloud/file', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addHeaderParameter(
-      'fileName',
-      encodeString(fileName),
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addHeaderParameter('fileName', encodeString(fileName));
     return request;
   }
 
@@ -5684,26 +5153,18 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     required String fileName,
     required String fileToken,
   }) {
-    final request = OpenApiClientRequest(
-      'post',
-      '/filecloud/attachment',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('post', '/filecloud/attachment', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addHeaderParameter(
-      'fileName',
-      encodeString(fileName),
-    );
-    request.addHeaderParameter(
-      'fileToken',
-      encodeString(fileToken),
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addHeaderParameter('fileName', encodeString(fileName));
+    request.addHeaderParameter('fileToken', encodeString(fileToken));
     return request;
   }
 
@@ -5715,12 +5176,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'post',
       '/filecloud/attachment/touch',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     return request;
@@ -5734,12 +5197,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'post',
       '/filecloud/attachment/unlink',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     return request;
@@ -5753,12 +5218,14 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
       'post',
       '/filecloud/attachment/retrieve',
       [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     return request;
@@ -5768,22 +5235,17 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// get: /website/image
   ///
   OpenApiClientRequest websiteImageGet({required String url}) {
-    final request = OpenApiClientRequest(
-      'get',
-      '/website/image',
-      [
-        SecurityRequirement(schemes: [
+    final request = OpenApiClientRequest('get', '/website/image', [
+      SecurityRequirement(
+        schemes: [
           SecurityRequirementScheme(
             scheme: SecuritySchemes.authToken,
             scopes: [],
-          )
-        ])
-      ],
-    );
-    request.addQueryParameter(
-      'url',
-      encodeString(url),
-    );
+          ),
+        ],
+      ),
+    ]);
+    request.addQueryParameter('url', encodeString(url));
     return request;
   }
 }
@@ -5795,17 +5257,12 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
 
   @override
   void configure() {
-    addRoute(
-      '/check',
-      'get',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.checkGet(),
-        );
-      },
-      security: [],
-    );
+    addRoute('/check', 'get', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.checkGet(),
+      );
+    }, security: []);
     addRoute(
       '/check/status',
       'post',
@@ -5813,20 +5270,23 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.checkStatusPost(
-              xSecret: paramOpt(
-            name: 'x-secret',
-            value: request.headerParameter('x-secret'),
-            decode: (value) => paramToString(value),
-          )),
+            xSecret: paramOpt(
+              name: 'x-secret',
+              value: request.headerParameter('x-secret'),
+              decode: (value) => paramToString(value),
+            ),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -5839,26 +5299,24 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
-    addRoute(
-      '/user/register',
-      'post',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.userRegisterPost(
-              RegisterRequest.fromJson(await request.readJsonBody())),
-        );
-      },
-      security: [],
-    );
+    addRoute('/user/register', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userRegisterPost(
+          RegisterRequest.fromJson(await request.readJsonBody()),
+        ),
+      );
+    }, security: []);
     addRoute(
       '/email/status',
       'get',
@@ -5869,96 +5327,74 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
-    addRoute(
-      '/email/confirm',
-      'get',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.emailConfirmGet(
-              token: paramRequired(
+    addRoute('/email/confirm', 'get', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.emailConfirmGet(
+          token: paramRequired(
             name: 'token',
             value: request.queryParameter('token'),
             decode: (value) => paramToString(value),
-          )),
-        );
-      },
-      security: [],
-    );
-    addRoute(
-      '/email/confirm',
-      'post',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.emailConfirmPost(
-              EmailConfirmPostSchema.fromJson(
-                  await request.readUrlEncodedBodyFlat())),
-        );
-      },
-      security: [],
-    );
-    addRoute(
-      '/user/delete',
-      'get',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.userDeleteGet(),
-        );
-      },
-      security: [],
-    );
-    addRoute(
-      '/user/delete',
-      'post',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.userDeletePost(
-              UserDeletePostSchema.fromJson(
-                  await request.readUrlEncodedBodyFlat())),
-        );
-      },
-      security: [],
-    );
-    addRoute(
-      '/user/delete/confirm',
-      'get',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.userDeleteConfirmGet(
-              token: paramRequired(
+          ),
+        ),
+      );
+    }, security: []);
+    addRoute('/email/confirm', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.emailConfirmPost(
+          EmailConfirmPostSchema.fromJson(
+            await request.readUrlEncodedBodyFlat(),
+          ),
+        ),
+      );
+    }, security: []);
+    addRoute('/user/delete', 'get', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userDeleteGet(),
+      );
+    }, security: []);
+    addRoute('/user/delete', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userDeletePost(
+          UserDeletePostSchema.fromJson(await request.readUrlEncodedBodyFlat()),
+        ),
+      );
+    }, security: []);
+    addRoute('/user/delete/confirm', 'get', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userDeleteConfirmGet(
+          token: paramRequired(
             name: 'token',
             value: request.queryParameter('token'),
             decode: (value) => paramToString(value),
-          )),
-        );
-      },
-      security: [],
-    );
-    addRoute(
-      '/user/delete/confirm',
-      'post',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.userDeleteConfirmPost(
-              UserDeleteConfirmPostSchema.fromJson(
-                  await request.readUrlEncodedBodyFlat())),
-        );
-      },
-      security: [],
-    );
+          ),
+        ),
+      );
+    }, security: []);
+    addRoute('/user/delete/confirm', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userDeleteConfirmPost(
+          UserDeleteConfirmPostSchema.fromJson(
+            await request.readUrlEncodedBodyFlat(),
+          ),
+        ),
+      );
+    }, security: []);
     addRoute(
       '/status',
       'get',
@@ -5969,12 +5405,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -5987,12 +5425,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6002,16 +5442,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.mailboxCreatePost(
-              MailboxCreatePostSchema.fromJson(await request.readJsonBody())),
+            MailboxCreatePostSchema.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6035,12 +5478,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6050,16 +5495,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.mailMassupdatePost(
-              MailMassupdatePostSchema.fromJson(await request.readJsonBody())),
+            MailMassupdatePostSchema.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6079,12 +5527,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6094,20 +5544,23 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.mailboxMessageGet(
-              messageId: paramRequired(
-            name: 'messageId',
-            value: request.pathParameter('messageId'),
-            decode: (value) => ApiUuid.parse(paramToString(value)),
-          )),
+            messageId: paramRequired(
+              name: 'messageId',
+              value: request.pathParameter('messageId'),
+              decode: (value) => ApiUuid.parse(paramToString(value)),
+            ),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6117,20 +5570,23 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.mailboxMessageDelete(
-              messageId: paramRequired(
-            name: 'messageId',
-            value: request.pathParameter('messageId'),
-            decode: (value) => ApiUuid.parse(paramToString(value)),
-          )),
+            messageId: paramRequired(
+              name: 'messageId',
+              value: request.pathParameter('messageId'),
+              decode: (value) => ApiUuid.parse(paramToString(value)),
+            ),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6150,12 +5606,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6165,20 +5623,23 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.mailboxMessageMarkRead(
-              messageId: paramRequired(
-            name: 'messageId',
-            value: request.pathParameter('messageId'),
-            decode: (value) => ApiUuid.parse(paramToString(value)),
-          )),
+            messageId: paramRequired(
+              name: 'messageId',
+              value: request.pathParameter('messageId'),
+              decode: (value) => ApiUuid.parse(paramToString(value)),
+            ),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6188,40 +5649,38 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.mailboxMessageMarkUnRead(
-              messageId: paramRequired(
-            name: 'messageId',
-            value: request.pathParameter('messageId'),
-            decode: (value) => ApiUuid.parse(paramToString(value)),
-          )),
-        );
-      },
-      security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
-      ],
-    );
-    addRoute(
-      '/email/receive',
-      'post',
-      (OpenApiRequest request) async {
-        return await impl.invoke(
-          request,
-          (AuthPassCloud impl) async => impl.emailReceivePost(
-            await request.readBodyString(),
-            xAuthpassToken: paramRequired(
-              name: 'x-authpass-token',
-              value: request.headerParameter('x-authpass-token'),
-              decode: (value) => paramToString(value),
+            messageId: paramRequired(
+              name: 'messageId',
+              value: request.pathParameter('messageId'),
+              decode: (value) => ApiUuid.parse(paramToString(value)),
             ),
           ),
         );
       },
-      security: [],
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
     );
+    addRoute('/email/receive', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.emailReceivePost(
+          await request.readBodyString(),
+          xAuthpassToken: paramRequired(
+            name: 'x-authpass-token',
+            value: request.headerParameter('x-authpass-token'),
+            decode: (value) => paramToString(value),
+          ),
+        ),
+      );
+    }, security: []);
     addRoute(
       '/filecloud/file/metadata',
       'post',
@@ -6229,16 +5688,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.filecloudFileMetadataPost(
-              FileId.fromJson(await request.readJsonBody())),
+            FileId.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6248,16 +5710,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.filecloudFileRetrievePost(
-              FileId.fromJson(await request.readJsonBody())),
+            FileId.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6267,16 +5732,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.filecloudFileDeletePost(
-              FileId.fromJson(await request.readJsonBody())),
+            FileId.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6286,17 +5754,21 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.filecloudFileTokenCreatePost(
-              FilecloudFileTokenCreatePostSchema.fromJson(
-                  await request.readJsonBody())),
+            FilecloudFileTokenCreatePostSchema.fromJson(
+              await request.readJsonBody(),
+            ),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6306,16 +5778,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.filecloudFileTokenListPost(
-              FileId.fromJson(await request.readJsonBody())),
+            FileId.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6328,12 +5803,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6358,12 +5835,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6383,12 +5862,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6413,12 +5894,14 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6428,16 +5911,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.filecloudAttachmentTouchPost(
-              AttachmentTouch.fromJson(await request.readJsonBody())),
+            AttachmentTouch.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6447,16 +5933,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.filecloudAttachmentUnlinkPost(
-              AttachmentTouch.fromJson(await request.readJsonBody())),
+            AttachmentTouch.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6466,16 +5955,19 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.filecloudAttachmentRetrievePost(
-              AttachmentId.fromJson(await request.readJsonBody())),
+            AttachmentId.fromJson(await request.readJsonBody()),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
     addRoute(
@@ -6485,28 +5977,32 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.websiteImageGet(
-              url: paramRequired(
-            name: 'url',
-            value: request.queryParameter('url'),
-            decode: (value) => paramToString(value),
-          )),
+            url: paramRequired(
+              name: 'url',
+              value: request.queryParameter('url'),
+              decode: (value) => paramToString(value),
+            ),
+          ),
         );
       },
       security: [
-        SecurityRequirement(schemes: [
-          SecurityRequirementScheme(
-            scheme: SecuritySchemes.authToken,
-            scopes: [],
-          )
-        ])
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
       ],
     );
   }
 }
 
 class SecuritySchemes {
-  static final authToken =
-      SecuritySchemeHttp(scheme: SecuritySchemeHttpScheme.bearer);
+  static final authToken = SecuritySchemeHttp(
+    scheme: SecuritySchemeHttpScheme.bearer,
+  );
 }
 
 T _throwStateError<T>(String message) => throw StateError(message);

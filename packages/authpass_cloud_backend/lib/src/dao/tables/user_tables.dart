@@ -227,7 +227,7 @@ class UserTable extends TableBase with TableConstants {
     }
     return db
         .query(
-          '''select $columnId, $COLUMN_USER_ID, $_COLUMN_TOKEN, $_COLUMN_STATUS FROM $_TABLE_AUTH_TOKEN WHERE $where''',
+          '''select $columnId, $COLUMN_USER_ID, $_COLUMN_TOKEN, $_COLUMN_STATUS::text FROM $_TABLE_AUTH_TOKEN WHERE $where''',
           values: values,
         )
         .singleOrNull((row) {
@@ -296,20 +296,15 @@ class UserTable extends TableBase with TableConstants {
     email = _normalizeEmail(email);
     final userUuid = cryptoService.createSecureUuid();
     final emailUuid = cryptoService.createSecureUuid();
-    final result = await db.execute(
-      '''
-      INSERT INTO $TABLE_USER ($columnId) values (@uuid);
-      INSERT INTO $_TABLE_EMAIL 
-        ($columnId, $COLUMN_USER_ID, $_COLUMN_EMAIL_ADDRESS)
-        values
-        (@emailUuid, @uuid, @email);
-      ''',
-      values: {'uuid': userUuid, 'emailUuid': emailUuid, 'email': email},
-    );
+    await db.executeInsert(TABLE_USER, {columnId: userUuid});
+    await db.executeInsert(_TABLE_EMAIL, {
+      columnId: emailUuid,
+      COLUMN_USER_ID: userUuid,
+      _COLUMN_EMAIL_ADDRESS: email,
+    });
     final user = UserEntity(id: userUuid);
     final authToken = await insertAuthToken(db, user, userAgent);
-    _logger.fine('Inserted new user, result: $result');
-    assert(result == 1);
+    _logger.fine('Inserted new user.');
     return insertEmailConfirmToken(
       db,
       EmailEntity(

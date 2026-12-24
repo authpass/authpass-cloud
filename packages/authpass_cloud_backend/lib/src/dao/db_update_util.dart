@@ -18,9 +18,9 @@ class DbUpdateTracker {
 
   Future<void> track(
     String label,
-    Future<PostgreSQLResult> Function() run,
+    Future<Result> Function() run,
   ) async {
     final result = await run();
-    results[label] = (affectedRowCount: result.affectedRowCount);
+    results[label] = (affectedRowCount: result.affectedRows);
   }
 }

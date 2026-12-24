@@ -16,11 +16,14 @@ class DatabaseAccess
     : super(
         tables: AuthPassTables(cryptoService: cryptoService),
         migrations: AuthPassMigrationsProvider(),
+        // The database is only reachable in the internal network and does not
+        // offer TLS, which postgres would require by default.
+        connectionSettings: const ConnectionSettings(sslMode: SslMode.disable),
       );
 
   @override
   DatabaseTransaction createDatabaseTransaction(
-    PostgreSQLExecutionContext conn,
+    TxSession conn,
     AuthPassTables tables,
   ) {
     return DatabaseTransaction(conn, tables);
