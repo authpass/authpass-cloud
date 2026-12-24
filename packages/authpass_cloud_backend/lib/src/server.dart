@@ -27,11 +27,7 @@ import 'package:shelf/shelf.dart' as shelf;
 
 final _logger = Logger('authpass.server');
 
-class BackendServer {
-  BackendServer({required this.env});
-
-  final Env env;
-
+class BackendServer({required final Env env}) {
   Future<ServiceProvider> prepareServiceProviderAndDatabase() async {
     final serviceProvider = ServiceProvider(
       env: env,
@@ -158,11 +154,10 @@ class Server extends BackendServer {
   );
 }
 
-class RepositoryProviderImpl extends RepositoryProvider {
-  RepositoryProviderImpl(this.serviceProvider, this.db);
-  final DatabaseTransaction db;
-  final ServiceProvider serviceProvider;
-
+class RepositoryProviderImpl(
+  final ServiceProvider serviceProvider,
+  final DatabaseTransaction db,
+) extends RepositoryProvider {
   @override
   late final EmailRepository email = EmailRepository(
     db: db,
@@ -184,11 +179,8 @@ class RepositoryProviderImpl extends RepositoryProvider {
   );
 }
 
-class AuthPassEndpointProvider extends ApiEndpointProvider<AuthPassCloudImpl> {
-  AuthPassEndpointProvider(this.serviceProvider);
-
-  final ServiceProvider serviceProvider;
-
+class AuthPassEndpointProvider(final ServiceProvider serviceProvider)
+    extends ApiEndpointProvider<AuthPassCloudImpl> {
   @override
   Future<U> invoke<U>(request, callback) async {
     final db = serviceProvider.createDatabaseAccess();

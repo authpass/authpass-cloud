@@ -15,36 +15,24 @@ final _logger = Logger('authpass.besticon');
 
 const _maxImageFileSize = 10 * 1024 * 1024;
 
-class ImageInfo {
-  ImageInfo({
-    required this.uri,
-    required this.fileName,
-    required this.mimeType,
-    required this.bytes,
-    required this.originalByteLength,
-    required this.width,
-    required this.height,
-    required this.brightness,
-    required this.imageLinkType,
-  });
-
+class ImageInfo({
   /// the original uri from which the image was downloaded.
-  final String uri;
+  required final String uri,
 
   /// the file name of the image. if the image was reencoded this might
   /// be different from [uri].
-  final String fileName;
-  final String mimeType;
-  final Uint8List bytes;
+  required final String fileName,
+  required final String mimeType,
+  required final Uint8List bytes,
 
   /// when the image was re encoded, this contains
   /// the size of the original image.
-  final int? originalByteLength;
-  final int width;
-  final int height;
-  final double brightness;
-  final ImageLinkType imageLinkType;
-
+  required final int? originalByteLength,
+  required final int width,
+  required final int height,
+  required final double brightness,
+  required final ImageLinkType imageLinkType,
+}) {
   double score({int optimalSize = 512, int optimalRatio = 1}) {
     final image = this;
     // const optimalSize = 512;
@@ -76,12 +64,7 @@ extension IterableImageInfo<T extends Iterable<ImageInfo>> on T {
   String toDebugString() => map((e) => 'score: ${e.score()}: $e').join('\n');
 }
 
-class ImageLink {
-  ImageLink({required this.type, required this.uri});
-
-  final ImageLinkType type;
-  final Uri uri;
-}
+class ImageLink({required final ImageLinkType type, required final Uri uri});
 
 enum ImageLinkType {
   logo,
@@ -96,32 +79,8 @@ enum ImageLinkType {
   logoGuessed,
 }
 
-const _LinkImageTypeName = 'ImageLinkType';
-
-extension ImageLinkTypeExt on ImageLinkType {
-  static const _length = _LinkImageTypeName.length;
-  static final _mapping = _createMapping();
-
-  static ImageLinkType fromString(String value) =>
-      _mapping[value] ?? (() => throw StateError('Invalid type: $value'))();
-
-  static Map<String, ImageLinkType> _createMapping() {
-    if (_LinkImageTypeName !=
-        ImageLinkType.values.first.toString().split('.').first) {
-      throw StateError('Name changed for $_LinkImageTypeName?');
-    }
-    return Map.fromEntries(
-      ImageLinkType.values.map((e) => MapEntry(e.asString(), e)),
-    );
-  }
-
-  String asString() => toString().substring(_length + 1);
-}
-
-class ResponseException implements Exception {
-  ResponseException({required this.response});
-  final Response response;
-
+class ResponseException({required final Response response})
+    implements Exception {
   String debugString() {
     return '${toString()}\n${response.body}';
   }
@@ -133,7 +92,7 @@ class ResponseException implements Exception {
   }
 }
 
-const _CSS_PATHS_LINK = [
+const _cssPathsLink = [
   "link[rel='icon']",
   "link[rel='shortcut icon']",
   "link[rel='apple-touch-icon']",
@@ -146,9 +105,9 @@ const _CSS_PATHS_LINK = [
   "link[rel='APPLE-TOUCH-ICON-PRECOMPOSED']",
 ];
 
-const _CSS_PATH_META = ["meta[itemprop='image']"];
+const _cssPathMeta = ["meta[itemprop='image']"];
 
-const _CSS_LOGO_IMG_PATHS = [
+const _cssLogoImgPaths = [
   '.logo img',
   '.site-logo img',
   'img.logo',
@@ -157,22 +116,17 @@ const _CSS_LOGO_IMG_PATHS = [
   '.brand img',
 ];
 
-const _ICON_PATHS = [
+const _iconPaths = [
   '/favicon.ico',
   '/apple-touch-icon.png',
   '/apple-touch-icon-precomposed.png',
 ];
 
-class _CssPathLink {
-  _CssPathLink({
-    required this.cssPath,
-    required this.linkAttribute,
-    required this.linkType,
-  });
-  final String cssPath;
-  final String linkAttribute;
-  final ImageLinkType linkType;
-
+class _CssPathLink({
+  required final String cssPath,
+  required final String linkAttribute,
+  required final ImageLinkType linkType,
+}) {
   @override
   String toString() {
     return '_CssPathLink{cssPath: $cssPath, linkAttribute: $linkAttribute, linkType: $linkType}';
@@ -188,64 +142,52 @@ Iterable<_CssPathLink> _createCssPathLinks(
 );
 
 final _cssPaths =
-    _createCssPathLinks(_CSS_PATHS_LINK, 'href', ImageLinkType.favico)
+    _createCssPathLinks(_cssPathsLink, 'href', ImageLinkType.favico)
         .followedBy(
           _createCssPathLinks(
-            _CSS_LOGO_IMG_PATHS,
+            _cssLogoImgPaths,
             'src',
             ImageLinkType.logoGuessed,
           ),
         )
         .followedBy(
           _createCssPathLinks(
-            _CSS_PATH_META,
+            _cssPathMeta,
             'content',
             ImageLinkType.logoGuessed,
           ),
         )
         .toList();
 
-class DecodedImage {
-  DecodedImage(
-    this.image,
-    this.decoder, {
-    this.encodedBytes,
-    this.encodedMimetype,
-    this.encodedFileExtension,
-  }) : assert(
-         (encodedBytes == null &&
-                 encodedMimetype == null &&
-                 encodedFileExtension == null) ||
-             (encodedBytes != null &&
-                 encodedMimetype != null &&
-                 encodedFileExtension != null),
-       ),
-       assert(
-         encodedFileExtension == null || encodedFileExtension.startsWith('.'),
-       );
-
-  final Image? image;
-  final Decoder decoder;
-  final Uint8List? encodedBytes;
-  final String? encodedMimetype;
+class DecodedImage(
+  final Image? image,
+  final Decoder decoder, {
+  final Uint8List? encodedBytes,
+  final String? encodedMimetype,
 
   /// file extension including `.`, e.g. `.webp`
-  final String? encodedFileExtension;
+  final String? encodedFileExtension,
+}) {
+  this
+    : assert(
+        (encodedBytes == null &&
+                encodedMimetype == null &&
+                encodedFileExtension == null) ||
+            (encodedBytes != null &&
+                encodedMimetype != null &&
+                encodedFileExtension != null),
+      ),
+      assert(
+        encodedFileExtension == null || encodedFileExtension.startsWith('.'),
+      );
 }
 
-extension MyIterableWhereNotNull<E> on Iterable<E?> {
-  /// Returns a new lazy [Iterable] with all elements which are not null.
-  Iterable<E> myWhereNotNull() => where((element) => element != null).cast<E>();
-}
-
-class BestIcon {
-  BestIcon({this.requestTimeout = const Duration(seconds: 10)});
-
+class BestIcon({
   /// Limits loading the page, including redirects, and then each image.
   /// Callers hold a database transaction, so an unresponsive website must
   /// not keep them waiting.
-  final Duration requestTimeout;
-
+  final Duration requestTimeout = const Duration(seconds: 10),
+}) {
   final Client _client = IOClient(
     HttpClient()..connectionTimeout = const Duration(seconds: 5),
   );
@@ -349,7 +291,7 @@ class BestIcon {
           return null;
         }
       }),
-    )).whereNotNull().toList();
+    )).nonNulls.toList();
     return FetchImageResult(urlCanonical: imageLinkResult.key, images: images);
   }
 
@@ -378,7 +320,7 @@ class BestIcon {
             });
           })
           .followedBy(
-            _ICON_PATHS.map(
+            _iconPaths.map(
               (e) => ImageLink(
                 type: ImageLinkType.favicoGuessed,
                 uri: baseUri.resolve(e),
@@ -405,7 +347,7 @@ class BestIcon {
               return null;
             }),
           )
-          .whereNotNull()
+          .nonNulls
           .distinctBy((e) => e.uri)
           .toList(),
     );
@@ -457,11 +399,10 @@ class BestIcon {
   }
 }
 
-class FetchImageResult {
-  FetchImageResult({required this.urlCanonical, required this.images});
-  final Uri? urlCanonical;
-  final List<ImageInfo> images;
-
+class FetchImageResult({
+  required final Uri? urlCanonical,
+  required final List<ImageInfo> images,
+}) {
   @override
   String toString() {
     return 'FetchImageResult{urlCanonical: $urlCanonical, images: $images}';

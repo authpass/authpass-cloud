@@ -87,18 +87,19 @@ class FakeEmailService extends EmailServiceImpl {
   }
 }
 
-class MailerEmailService extends EmailServiceImpl {
-  MailerEmailService({required this.emailConfig, this.send = mailer.send})
-    : smtpConfig = ArgumentError.checkNotNull(emailConfig.smtp);
-
-  final EmailConfig emailConfig;
-  final EmailSmtpConfig smtpConfig;
+class MailerEmailService({
+  required final EmailConfig emailConfig,
   final Future<mailer.SendReport> Function(
-    mailer.Message,
-    smtp.SmtpServer, {
-    Duration? timeout,
-  })
-  send;
+        mailer.Message,
+        smtp.SmtpServer, {
+        Duration? timeout,
+      })
+      send =
+      mailer.send,
+}) extends EmailServiceImpl {
+  final EmailSmtpConfig smtpConfig = ArgumentError.checkNotNull(
+    emailConfig.smtp,
+  );
 
   @override
   Future<void> sendEmail({

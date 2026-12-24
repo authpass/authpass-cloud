@@ -1,10 +1,7 @@
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 
-class SystemDao {
-  SystemDao(this.db);
-  final DatabaseTransaction db;
-
+class SystemDao(final DatabaseTransaction db) {
   Future<SystemStatus> getStats() async {
     final stopwatch = Stopwatch()..start();
     return SystemStatus(

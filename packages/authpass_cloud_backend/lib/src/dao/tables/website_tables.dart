@@ -11,80 +11,78 @@ import 'package:postgres_utils/postgres_utils.dart';
 
 part 'website_tables.freezed.dart';
 
-class WebsiteTable extends TableBase with TableConstants {
-  WebsiteTable({required this.cryptoService});
+class WebsiteTable({required final CryptoService cryptoService})
+    extends TableBase
+    with TableConstants {
+  static const _tableWebsite = 'website';
+  static const _tableWebsiteImage = 'website_image';
 
-  static const _TABLE_WEBSITE = 'website';
-  static const _TABLE_WEBSITE_IMAGE = 'website_image';
-
-  static const _COL_URL = 'url';
-  static const _COL_FILENAME = 'filename';
-  static const _COL_ORIGINAL_BYTE_LENGTH = 'original_byte_length';
-  static const _COL_URL_CANONICAL = 'url_canonical';
-  static const _COL_BEST_IMAGE = 'best_image_id';
-  static const _COL_WEBSITE_ID = 'website_id';
-  static const _COL_MIME_TYPE = 'mime_type';
-  static const _COL_BYTES = 'bytes';
-  static const _COL_WIDTH = 'width';
-  static const _COL_HEIGHT = 'height';
-  static const _COL_BRIGHTNESS = 'brightness';
-  static const _COL_UPDATED_AT = 'updated_at';
-  static const _COL_ERROR_CODE = 'error_code';
+  static const _colUrl = 'url';
+  static const _colFilename = 'filename';
+  static const _colOriginalByteLength = 'original_byte_length';
+  static const _colUrlCanonical = 'url_canonical';
+  static const _colBestImage = 'best_image_id';
+  static const _colWebsiteId = 'website_id';
+  static const _colMimeType = 'mime_type';
+  static const _colBytes = 'bytes';
+  static const _colWidth = 'width';
+  static const _colHeight = 'height';
+  static const _colBrightness = 'brightness';
+  static const _colUpdatedAt = 'updated_at';
+  static const _colErrorCode = 'error_code';
 
   /// See [ImageLinkType]
-  static const _COL_IMAGE_TYPE = 'image_type';
+  static const _colImageType = 'image_type';
 
   @override
-  List<String> get tables => [_TABLE_WEBSITE, _TABLE_WEBSITE_IMAGE];
-
-  final CryptoService cryptoService;
+  List<String> get tables => [_tableWebsite, _tableWebsiteImage];
 
   Future<void> createTables(DatabaseTransactionBase conn) async {
     await conn.execute('''
-    CREATE TABLE $_TABLE_WEBSITE (
+    CREATE TABLE $_tableWebsite (
       $specColumnIdPrimaryKey,
       $specColumnCreatedAt,
-      $_COL_BEST_IMAGE uuid null,
-      $_COL_URL varchar not null unique,
-      $_COL_URL_CANONICAL varchar not null
+      $_colBestImage uuid null,
+      $_colUrl varchar not null unique,
+      $_colUrlCanonical varchar not null
     );
-    CREATE TABLE $_TABLE_WEBSITE_IMAGE (
+    CREATE TABLE $_tableWebsiteImage (
       $specColumnIdPrimaryKey,
       $specColumnCreatedAt,
-      $_COL_WEBSITE_ID uuid references $_TABLE_WEBSITE ($columnId) not null,
-      $_COL_URL varchar not null,
-      $_COL_MIME_TYPE varchar not null,
-      $_COL_BYTES bytea not null,
-      $_COL_WIDTH int not null,
-      $_COL_HEIGHT int not null,
-      $_COL_BRIGHTNESS double precision not null,
-      $_COL_IMAGE_TYPE varchar not null
+      $_colWebsiteId uuid references $_tableWebsite ($columnId) not null,
+      $_colUrl varchar not null,
+      $_colMimeType varchar not null,
+      $_colBytes bytea not null,
+      $_colWidth int not null,
+      $_colHeight int not null,
+      $_colBrightness double precision not null,
+      $_colImageType varchar not null
     );
-    ALTER TABLE $_TABLE_WEBSITE ADD FOREIGN KEY ($_COL_BEST_IMAGE) REFERENCES $_TABLE_WEBSITE_IMAGE ($columnId);
-    CREATE INDEX ${_TABLE_WEBSITE}_${_COL_URL_CANONICAL}_idx ON $_TABLE_WEBSITE ($_COL_URL_CANONICAL);
+    ALTER TABLE $_tableWebsite ADD FOREIGN KEY ($_colBestImage) REFERENCES $_tableWebsiteImage ($columnId);
+    CREATE INDEX ${_tableWebsite}_${_colUrlCanonical}_idx ON $_tableWebsite ($_colUrlCanonical);
     ''');
   }
 
   Future<void> migrate7(DatabaseTransaction db) async {
     await db.execute('''
-      ALTER TABLE $_TABLE_WEBSITE_IMAGE
-        ADD $_COL_ORIGINAL_BYTE_LENGTH INT NULL,
-        ADD $_COL_FILENAME VARCHAR NOT NULL DEFAULT '';
-      ALTER TABLE $_TABLE_WEBSITE_IMAGE ALTER $_COL_FILENAME DROP DEFAULT;
+      ALTER TABLE $_tableWebsiteImage
+        ADD $_colOriginalByteLength INT NULL,
+        ADD $_colFilename VARCHAR NOT NULL DEFAULT '';
+      ALTER TABLE $_tableWebsiteImage ALTER $_colFilename DROP DEFAULT;
     ''');
   }
 
   Future<void> migrate14(DatabaseTransaction db) async {
     await db.execute(
-      'ALTER TABLE $_TABLE_WEBSITE ADD $_COL_UPDATED_AT $typeTimestampNotNull DEFAULT NOW();',
+      'ALTER TABLE $_tableWebsite ADD $_colUpdatedAt $typeTimestampNotNull DEFAULT NOW();',
       timeoutInSeconds: 120,
     );
     await db.execute(
-      'UPDATE $_TABLE_WEBSITE SET $_COL_UPDATED_AT = $columnCreatedAt;',
+      'UPDATE $_tableWebsite SET $_colUpdatedAt = $columnCreatedAt;',
       timeoutInSeconds: 120,
     );
     await db.execute(
-      'ALTER TABLE $_TABLE_WEBSITE ADD $_COL_ERROR_CODE VARCHAR NULL;',
+      'ALTER TABLE $_tableWebsite ADD $_colErrorCode VARCHAR NULL;',
       timeoutInSeconds: 120,
     );
   }
@@ -94,19 +92,19 @@ class WebsiteTable extends TableBase with TableConstants {
     WebsiteEntity entity, {
     String? errorCode,
   }) async {
-    await db.executeInsert(_TABLE_WEBSITE, {
+    await db.executeInsert(_tableWebsite, {
       columnId: entity.id,
-      _COL_URL: entity.url,
-      _COL_URL_CANONICAL: entity.urlCanonical,
-      _COL_ERROR_CODE: errorCode,
-      //      _COL_BEST_IMAGE: bestImageId,
+      _colUrl: entity.url,
+      _colUrlCanonical: entity.urlCanonical,
+      _colErrorCode: errorCode,
+      //      _colBestImage: bestImageId,
     });
   }
 
   // Future<void> updateWebsite(
   //     DatabaseTransaction db, WebsiteEntity entity, {String? errorCode}
   //     ) async {
-  //   await db.executeUpdate(_TABLE_WEBSITE, set: {
+  //   await db.executeUpdate(_tableWebsite, set: {
   //
   //   }, where: {});
   // }
@@ -118,9 +116,9 @@ class WebsiteTable extends TableBase with TableConstants {
     return await db
         .query(
           '''
-    SELECT $columnId, $_COL_URL, $_COL_URL_CANONICAL, $columnCreatedAt, $_COL_UPDATED_AT, $_COL_ERROR_CODE
-    FROM $_TABLE_WEBSITE
-    WHERE $_COL_URL = @url
+    SELECT $columnId, $_colUrl, $_colUrlCanonical, $columnCreatedAt, $_colUpdatedAt, $_colErrorCode
+    FROM $_tableWebsite
+    WHERE $_colUrl = @url
     ''',
           values: {'url': uri.toString()},
         )
@@ -142,11 +140,11 @@ class WebsiteTable extends TableBase with TableConstants {
     required String? errorCode,
   }) async {
     await db.executeUpdate(
-      _TABLE_WEBSITE,
+      _tableWebsite,
       set: {
-        _COL_BEST_IMAGE: bestImageId,
-        _COL_ERROR_CODE: errorCode,
-        _COL_UPDATED_AT: clock.now().toUtc(),
+        _colBestImage: bestImageId,
+        _colErrorCode: errorCode,
+        _colUpdatedAt: clock.now().toUtc(),
       },
       where: {columnId: websiteId},
     );
@@ -158,21 +156,21 @@ class WebsiteTable extends TableBase with TableConstants {
     ImageInfo image,
   ) async {
     final uuid = cryptoService.createSecureUuid();
-    await db.executeInsert(_TABLE_WEBSITE_IMAGE, {
+    await db.executeInsert(_tableWebsiteImage, {
       columnId: uuid,
-      _COL_WEBSITE_ID: website.id,
-      _COL_URL: image.uri,
-      _COL_FILENAME: image.fileName,
-      _COL_MIME_TYPE: image.mimeType,
-      _COL_BYTES: CustomBind(
-        "decode(@$_COL_BYTES, 'base64')",
+      _colWebsiteId: website.id,
+      _colUrl: image.uri,
+      _colFilename: image.fileName,
+      _colMimeType: image.mimeType,
+      _colBytes: CustomBind(
+        "decode(@$_colBytes, 'base64')",
         base64.encode(image.bytes),
       ),
-      _COL_ORIGINAL_BYTE_LENGTH: image.originalByteLength,
-      _COL_WIDTH: image.width,
-      _COL_HEIGHT: image.height,
-      _COL_BRIGHTNESS: image.brightness,
-      _COL_IMAGE_TYPE: image.imageLinkType.asString(),
+      _colOriginalByteLength: image.originalByteLength,
+      _colWidth: image.width,
+      _colHeight: image.height,
+      _colBrightness: image.brightness,
+      _colImageType: image.imageLinkType.name,
     });
     return uuid;
   }
@@ -180,11 +178,11 @@ class WebsiteTable extends TableBase with TableConstants {
   Future<ImageInfo?> findBestImage(DatabaseTransactionBase db, Uri uri) async {
     final result = await db.query(
       '''
-    SELECT i.$_COL_BYTES, i.$_COL_WIDTH, i.$_COL_HEIGHT, i.$_COL_URL, i.$_COL_MIME_TYPE, i.$_COL_BRIGHTNESS, i.$_COL_IMAGE_TYPE,
-      i.$_COL_ORIGINAL_BYTE_LENGTH, i.$_COL_FILENAME
-    FROM $_TABLE_WEBSITE_IMAGE i
-      INNER JOIN $_TABLE_WEBSITE w ON i.$columnId = $_COL_BEST_IMAGE
-    WHERE w.$_COL_URL = @url LIMIT 1
+    SELECT i.$_colBytes, i.$_colWidth, i.$_colHeight, i.$_colUrl, i.$_colMimeType, i.$_colBrightness, i.$_colImageType,
+      i.$_colOriginalByteLength, i.$_colFilename
+    FROM $_tableWebsiteImage i
+      INNER JOIN $_tableWebsite w ON i.$columnId = $_colBestImage
+    WHERE w.$_colUrl = @url LIMIT 1
     ''',
       values: {'url': uri.toString()},
     );
@@ -199,7 +197,7 @@ class WebsiteTable extends TableBase with TableConstants {
       uri: row[3] as String,
       mimeType: row[4] as String,
       brightness: row[5] as double,
-      imageLinkType: ImageLinkTypeExt.fromString(row[6] as String),
+      imageLinkType: ImageLinkType.values.byName(row[6] as String),
       originalByteLength: row[7] as int?,
       fileName: row[8] as String,
     );
@@ -208,8 +206,8 @@ class WebsiteTable extends TableBase with TableConstants {
   Future<SystemStatusWebsite> countStats(DatabaseTransactionBase db) async {
     final c = await db
         .query(
-          'SELECT count(id), count(distinct $_COL_URL_CANONICAL) from '
-          '$_TABLE_WEBSITE',
+          'SELECT count(id), count(distinct $_colUrlCanonical) from '
+          '$_tableWebsite',
         )
         .single;
     return SystemStatusWebsite(
@@ -228,18 +226,10 @@ abstract class WebsiteEntity with _$WebsiteEntity {
   }) = _WebsiteEntity;
 }
 
-class WebsiteInfoDto {
-  WebsiteInfoDto({
-    required this.id,
-    required this.url,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.errorCode,
-  });
-
-  final String id;
-  final String url;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final String? errorCode;
-}
+class WebsiteInfoDto({
+  required final String id,
+  required final String url,
+  required final DateTime createdAt,
+  required final DateTime updatedAt,
+  required final String? errorCode,
+});

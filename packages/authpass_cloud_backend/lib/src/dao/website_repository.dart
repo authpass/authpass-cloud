@@ -10,12 +10,10 @@ import 'package:logging/logging.dart';
 
 final _logger = Logger('authpass.website_repository');
 
-class WebsiteRepository {
-  WebsiteRepository(this.db, this.cryptoService);
-
-  final DatabaseTransaction db;
-  final CryptoService cryptoService;
-
+class WebsiteRepository(
+  final DatabaseTransaction db,
+  final CryptoService cryptoService,
+) {
   Future<ImageInfo?> findBestImage(Uri uri) async {
     if (!uri.hasScheme) {
       uri = uri.replace(scheme: 'https');
@@ -79,7 +77,7 @@ class WebsiteRepository {
       bi.dispose();
     }
     final images = imagesResult.images;
-    images.sort((a, b) => -(a.score().compareTo(b.score())));
+    images.sort((a, b) => -a.score().compareTo(b.score()));
     _logger.finer('Found ${images.length} images.');
     final website = WebsiteEntity(
       id: cachedWebsite?.id ?? cryptoService.createSecureUuid(),

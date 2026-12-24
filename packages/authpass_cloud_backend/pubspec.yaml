@@ -27,7 +27,6 @@ dependencies:
   openapi_base: ^2.1.0
   postgres: ^3.8.0
   postgres_utils: ^2.0.0-rc.8
-  quiver: ^3.2.2
   shelf: ^1.4.3
   smtpd:
     path: ../../deps/smtpd.dart

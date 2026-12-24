@@ -15,13 +15,13 @@ import 'package:openapi_base/openapi_base.dart';
 
 final _logger = Logger('authpass.command_runner');
 
-const ARG_CONFIG = 'config';
-const ARG_QUIET = 'quiet';
+const argConfig = 'config';
+const argQuiet = 'quiet';
 
 class MainCommandRunner extends CommandRunner<void> {
   MainCommandRunner() : super('authpass_backend', 'Backend server') {
     this
-      ..argParser.addFlag(ARG_QUIET, abbr: 'q', help: 'No debug output.')
+      ..argParser.addFlag(argQuiet, abbr: 'q', help: 'No debug output.')
       ..addCommand(HealthCheckCommand())
       ..addCommand(HttpCommand())
       ..addCommand(EmailReceiveCommand())
@@ -34,7 +34,7 @@ class MainCommandRunner extends CommandRunner<void> {
 
   @override
   Future<void> runCommand(ArgResults topLevelResults) async {
-    final quiet = topLevelResults[ARG_QUIET] as bool;
+    final quiet = topLevelResults[argQuiet] as bool;
     configureBackendLogging(level: quiet ? Level.SEVERE : Level.ALL);
     _logger.finer('Starting…');
     return await super.runCommand(topLevelResults);

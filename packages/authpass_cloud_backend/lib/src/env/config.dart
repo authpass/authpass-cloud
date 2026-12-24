@@ -12,7 +12,8 @@ class ConfigFileRoot {
     required this.database,
     required this.mailbox,
   }) : http = http ?? HttpConfig.defaults();
-  factory ConfigFileRoot.fromJson(Map json) => _$ConfigFileRootFromJson(json);
+  factory ConfigFileRoot.fromJson(Map<dynamic, dynamic> json) =>
+      _$ConfigFileRootFromJson(json);
   Map<String, dynamic> toJson() => _$ConfigFileRootToJson(this);
 
   final HttpConfig http;
@@ -32,10 +33,11 @@ final defaultDatabaseConfig = DatabaseConfig(
   password: 'blubb',
 );
 
-DatabaseConfig _databaseConfigFromJson(Map json) => DatabaseConfig.fromJson({
-  ...defaultDatabaseConfig.toJson(),
-  ...json.cast<String, dynamic>(),
-});
+DatabaseConfig _databaseConfigFromJson(Map<dynamic, dynamic> json) =>
+    DatabaseConfig.fromJson({
+      ...defaultDatabaseConfig.toJson(),
+      ...json.cast<String, dynamic>(),
+    });
 
 @JsonSerializable()
 class MailboxConfig {
@@ -64,7 +66,8 @@ class HttpConfig {
 @JsonSerializable(anyMap: true, checked: true)
 class EmailConfig {
   EmailConfig({required this.fromAddress, this.fromName, this.smtp});
-  factory EmailConfig.fromJson(Map json) => _$EmailConfigFromJson(json);
+  factory EmailConfig.fromJson(Map<dynamic, dynamic> json) =>
+      _$EmailConfigFromJson(json);
   Map<String, dynamic> toJson() => _$EmailConfigToJson(this);
 
   final EmailSmtpConfig? smtp;
@@ -84,7 +87,8 @@ class EmailSmtpConfig {
     this.allowInsecure = false,
     this.ignoreBadCertificate = false,
   });
-  factory EmailSmtpConfig.fromJson(Map json) => _$EmailSmtpConfigFromJson(json);
+  factory EmailSmtpConfig.fromJson(Map<dynamic, dynamic> json) =>
+      _$EmailSmtpConfigFromJson(json);
   Map<String, dynamic> toJson() => _$EmailSmtpConfigToJson(this);
 
   @JsonKey(required: true)
@@ -106,7 +110,8 @@ class SecretsConfig {
     required this.emailReceiveToken,
     required this.systemStatusSecret,
   });
-  factory SecretsConfig.fromJson(Map json) => _$SecretsConfigFromJson(json);
+  factory SecretsConfig.fromJson(Map<dynamic, dynamic> json) =>
+      _$SecretsConfigFromJson(json);
   Map<String, dynamic> toJson() => _$SecretsConfigToJson(this);
 
   final String recaptchaSecretKey;

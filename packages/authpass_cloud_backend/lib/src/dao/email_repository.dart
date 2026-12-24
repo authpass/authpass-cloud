@@ -6,21 +6,15 @@ import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
-import 'package:quiver/core.dart';
 import 'package:smtpd/smtpd.dart';
 
 final _logger = Logger('authpass.email_repository');
 
-class EmailRepository {
-  EmailRepository({
-    required this.db,
-    required this.cryptoService,
-    required this.env,
-  });
-  final DatabaseTransaction db;
-  final CryptoService cryptoService;
-  final Env env;
-
+class EmailRepository({
+  required final DatabaseTransaction db,
+  required final CryptoService cryptoService,
+  required final Env env,
+}) {
   Future<String> createAddress(
     UserEntity userEntity, {
     required String label,
@@ -36,8 +30,8 @@ class EmailRepository {
       );
     }
 
-    const MAX_RETRY = 10;
-    for (var i = 0; i < MAX_RETRY; i++) {
+    const maxRetry = 10;
+    for (var i = 0; i < maxRetry; i++) {
       if (i > 1) {
         _logger.shout(
           'We had more than two collisions while trying '
@@ -65,7 +59,7 @@ class EmailRepository {
         return address;
       }
     }
-    throw StateError('Unable to find unique address after $MAX_RETRY tries.');
+    throw StateError('Unable to find unique address after $maxRetry tries.');
   }
 
   /// return false if mailbox can't be found (or the given user is not owner)
@@ -89,8 +83,8 @@ class EmailRepository {
     await db.tables.email.updateMailbox(
       db,
       mailbox.id,
-      label: label == null ? null : Optional.of(label),
-      clientEntryUuid: label == null ? null : Optional.of(entryUuid),
+      label: label == null ? null : (value: label),
+      clientEntryUuid: label == null ? null : (value: entryUuid),
       deletedAt: _nowIfTrue(isDeleted),
       hiddenAt: _nowIfTrue(isHidden),
       disabledAt: _nowIfTrue(isDisabled),
@@ -98,12 +92,11 @@ class EmailRepository {
     return true;
   }
 
-  Optional<DateTime>? _nowIfTrue(bool? value) {
-    if (value == null) {
-      return null;
-    }
-    return value ? Optional.of(clock.now().toUtc()) : const Optional.absent();
-  }
+  NewValue<DateTime?>? _nowIfTrue(bool? value) => switch (value) {
+    null => null,
+    true => (value: clock.now().toUtc()),
+    false => (value: null),
+  };
 
   Future<List<EmailMessageEntity>> findEmailsForUser(
     UserEntity user, {

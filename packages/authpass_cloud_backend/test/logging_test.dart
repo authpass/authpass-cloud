@@ -72,7 +72,7 @@ Future<String> _capture(Future<void> Function() body) async {
       }
     },
     zoneSpecification: ZoneSpecification(
-      print: (_, __, ___, line) => output.writeln(line),
+      print: (_, _, _, line) => output.writeln(line),
     ),
   );
   expect(records, isNotEmpty);
@@ -183,7 +183,7 @@ void main() {
       );
       final service = MailerEmailService(
         emailConfig: _email,
-        send: (_, __, {timeout}) async => throw error,
+        send: (_, _, {timeout}) async => throw error,
       );
       final output = await _capture(() async {
         await expectLater(

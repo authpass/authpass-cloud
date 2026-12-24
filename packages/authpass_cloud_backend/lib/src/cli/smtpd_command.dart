@@ -64,11 +64,8 @@ class SmtpdCommand extends BaseBackendCommand {
   }
 }
 
-class SmtpBackendServer extends BackendServer {
-  SmtpBackendServer({required super.env, required this.config});
-
-  final SmtpConfig config;
-
+class SmtpBackendServer({required super.env, required final SmtpConfig config})
+    extends BackendServer {
   Future<void> start() async {
     _logger.fine('Starting SMTP server.');
     final serviceProvider = await prepareServiceProviderAndDatabase();
@@ -109,12 +106,10 @@ Future<void> withSmtpBindLogging(Future<void> Function() start) {
   );
 }
 
-class AuthPassMailHandler extends MailHandler {
-  AuthPassMailHandler(this.serviceProvider, this.databaseAccess);
-
-  final ServiceProvider serviceProvider;
-  final DatabaseAccess databaseAccess;
-
+class AuthPassMailHandler(
+  final ServiceProvider serviceProvider,
+  final DatabaseAccess databaseAccess,
+) extends MailHandler {
   Future<SmtpStatusMessage> _run(
     String operation,
     Future<SmtpStatusMessage> Function(DatabaseTransaction) action,
@@ -142,7 +137,7 @@ class AuthPassMailHandler extends MailHandler {
           db,
           sender: mailObject.envelope.sender,
           recipient: recipient,
-          content: mailObject.content ?? '',
+          content: mailObject.content,
         );
       }
       return SmtpStatusMessage.successCompleted;

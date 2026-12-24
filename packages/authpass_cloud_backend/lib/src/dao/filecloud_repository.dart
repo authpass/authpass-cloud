@@ -12,16 +12,11 @@ import 'package:openapi_base/openapi_base.dart';
 
 final _logger = Logger('authpass.filecloud_repository');
 
-class FileCloudRepository {
-  FileCloudRepository({
-    required this.db,
-    required this.cryptoService,
-    required this.env,
-  });
-  final DatabaseTransaction db;
-  final CryptoService cryptoService;
-  final Env env;
-
+class FileCloudRepository({
+  required final DatabaseTransaction db,
+  required final CryptoService cryptoService,
+  required final Env env,
+}) {
   Future<FileUpdated> createFile(
     UserEntity user,
     String fileName,

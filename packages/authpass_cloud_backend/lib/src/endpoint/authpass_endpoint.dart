@@ -12,7 +12,6 @@ import 'package:authpass_cloud_backend/src/dao/website_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
-import 'package:authpass_cloud_backend/src/util/extension_methods.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -29,20 +28,13 @@ abstract class RepositoryProvider {
   FileCloudRepository get fileCloud;
 }
 
-class AuthPassCloudImpl extends AuthPassCloud {
-  AuthPassCloudImpl(
-    this.serviceProvider,
-    this.request,
-    this.db,
-    this.repository,
-  );
+class AuthPassCloudImpl(
+  final ServiceProvider serviceProvider,
+  final OpenApiRequest request,
+  final DatabaseTransaction db,
 
-  final ServiceProvider serviceProvider;
-  final OpenApiRequest request;
-  final DatabaseTransaction db;
-  @visibleForTesting
-  final RepositoryProvider repository;
-
+  @visibleForTesting final RepositoryProvider repository,
+) extends AuthPassCloud {
   Env get _env => serviceProvider.env;
 
   @override
@@ -132,21 +124,22 @@ class AuthPassCloudImpl extends AuthPassCloud {
 
   String? _authTokenString() {
     final data = SecuritySchemes.authToken.fromRequest(request);
-    final bearerToken = data?.bearerToken;
-    if (data == null || bearerToken == null || bearerToken.isEmpty) {
-      return null;
-    }
-    return bearerToken;
+    return switch (data?.bearerToken) {
+      null || '' => null,
+      final bearerToken => bearerToken,
+    };
   }
 
   Future<AuthTokenEntity?> _optionalAuthToken({
     bool acceptUnconfirmed = false,
   }) async {
-    return _authTokenString()?.let(
-      (bearerToken) => repository.user.findValidAuthToken(
-        bearerToken,
-        acceptUnconfirmed: acceptUnconfirmed,
-      ),
+    final bearerToken = _authTokenString();
+    if (bearerToken == null) {
+      return null;
+    }
+    return await repository.user.findValidAuthToken(
+      bearerToken,
+      acceptUnconfirmed: acceptUnconfirmed,
     );
   }
 
@@ -653,16 +646,11 @@ class AuthPassCloudImpl extends AuthPassCloud {
   }
 }
 
-class PageToken {
-  PageToken(this.offset, this.until, this.since);
-  factory PageToken.decode(String pageToken) {
+class PageToken(final int offset, final DateTime until, final DateTime since) {
+  factory decode(String pageToken) {
     final split = utf8.decode(base64.decode(pageToken)).split(';');
     return PageToken(int.parse(split[0]), _dec(split[1]), _dec(split[2]));
   }
-
-  final int offset;
-  final DateTime until;
-  final DateTime since;
 
   static int _enc(DateTime dateTime) => dateTime.toUtc().millisecondsSinceEpoch;
   static DateTime _dec(String value) =>

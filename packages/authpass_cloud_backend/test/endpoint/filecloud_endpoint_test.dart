@@ -131,7 +131,7 @@ void main() {
       expect(response.headers['etag']?.first, result.versionToken);
     });
     endpointTest('Update lastAccessAt', (endpoint) async {
-      DateTime now = DateTime.utc(2020, 1, 1);
+      var now = DateTime.utc(2020, 1, 1);
       await withClock(Clock(() => now), () async {
         await EndpointTestUtil.createUserConfirmed(endpoint);
         final result = await endpoint

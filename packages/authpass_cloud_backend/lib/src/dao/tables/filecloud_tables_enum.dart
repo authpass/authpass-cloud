@@ -1,5 +1,3 @@
-import 'package:authpass_cloud_backend/src/util/enum_util.dart';
-
 enum VersionSignificance {
   firstOfHour,
   firstOfDay,
@@ -7,10 +5,28 @@ enum VersionSignificance {
   firstOfMonth,
   firstOfQuarter,
   firstOfYear,
-  firstVersion,
+  firstVersion;
+
+  static VersionSignificance? forDates(DateTime before, DateTime after) {
+    assert(before == after || before.isBefore(after), '$before vs $after');
+    if (after.year != before.year) {
+      return firstOfYear;
+    }
+    if (after.month != before.month) {
+      return after.month % 4 == 1 ? firstOfQuarter : firstOfMonth;
+    }
+    if (after.day != before.day) {
+      return after.weekday == DateTime.monday ? firstOfWeek : firstOfDay;
+    }
+    if (after.hour != before.hour) {
+      return firstOfHour;
+    }
+    return null;
+  }
 }
 
-final v11Values = <VersionSignificance>[
+/// The values the database type was created with. Must never change.
+const v11Values = [
   VersionSignificance.firstOfHour,
   VersionSignificance.firstOfDay,
   VersionSignificance.firstOfWeek,
@@ -18,35 +34,6 @@ final v11Values = <VersionSignificance>[
   VersionSignificance.firstOfQuarter,
   VersionSignificance.firstOfYear,
 ];
-
-final versionSignificance = EnumUtil(VersionSignificance.values);
-
-extension VersionSignificanceExt on VersionSignificance {
-  static VersionSignificance? forDates(DateTime before, DateTime after) {
-    assert(before == after || before.isBefore(after), '$before vs $after');
-    if (after.year != before.year) {
-      return VersionSignificance.firstOfYear;
-    }
-    if (after.month != before.month) {
-      if (after.month % 4 == 1) {
-        return VersionSignificance.firstOfQuarter;
-      }
-      return VersionSignificance.firstOfMonth;
-    }
-    if (after.day != before.day) {
-      if (after.weekday == DateTime.monday) {
-        return VersionSignificance.firstOfWeek;
-      }
-      return VersionSignificance.firstOfDay;
-    }
-    if (after.hour != before.hour) {
-      return VersionSignificance.firstOfHour;
-    }
-    return null;
-  }
-
-  String get name => versionSignificance.enumToString(this);
-}
 
 enum FileTokenType {
   /// Token used by the original creator.
@@ -62,19 +49,10 @@ enum FileTokenType {
   share,
 
   /// General shared, even for anonymous user, without write permission.
-  shareReadonly,
-}
+  shareReadonly;
 
-final _fileTokenTypeReadWrite = [
-  FileTokenType.creator,
-  FileTokenType.user,
-  FileTokenType.share,
-];
-
-final fileTokenTypeUtil = EnumUtil(FileTokenType.values);
-
-extension FileTokenTypeExt on FileTokenType {
-  String get name => fileTokenTypeUtil.enumToString(this);
-
-  bool get isReadOnly => !_fileTokenTypeReadWrite.contains(this);
+  bool get isReadOnly => switch (this) {
+    creator || user || share => false,
+    userReadonly || shareReadonly => true,
+  };
 }

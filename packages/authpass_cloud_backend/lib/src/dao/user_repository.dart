@@ -9,11 +9,7 @@ import 'package:openapi_base/openapi_base.dart';
 
 final _logger = Logger('authpass.user_repository');
 
-class UserRepository {
-  UserRepository(this.db);
-
-  final DatabaseTransaction db;
-
+class UserRepository(final DatabaseTransaction db) {
   /// Creates a new user with the given email address.
   /// If the email address is already known, just creates a new
   /// email confirmation token.

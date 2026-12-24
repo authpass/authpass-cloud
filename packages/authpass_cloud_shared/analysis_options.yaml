@@ -22,7 +22,6 @@ linter:
     - avoid_dynamic_calls
     - avoid_slow_async_io
     - cancel_subscriptions
-    - close_sinks
     - directives_ordering
     # These two together mean every local is written `final x = ...`.
     - omit_local_variable_types

@@ -6,9 +6,8 @@ import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:postgres/postgres.dart';
 import 'package:postgres_utils/postgres_utils.dart';
 
-class DatabaseTransaction extends DatabaseTransactionBase<AuthPassTables> {
-  DatabaseTransaction(super.conn, super.tables);
-}
+class DatabaseTransaction(super.conn, super.tables)
+    extends DatabaseTransactionBase<AuthPassTables>;
 
 class DatabaseAccess
     extends DatabaseAccessBase<DatabaseTransaction, AuthPassTables> {
@@ -30,10 +29,8 @@ class DatabaseAccess
   }
 }
 
-class AuthPassTables extends TablesBase {
-  AuthPassTables({required this.cryptoService});
-
-  final CryptoService cryptoService;
+class AuthPassTables({required final CryptoService cryptoService})
+    extends TablesBase {
   late final UserTable user = UserTable(cryptoService: cryptoService);
   late final EmailTable email = EmailTable(cryptoService: cryptoService);
   late final WebsiteTable website = WebsiteTable(cryptoService: cryptoService);

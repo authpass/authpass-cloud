@@ -19,11 +19,7 @@ void configureBackendLogging({Level level = Level.ALL}) {
 
 /// Report a fixed event at most once per minute for each retrying operation.
 /// The caller still owns the error and its retry policy.
-class RateLimitedFailureLog {
-  RateLimitedFailureLog(this._logger, this._message);
-
-  final Logger _logger;
-  final String _message;
+class RateLimitedFailureLog(final Logger _logger, final String _message) {
   DateTime? _lastFailure;
 
   Future<T> run<T>(Future<T> Function() operation) async {
@@ -49,7 +45,7 @@ T withoutLibraryPrints<T>(T Function() action, {void Function()? onPrint}) =>
     runZoned(
       action,
       zoneSpecification: ZoneSpecification(
-        print: (_, __, ___, ____) {
+        print: (_, _, _, _) {
           onPrint?.call();
         },
       ),

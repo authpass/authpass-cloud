@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables_enum.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -19,7 +18,7 @@ void main() {
   var now = DateTime.utc(2020, 1, 1);
 
   endpointTest('cleanup files', (endpoint) async {
-    await withClock(Clock((() => now)), () async {
+    await withClock(Clock(() => now), () async {
       await EndpointTestUtil.createUserConfirmed(endpoint);
       final result = await endpoint
           .filecloudFilePost(content, fileName: fileName)
@@ -50,7 +49,7 @@ void main() {
       ];
 
       for (final e in createFileConfig) {
-        for (int i = 0; i < e.key; i++) {
+        for (var i = 0; i < e.key; i++) {
           now = now.add(e.value);
           await putFileVersion();
         }
