@@ -227,6 +227,8 @@ class FileCloudTable({required final CryptoService cryptoService})
     return attachmentId;
   }
 
+  /// Marks the attachments as used by the file. Ignores attachments which do
+  /// not exist, so they do not prevent the others from being touched.
   Future<void> touchAttachment(
     DatabaseTransactionBase db, {
     required UserEntity userEntity,
@@ -235,21 +237,28 @@ class FileCloudTable({required final CryptoService cryptoService})
   }) async {
     final now = clock.now().toUtc();
     for (final attachmentId in attachmentIds) {
-      await db.executeInsert(
-        tableAttachmentTouch,
-        {
-          _columnAttachmentId: attachmentId,
-          columnUserId: userEntity.id,
-          _columnFileId: fileId,
-          _columnTouchAt: now,
+      await db.execute(
+        '''
+        INSERT INTO $tableAttachmentTouch ($_columnAttachmentId,
+          $columnUserId, $_columnFileId, $_columnTouchAt)
+        SELECT a.$columnId, @userId, @fileId, @now
+        FROM $tableAttachment a WHERE a.$columnId = @attachmentId
+        ON CONFLICT ($_columnAttachmentId, $columnUserId, $_columnFileId)
+          DO UPDATE SET $_columnTouchAt = EXCLUDED.$_columnTouchAt,
+            $_columnUnlinkAt = NULL
+        ''',
+        values: {
+          'attachmentId': attachmentId,
+          'userId': userEntity.id,
+          'fileId': fileId,
+          'now': now,
         },
-        onConflict: OnConflictActionDoUpdate(
-          indexColumns: [_columnAttachmentId, columnUserId, _columnFileId],
-        ),
       );
     }
   }
 
+  /// Marks the attachments as no longer used by the file. Like
+  /// [touchAttachment], ignores attachments which do not exist.
   Future<void> unlinkAttachment(
     DatabaseTransactionBase db, {
     required UserEntity userEntity,
@@ -275,7 +284,6 @@ class FileCloudTable({required final CryptoService cryptoService})
           'fileId': fileId,
           'now': now,
         },
-        expectedResultCount: 1,
       );
     }
   }
@@ -350,7 +358,7 @@ class FileCloudTable({required final CryptoService cryptoService})
     final count = await db.executeUpdate(
       tableFile,
       set: {_columnDeletedAt: now},
-      where: {columnId: fileId, _columnDeletedAt: whereIsNotNull},
+      where: {columnId: fileId, _columnDeletedAt: whereIsNull},
     );
     return count == 1;
   }
@@ -389,7 +397,7 @@ class FileCloudTable({required final CryptoService cryptoService})
     f.$_columnLastContentCount
     FROM $tableFileToken ft 
     INNER JOIN $tableFile f ON ft.$_columnFileId = f.$columnId
-    WHERE ft.$_columnToken = @token
+    WHERE ft.$_columnToken = @token AND f.$_columnDeletedAt IS NULL
     ''',
           values: {'token': fileToken},
         )
@@ -438,6 +446,7 @@ class FileCloudTable({required final CryptoService cryptoService})
       where: {
         columnId: details.fileId,
         _columnLastContentId: details.lastVersionToken,
+        _columnDeletedAt: whereIsNull,
       },
     );
     if (rows != 1) {
@@ -487,42 +496,34 @@ class FileCloudTable({required final CryptoService cryptoService})
     return fc;
   }
 
+  /// Finds the file for any kind of token. Callers have to check what the
+  /// current user is allowed to do with it.
   Future<FileInfoDto?> getFile(
-    DatabaseTransactionBase db,
-    UserEntity? user, {
+    DatabaseTransactionBase db, {
     required String fileToken,
-  }) async {
-    return (await _listFiles(db, user, fileToken: fileToken)).firstOrNull;
-  }
+  }) async => (await _listFiles(
+    db,
+    where: 'ft.$_columnToken = @fileToken',
+    values: {'fileToken': fileToken},
+  )).firstOrNull;
 
+  /// All files owned by [user], no matter who saved them last.
   Future<List<FileInfo>> listAllFiles(
     DatabaseTransactionBase db,
     UserEntity user,
-  ) async => (await _listFiles(db, user)).map((e) => e.fileInfo).toList();
+  ) async => (await _listFiles(
+    db,
+    where:
+        'f.$columnUserId = @userId '
+        'AND ft.$_columnToken = f.$_columnOwnerToken',
+    values: {'userId': user.id},
+  )).map((e) => e.fileInfo).toList();
 
   Future<List<FileInfoDto>> _listFiles(
-    DatabaseTransactionBase db,
-    UserEntity? user, {
-    String? fileToken,
+    DatabaseTransactionBase db, {
+    required String where,
+    required Map<String, Object?> values,
   }) async {
-    if (user == null && fileToken == null) {
-      throw ArgumentError('Either user or fileToken must not be null.');
-    }
-    final values = <String, Object?>{};
-    final String fileTokenWhere;
-    if (fileToken != null) {
-      fileTokenWhere = 'ft.$_columnToken = @fileToken';
-      values['fileToken'] = fileToken;
-    } else {
-      fileTokenWhere = 'ft.$_columnToken = f.$_columnOwnerToken';
-    }
-    final String whereUser;
-    if (user != null) {
-      values['userId'] = user.id;
-      whereUser = 'fc.$columnUserId = @userId';
-    } else {
-      whereUser = '1=1';
-    }
     final rows = await db.query('''
         SELECT 
           $_fileInfoSelect
@@ -532,7 +533,7 @@ class FileCloudTable({required final CryptoService cryptoService})
             ON fc.$columnId = f.$_columnLastContentId
           INNER JOIN $tableFileToken ft ON ft.$_columnFileId = f.$columnId 
           
-        WHERE $whereUser AND f.$_columnDeletedAt IS NULL AND $fileTokenWhere
+        WHERE f.$_columnDeletedAt IS NULL AND $where
         ORDER BY f.$_columnUpdatedAt DESC
         ''', values: values);
     return rows.map(_fileInfoParse).toList();
@@ -547,8 +548,10 @@ class FileCloudTable({required final CryptoService cryptoService})
   ''';
 
   FileInfoDto _fileInfoParse(ResultRow row) {
+    final tokenType = FileTokenType.values.byName(row[8] as String);
     return FileInfoDto(
       fileId: row[7] as String,
+      tokenType: tokenType,
       owner: UserEntity(id: row[6] as String),
       fileInfo: FileInfo(
         fileToken: row[0] as String,
@@ -557,7 +560,7 @@ class FileCloudTable({required final CryptoService cryptoService})
         createdAt: row[3] as DateTime,
         updatedAt: row[4] as DateTime,
         size: row[5] as int,
-        readOnly: FileTokenType.values.byName(row[8] as String).isReadOnly,
+        readOnly: tokenType.isReadOnly,
       ),
     );
   }
@@ -794,22 +797,48 @@ class FileCloudTable({required final CryptoService cryptoService})
     UserEntity user,
   ) async {
     final ret = DbUpdateTracker('filecloud');
-    await ret.track(
-      tableAttachmentTouch,
-      () async => await db.query(
-        'DELETE FROM $tableAttachmentTouch t WHERE $columnUserId = @userId',
+    final untouchedAttachmentIds = <String>[];
+    // Deletes the touches of all users in files of this user, and the touches
+    // of this user in files of other users. The latter are only kept for
+    // attachments this user added and which those files still need.
+    await ret.track(tableAttachmentTouch, () async {
+      final result = await db.query(
+        '''
+        DELETE FROM $tableAttachmentTouch at
+        WHERE at.$_columnFileId IN (
+            SELECT $columnId FROM $tableFile WHERE $columnUserId = @userId)
+          OR (at.$columnUserId = @userId AND NOT (
+            at.$_columnUnlinkAt IS NULL
+            AND EXISTS (SELECT 1 FROM $tableAttachment a
+              WHERE a.$columnId = at.$_columnAttachmentId
+                AND a.$columnUserId = @userId)
+            AND EXISTS (SELECT 1 FROM $tableFile f
+              WHERE f.$columnId = at.$_columnFileId
+                AND f.$_columnDeletedAt IS NULL)
+          ))
+        RETURNING at.$_columnAttachmentId::text
+        ''',
         values: {'userId': user.id},
-      ),
-    );
+      );
+      untouchedAttachmentIds.addAll(result.map((row) => row[0] as String));
+      return result;
+    });
+    // Besides the attachments of this user, this deletes those which had been
+    // kept for a file of this user when the user who added them was deleted.
     await ret.track(
       tableAttachment,
       () async => await db.query(
-        'DELETE FROM $tableAttachment a '
-        'WHERE a.$columnUserId = @userId '
-        'AND NOT EXISTS ('
-        'SELECT 1 FROM $tableAttachmentTouch at WHERE at.$_columnAttachmentId = a.$columnId'
-        ')',
-        values: {'userId': user.id},
+        '''
+        DELETE FROM $tableAttachment a
+        WHERE (a.$columnUserId = @userId
+            OR (a.$columnId = ANY(@untouchedIds)
+              AND EXISTS (SELECT 1 FROM ${UserTable.tableUser} u
+                WHERE u.$columnId = a.$columnUserId
+                  AND u.$columnDeletedAt IS NOT NULL)))
+          AND NOT EXISTS (SELECT 1 FROM $tableAttachmentTouch at
+            WHERE at.$_columnAttachmentId = a.$columnId)
+        ''',
+        values: {'userId': user.id, 'untouchedIds': untouchedAttachmentIds},
       ),
     );
     await ret.track(
@@ -851,6 +880,9 @@ abstract class CleanupStats with _$CleanupStats {
 
 class FileInfoDto({
   required final String fileId,
+
+  /// Type of the token which was used to find the file.
+  required final FileTokenType tokenType,
   required final UserEntity owner,
   required final FileInfo fileInfo,
 });

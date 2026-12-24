@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
+import 'package:authpass_cloud_backend/src/endpoint/authpass_endpoint.dart';
+import 'package:authpass_cloud_backend/src/util/forbidden_exception.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -239,6 +241,326 @@ void main() {
       expect(metadata.readOnly, true);
     });
   });
+  group('shared file access', () {
+    late AuthTokenEntity owner;
+    late AuthTokenEntity other;
+    late String fileToken;
+    late String versionToken;
+
+    void login(AuthPassCloudImpl endpoint, AuthTokenEntity token) =>
+        when(endpoint.request.headerParameter('Authorization'))
+            .thenReturn(['Bearer ${token.token}']);
+
+    /// Creates a file of [owner] and a share token for it.
+    /// Afterwards [other] is logged in.
+    Future<String> share(
+      AuthPassCloudImpl endpoint, {
+      required bool readOnly,
+    }) async {
+      owner = (await EndpointTestUtil.createUserConfirmed(endpoint))!;
+      final file = await endpoint
+          .filecloudFilePost(content, fileName: fileName)
+          .requireSuccess();
+      fileToken = file.fileToken;
+      versionToken = file.versionToken;
+      final token = await endpoint
+          .filecloudFileTokenCreatePost(
+            FilecloudFileTokenCreatePostSchema(
+              fileToken: fileToken,
+              label: 'share',
+              readOnly: readOnly,
+            ),
+          )
+          .requireSuccess();
+      other = (await EndpointTestUtil.createUserConfirmed(endpoint))!;
+      return token.fileToken;
+    }
+
+    Future<void> put(AuthPassCloudImpl endpoint, String token) => endpoint
+        .filecloudFilePut(
+          content2,
+          fileToken: token,
+          versionToken: versionToken,
+        )
+        .requireSuccess();
+    Future<List<int>> retrieve(AuthPassCloudImpl endpoint, String token) =>
+        endpoint
+            .filecloudFileRetrievePost(FileId(fileToken: token))
+            .requireSuccess();
+    Future<FileInfo> metadata(AuthPassCloudImpl endpoint, String token) =>
+        endpoint
+            .filecloudFileMetadataPost(FileId(fileToken: token))
+            .requireSuccess();
+    Future<String> attach(AuthPassCloudImpl endpoint, String token) async =>
+        (await endpoint
+                .filecloudAttachmentPost(
+                  content,
+                  fileName: 'foo.bar',
+                  fileToken: token,
+                )
+                .requireSuccess())
+            .attachmentToken;
+
+    endpointTest('readonly token only allows reading', (endpoint) async {
+      final token = await share(endpoint, readOnly: true);
+      expect(await retrieve(endpoint, token), content);
+      expect((await metadata(endpoint, token)).readOnly, true);
+      await expectLater(
+        put(endpoint, token),
+        throwsA(isA<ForbiddenException>()),
+      );
+      await expectLater(
+        attach(endpoint, token),
+        throwsA(isA<ForbiddenException>()),
+      );
+
+      login(endpoint, owner);
+      expect(await retrieve(endpoint, fileToken), content);
+    });
+    endpointTest('owner token is useless for other users', (endpoint) async {
+      await share(endpoint, readOnly: false);
+      for (final request in [put, retrieve, metadata, attach]) {
+        await expectLater(
+          request(endpoint, fileToken),
+          throwsA(isA<NotFoundException>()),
+        );
+      }
+      EndpointTestUtil.clearAuthToken(endpoint);
+      await expectLater(
+        metadata(endpoint, fileToken),
+        throwsA(isA<NotFoundException>()),
+      );
+    });
+    endpointTest('deleted file can not be updated', (endpoint) async {
+      final token = await share(endpoint, readOnly: false);
+      login(endpoint, owner);
+      await endpoint.filecloudFileDeletePost(FileId(fileToken: fileToken));
+      for (final t in [fileToken, token]) {
+        await expectLater(put(endpoint, t), throwsA(isA<NotFoundException>()));
+      }
+    });
+    endpointTest('file stays with its owner after another user saved it', (
+      endpoint,
+    ) async {
+      final token = await share(endpoint, readOnly: false);
+      await put(endpoint, token);
+      expect((await metadata(endpoint, token)).readOnly, false);
+      await attach(endpoint, token);
+
+      final otherFiles = await endpoint.filecloudFileGet().requireSuccess();
+      expect(otherFiles.files, isEmpty);
+      // sharing and deleting is up to the owner.
+      await expectLater(
+        endpoint.filecloudFileTokenCreatePost(
+          FilecloudFileTokenCreatePostSchema(
+            fileToken: token,
+            label: 'other',
+            readOnly: false,
+          ),
+        ),
+        throwsA(isA<ForbiddenException>()),
+      );
+      await expectLater(
+        endpoint.filecloudFileTokenListPost(FileId(fileToken: token)),
+        throwsA(isA<NotFoundException>()),
+      );
+      await expectLater(
+        endpoint.filecloudFileDeletePost(FileId(fileToken: token)),
+        throwsA(isA<NotFoundException>()),
+      );
+
+      login(endpoint, owner);
+      final files = await endpoint.filecloudFileGet().requireSuccess();
+      expect(files.files.single.fileToken, fileToken);
+      expect(await retrieve(endpoint, fileToken), content2);
+      await metadata(endpoint, fileToken);
+      await attach(endpoint, fileToken);
+      final tokens = await endpoint
+          .filecloudFileTokenListPost(FileId(fileToken: fileToken))
+          .requireSuccess();
+      expect(tokens.tokens.single.fileToken, token);
+      await endpoint.filecloudFileDeletePost(FileId(fileToken: fileToken));
+      final remaining = await endpoint.filecloudFileGet().requireSuccess();
+      expect(remaining.files, isEmpty);
+    });
+    endpointTest('share token works before the other user saved', (
+      endpoint,
+    ) async {
+      final token = await share(endpoint, readOnly: false);
+      expect((await metadata(endpoint, token)).readOnly, false);
+      await attach(endpoint, token);
+    });
+    endpointTest('delete user whose file was used by another user', (
+      endpoint,
+    ) async {
+      final token = await share(endpoint, readOnly: false);
+      final fileCloud = endpoint.db.tables.fileCloud;
+      login(endpoint, owner);
+      final attachment = await attach(endpoint, fileToken);
+
+      login(endpoint, other);
+      final ownFile = await endpoint
+          .filecloudFilePost(content, fileName: fileName)
+          .requireSuccess();
+      final ownAttachment = await attach(endpoint, ownFile.fileToken);
+      await endpoint
+          .filecloudAttachmentTouchPost(
+            AttachmentTouch(
+              file: FileId(fileToken: token),
+              attachmentTokens: [attachment],
+            ),
+          )
+          .requireSuccess();
+      await put(endpoint, token);
+
+      await fileCloud.deleteAllForUser(endpoint.db, owner.user);
+
+      final stats = await fileCloud.countStats(endpoint.db);
+      expect(stats.fileCount, 1);
+      expect(stats.fileContentCount, 1);
+      expect(stats.attachmentCount, 1);
+      expect(await retrieve(endpoint, ownFile.fileToken), content);
+      final retrieved = await endpoint
+          .filecloudAttachmentRetrievePost(
+            AttachmentId(attachmentToken: ownAttachment),
+          )
+          .requireSuccess();
+      expect(retrieved, content);
+    });
+    endpointTest('delete user who attached to the file of another user', (
+      endpoint,
+    ) async {
+      final token = await share(endpoint, readOnly: false);
+      final attachment = await attach(endpoint, token);
+      final ownFile = await endpoint
+          .filecloudFilePost(content, fileName: fileName)
+          .requireSuccess();
+      final ownAttachment = await attach(endpoint, ownFile.fileToken);
+
+      await endpoint.db.tables.fileCloud.deleteAllForUser(
+        endpoint.db,
+        other.user,
+      );
+
+      // the owner of the file did not touch it yet, but still needs it.
+      login(endpoint, owner);
+      Future<List<int>> retrieveAttachment(String id) => endpoint
+          .filecloudAttachmentRetrievePost(AttachmentId(attachmentToken: id))
+          .requireSuccess();
+      expect(await retrieveAttachment(attachment), content);
+      await expectLater(
+        retrieveAttachment(ownAttachment),
+        throwsA(isA<NotFoundException>()),
+      );
+
+      // nobody needs it any more once the file is gone as well.
+      await endpoint.db.execute(
+        'UPDATE ${UserTable.tableUser} SET deleted_at = now() WHERE id = @id',
+        values: {'id': other.user.id},
+      );
+      await endpoint.db.tables.fileCloud.deleteAllForUser(
+        endpoint.db,
+        owner.user,
+      );
+      await expectLater(
+        retrieveAttachment(attachment),
+        throwsA(isA<NotFoundException>()),
+      );
+    });
+    endpointTest('delete user keeps no data which is not needed', (
+      endpoint,
+    ) async {
+      final token = await share(endpoint, readOnly: false);
+      login(endpoint, owner);
+      final deletedFile = await endpoint
+          .filecloudFilePost(content, fileName: fileName)
+          .requireSuccess();
+      final deletedShare = await endpoint
+          .filecloudFileTokenCreatePost(
+            FilecloudFileTokenCreatePostSchema(
+              fileToken: deletedFile.fileToken,
+              label: 'share',
+              readOnly: false,
+            ),
+          )
+          .requireSuccess();
+      final ownerAttachment = await attach(endpoint, fileToken);
+
+      login(endpoint, other);
+      AttachmentTouch body(String attachment) => AttachmentTouch(
+        file: FileId(fileToken: token),
+        attachmentTokens: [attachment],
+      );
+      await endpoint
+          .filecloudAttachmentTouchPost(body(ownerAttachment))
+          .requireSuccess();
+      final unlinked = await attach(endpoint, token);
+      await endpoint
+          .filecloudAttachmentUnlinkPost(body(unlinked))
+          .requireSuccess();
+      await attach(endpoint, deletedShare.fileToken);
+      login(endpoint, owner);
+      await endpoint
+          .filecloudFileDeletePost(FileId(fileToken: deletedFile.fileToken))
+          .requireSuccess();
+
+      await endpoint.db.tables.fileCloud.deleteAllForUser(
+        endpoint.db,
+        other.user,
+      );
+
+      Future<List<Object?>> column(String sql) async =>
+          (await endpoint.db.query(sql)).map((row) => row.first).toList();
+      expect(await column('SELECT id::text FROM filecloud_attachment'), [
+        ownerAttachment,
+      ]);
+      expect(
+        await column('SELECT user_id::text FROM filecloud_attachment_touch'),
+        [owner.user.id],
+      );
+    });
+    endpointTest('touch and unlink check the token', (endpoint) async {
+      final token = await share(endpoint, readOnly: true);
+      login(endpoint, owner);
+      final attachment = await attach(endpoint, fileToken);
+      login(endpoint, other);
+
+      AttachmentTouch body(String token) => AttachmentTouch(
+        file: FileId(fileToken: token),
+        attachmentTokens: [attachment],
+      );
+      await expectLater(
+        endpoint.filecloudAttachmentTouchPost(body(fileToken)),
+        throwsA(isA<NotFoundException>()),
+      );
+      await expectLater(
+        endpoint.filecloudAttachmentUnlinkPost(body(fileToken)),
+        throwsA(isA<NotFoundException>()),
+      );
+      await expectLater(
+        endpoint.filecloudAttachmentUnlinkPost(body(token)),
+        throwsA(isA<ForbiddenException>()),
+      );
+      // reading a file is enough to use its attachments.
+      await endpoint.filecloudAttachmentTouchPost(body(token)).requireSuccess();
+    });
+    endpointTest('file deleted while another user saves it', (endpoint) async {
+      await share(endpoint, readOnly: false);
+      login(endpoint, owner);
+      await endpoint.filecloudFileDeletePost(FileId(fileToken: fileToken));
+      // skips the check of the repository, which ran before the deletion.
+      await expectLater(
+        endpoint.db.tables.fileCloud.updateFileContent(
+          endpoint.db,
+          userEntity: owner.user,
+          fileToken: fileToken,
+          lastVersionToken: versionToken,
+          bytes: content2,
+        ),
+        throwsA(isA<NotFoundException>()),
+      );
+    });
+  });
   group('attachments', () {
     final attachmentContent = utf8.encode('foo');
     final attachmentContent2 = utf8.encode('foo');
@@ -325,14 +647,27 @@ void main() {
             )
             .requireSuccess();
 
-        Future<void> unlink() async => await endpoint
-            .filecloudAttachmentUnlinkPost(
-              AttachmentTouch(
-                file: FileId(fileToken: file.fileToken),
-                attachmentTokens: [attachment.attachmentToken],
+        final share = await endpoint
+            .filecloudFileTokenCreatePost(
+              FilecloudFileTokenCreatePostSchema(
+                fileToken: file.fileToken,
+                label: 'share',
+                readOnly: false,
               ),
             )
             .requireSuccess();
+        final body = AttachmentTouch(
+          file: share,
+          attachmentTokens: [
+            // attachments which do not exist (any more) are ignored.
+            '00000000-0000-4000-8000-000000000000',
+            attachment.attachmentToken,
+          ],
+        );
+        Future<void> touch() =>
+            endpoint.filecloudAttachmentTouchPost(body).requireSuccess();
+        Future<void> unlink() =>
+            endpoint.filecloudAttachmentUnlinkPost(body).requireSuccess();
         Future<List<Object?>> touchRow(AuthTokenEntity? token) async =>
             (await endpoint.db.query(
               'SELECT touch_at, unlink_at FROM filecloud_attachment_touch '
@@ -340,9 +675,11 @@ void main() {
               values: {'userId': token!.user.id},
             )).single.toList();
 
+        final touchedAt = now = now.add(const Duration(days: 10));
+        await touch();
         now = now.add(const Duration(days: 120));
         await unlink();
-        expect(await touchRow(owner), [createdAt, now]);
+        expect(await touchRow(owner), [touchedAt, now]);
 
         // another user of the file, who never touched the attachment.
         final other = await EndpointTestUtil.createUserConfirmed(endpoint);
@@ -353,6 +690,10 @@ void main() {
           endpoint.db,
         );
         expect(stats.attachmentUntouchedMonth, 1);
+
+        // touching links the attachment again.
+        await touch();
+        expect(await touchRow(other), [now, null]);
       });
     });
   });
