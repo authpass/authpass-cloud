@@ -14,7 +14,9 @@ void configureBackendLogging({Level level = Level.ALL}) {
   final backend = Logger('authpass')
     ..clearListeners()
     ..level = level;
-  PrintAppender().attachToLogger(backend);
+  // Keep the plain line format, the default prefixes the isolate name.
+  PrintAppender(formatter: const DefaultLogRecordFormatter())
+      .attachToLogger(backend);
 }
 
 /// Report a fixed event at most once per minute for each retrying operation.
