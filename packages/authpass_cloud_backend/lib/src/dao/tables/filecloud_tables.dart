@@ -435,18 +435,24 @@ class FileCloudTable({required final CryptoService cryptoService})
       ),
       _columnLength: bytes.length,
     });
-    final rows = await db.executeUpdate(
-      tableFile,
-      set: {
-        _columnLastContentId: contentId,
-        // columnCreatedAt: now,
-        _columnUpdatedAt: now,
-        _columnLastContentCount: contentCount,
-      },
-      where: {
-        columnId: details.fileId,
-        _columnLastContentId: details.lastVersionToken,
-        _columnDeletedAt: whereIsNull,
+    // Not using executeUpdate, because it throws a StateError if the file was
+    // changed or deleted in the meantime.
+    final rows = await db.execute(
+      '''
+      UPDATE $tableFile SET
+        $_columnLastContentId = @contentId,
+        $_columnUpdatedAt = @now,
+        $_columnLastContentCount = @contentCount
+      WHERE $columnId = @fileId
+        AND $_columnLastContentId = @lastVersionToken
+        AND $_columnDeletedAt IS NULL
+      ''',
+      values: {
+        'contentId': contentId,
+        'now': now,
+        'contentCount': contentCount,
+        'fileId': details.fileId,
+        'lastVersionToken': details.lastVersionToken,
       },
     );
     if (rows != 1) {
@@ -796,11 +802,18 @@ class FileCloudTable({required final CryptoService cryptoService})
     DatabaseTransactionBase db,
     UserEntity user,
   ) async {
+    // Only one account is deleted at a time, until the end of the transaction.
+    // Otherwise two users could each rely on the touch of the other one, and
+    // both would be deleted.
+    await db.query(
+      "SELECT 1 FROM pg_advisory_xact_lock(hashtext('filecloud.deleteUser'))",
+    );
     final ret = DbUpdateTracker('filecloud');
     final untouchedAttachmentIds = <String>[];
     // Deletes the touches of all users in files of this user, and the touches
-    // of this user in files of other users. The latter are only kept for
-    // attachments this user added and which those files still need.
+    // of this user in files of other users. The latter are kept if no other
+    // user touched the attachment in that file, because they are the only
+    // sign that the file still needs it.
     await ret.track(tableAttachmentTouch, () async {
       final result = await db.query(
         '''
@@ -809,9 +822,11 @@ class FileCloudTable({required final CryptoService cryptoService})
             SELECT $columnId FROM $tableFile WHERE $columnUserId = @userId)
           OR (at.$columnUserId = @userId AND NOT (
             at.$_columnUnlinkAt IS NULL
-            AND EXISTS (SELECT 1 FROM $tableAttachment a
-              WHERE a.$columnId = at.$_columnAttachmentId
-                AND a.$columnUserId = @userId)
+            AND NOT EXISTS (SELECT 1 FROM $tableAttachmentTouch other
+              WHERE other.$_columnAttachmentId = at.$_columnAttachmentId
+                AND other.$_columnFileId = at.$_columnFileId
+                AND other.$columnUserId <> @userId
+                AND other.$_columnUnlinkAt IS NULL)
             AND EXISTS (SELECT 1 FROM $tableFile f
               WHERE f.$columnId = at.$_columnFileId
                 AND f.$_columnDeletedAt IS NULL)

@@ -1,64 +1,80 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:authpass_cloud_backend/src/dao/database_access.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
+import 'package:openapi_base/openapi_base.dart';
 import 'package:test/test.dart';
 
 import '../test_utils.dart';
 
 void main() {
-  test('file deleted by another connection while it is saved', () async {
-    final db = await TestUtils.setUpDatabase();
+  late DatabaseAccess db;
+  late DatabaseAccess secondDb;
+  late DatabaseAccess monitorDb;
+  late UserEntity user;
+  late FileUpdated file;
+
+  setUp(() async {
+    db = await TestUtils.setUpDatabase();
     addTearDown(() => TestUtils.tearDown(db));
-    final saveDb = TestUtils.createDatabaseAccess(db.config);
-    addTearDown(saveDb.dispose);
-    final monitorDb = TestUtils.createDatabaseAccess(db.config);
+    secondDb = TestUtils.createDatabaseAccess(db.config);
+    addTearDown(secondDb.dispose);
+    monitorDb = TestUtils.createDatabaseAccess(db.config);
     addTearDown(monitorDb.dispose);
 
-    final (user, file) = await db.run((db) async {
+    await db.run((db) async {
       final confirm = await db.tables.user.insertUser(
         db,
         'test@example.com',
         'unit test',
       );
-      final user = confirm.authToken!.user;
-      final file = await db.tables.fileCloud.insertFile(
+      user = confirm.authToken!.user;
+      file = await db.tables.fileCloud.insertFile(
         db,
         userEntity: user,
         name: 'foo.kdbx',
         bytes: utf8.encode('test'),
       );
-      return (user, file);
     });
+  });
 
-    Future<Object?> value(String sql) =>
-        monitorDb.run((db) async => (await db.query(sql)).single.first);
+  Future<Object?> value(String sql) =>
+      monitorDb.run((db) async => (await db.query(sql)).single.first);
 
-    final deleted = Completer<void>();
-    final commit = Completer<void>();
-    final delete = db.run((db) async {
-      final details = await db.tables.fileCloud.getFile(
+  Future<FileUpdated> save(DatabaseTransaction db, String content) =>
+      db.tables.fileCloud.updateFileContent(
         db,
+        userEntity: user,
         fileToken: file.fileToken,
+        lastVersionToken: file.versionToken,
+        bytes: utf8.encode(content),
       );
-      await db.tables.fileCloud.deleteFile(db, fileId: details!.fileId);
-      deleted.complete();
+
+  /// Runs [concurrent] on another connection while the transaction of [change]
+  /// is not committed yet, and expects that it has to wait for the commit.
+  Future<void> runDuring(
+    Future<void> Function(DatabaseTransaction db) change,
+    Future<void> Function() concurrent,
+  ) async {
+    final changed = Completer<void>();
+    final commit = Completer<void>();
+    // a failed test must not leave the transaction open.
+    addTearDown(() {
+      if (!commit.isCompleted) {
+        commit.complete();
+      }
+    });
+    final changing = db.run((db) async {
+      await change(db);
+      changed.complete();
       await commit.future;
     });
-    await deleted.future;
+    await Future.any([changed.future, changing]);
 
-    // still sees the file, and then waits for the uncommitted deletion.
-    final save = expectLater(
-      saveDb.run(
-        (db) => db.tables.fileCloud.updateFileContent(
-          db,
-          userEntity: user,
-          fileToken: file.fileToken,
-          lastVersionToken: file.versionToken,
-          bytes: utf8.encode('test2'),
-        ),
-      ),
-      throwsA(anything),
-    );
+    // does not see the change yet, and then waits for it.
+    final second = concurrent();
     Future<Object?> countBlocked() => value(
       'SELECT COUNT(*) FROM pg_stat_activity '
       "WHERE datname = current_database() AND wait_event_type = 'Lock'",
@@ -69,8 +85,79 @@ void main() {
     expect(await countBlocked(), 1);
 
     commit.complete();
-    await delete;
-    await save;
+    await changing;
+    await second;
+  }
+
+  /// Saves the file while the transaction of [change] is not committed yet,
+  /// and expects that the save is rejected as a conflict.
+  Future<void> expectConflictWith(
+    Future<void> Function(DatabaseTransaction db) change,
+  ) => runDuring(
+    change,
+    () => expectLater(
+      secondDb.run((db) => save(db, 'late')),
+      throwsA(isA<ConflictException>()),
+    ),
+  );
+
+  test('file deleted while it is saved', () async {
+    await expectConflictWith((db) async {
+      final details = await db.tables.fileCloud.getFile(
+        db,
+        fileToken: file.fileToken,
+      );
+      await db.tables.fileCloud.deleteFile(db, fileId: details!.fileId);
+    });
     expect(await value('SELECT COUNT(*) FROM filecloud_file_content'), 1);
+  });
+
+  test('file saved twice at the same time', () async {
+    await expectConflictWith((db) => save(db, 'first'));
+    expect(await value('SELECT COUNT(*) FROM filecloud_file_content'), 2);
+    final content = await monitorDb.run(
+      (db) =>
+          db.tables.fileCloud.selectFileContent(db, fileToken: file.fileToken),
+    );
+    expect(utf8.decode(content!.body), 'first');
+  });
+
+  test('two users of an attachment deleted at the same time', () async {
+    // both used the attachment in the file of [user], who still needs it.
+    final (uploader, other) = await db.run((db) async {
+      final fileCloud = db.tables.fileCloud;
+      Future<UserEntity> createUser(String email) async =>
+          (await db.tables.user.insertUser(
+            db,
+            email,
+            'unit test',
+          )).authToken!.user;
+      final uploader = await createUser('uploader@example.com');
+      final other = await createUser('other@example.com');
+      final details = await fileCloud.getFile(db, fileToken: file.fileToken);
+      final attachment = await fileCloud.insertAttachment(
+        db,
+        userEntity: uploader,
+        fileId: details!.fileId,
+        name: 'foo.bar',
+        bytes: utf8.encode('test'),
+      );
+      await fileCloud.touchAttachment(
+        db,
+        userEntity: other,
+        fileId: details.fileId,
+        attachmentIds: [attachment],
+      );
+      return (uploader, other);
+    });
+
+    await runDuring(
+      (db) => db.tables.fileCloud.deleteAllForUser(db, other),
+      () => secondDb.run(
+        (db) => db.tables.fileCloud.deleteAllForUser(db, uploader),
+      ),
+    );
+    expect(await value('SELECT COUNT(*) FROM filecloud_attachment'), 1);
+    expect(await value('SELECT COUNT(*) FROM filecloud_attachment_touch'), 1);
   });
 }
