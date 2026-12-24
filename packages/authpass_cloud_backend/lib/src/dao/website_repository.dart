@@ -75,6 +75,8 @@ class WebsiteRepository {
         );
       }
       return null;
+    } finally {
+      bi.dispose();
     }
     final images = imagesResult.images;
     images.sort((a, b) => -(a.score().compareTo(b.score())));

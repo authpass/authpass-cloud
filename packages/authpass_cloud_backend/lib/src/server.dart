@@ -131,12 +131,17 @@ class Server extends BackendServer {
 
   @visibleForTesting
   Future<void> runCleanup(ServiceProvider serviceProvider) {
-    return _cleanupFailures.run(() {
-      // The scheduler also enforces this deadline, but swallows timeouts.
-      return serviceProvider.createDatabaseAccess().run((db) async {
-        _logger.fine('Running fileCloud cleanup.');
-        await db.tables.fileCloud.cleanup(db);
-      }).timeout(_cleanupTimeout);
+    return _cleanupFailures.run(() async {
+      final databaseAccess = serviceProvider.createDatabaseAccess();
+      try {
+        // The scheduler also enforces this deadline, but swallows timeouts.
+        await databaseAccess.run((db) async {
+          _logger.fine('Running fileCloud cleanup.');
+          await db.tables.fileCloud.cleanup(db);
+        }).timeout(_cleanupTimeout);
+      } finally {
+        await databaseAccess.dispose();
+      }
     });
   }
 

@@ -488,6 +488,9 @@ class _StalledDatabase extends Fake implements DatabaseAccess {
   @override
   Future<T> run<T>(Future<T> Function(DatabaseTransaction) block) =>
       Completer<T>().future;
+
+  @override
+  Future<void> dispose() async {}
 }
 
 class _TestSocket extends Fake implements ServerSocket {}
@@ -499,6 +502,9 @@ class _FailingDatabase extends Fake implements DatabaseAccess {
   Future<T> run<T>(Future<T> Function(DatabaseTransaction) block) async {
     throw StateError('private-database-error');
   }
+
+  @override
+  Future<void> dispose() async {}
 }
 
 class _Router extends OpenApiServerRouterBase {
