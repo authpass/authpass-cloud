@@ -75,25 +75,77 @@ void main() {
         expect(stats.fileContentCount, 22);
       }
 
-      // another 25 hours, and there should be no more first of hour versions.
+      // another 25 hours, and there should be no more first of hour versions,
+      // except for the one before the current version.
       now = now.add(const Duration(hours: 25));
       {
         await endpoint.db.tables.fileCloud.cleanup(endpoint.db);
         final stats =
             await endpoint.db.tables.fileCloud.countStats(endpoint.db);
         expect(stats.fileCount, 1);
-        expect(stats.fileContentCount, 10);
+        expect(stats.fileContentCount, 11);
       }
 
-      // another 5 years later, we should be down to a single version.
+      // another 5 years later, only the current and the previous one are left.
       now = now.add(const Duration(days: 5 * 365));
       {
         await endpoint.db.tables.fileCloud.cleanup(endpoint.db);
         final stats =
             await endpoint.db.tables.fileCloud.countStats(endpoint.db);
         expect(stats.fileCount, 1);
-        expect(stats.fileContentCount, 1);
+        expect(stats.fileContentCount, 2);
       }
+    });
+  });
+
+  endpointTest('cleanup keeps the version before the current one',
+      (endpoint) async {
+    var now = DateTime.utc(2024, 3, 11, 9);
+    await withClock(Clock(() => now), () async {
+      final fileCloud = endpoint.db.tables.fileCloud;
+      await EndpointTestUtil.createUserConfirmed(endpoint);
+      final file = await endpoint
+          .filecloudFilePost(content, fileName: fileName)
+          .requireSuccess();
+      var versionToken = file.versionToken;
+
+      Future<void> putFileVersion() async {
+        final response = await endpoint
+            .filecloudFilePut(
+              content,
+              fileToken: file.fileToken,
+              versionToken: versionToken,
+            )
+            .requireSuccess();
+        versionToken = response.versionToken;
+      }
+
+      Future<List<int>> cleanupAndListVersions() async {
+        await fileCloud.cleanup(endpoint.db);
+        final versions = await fileCloud.listFileContentDebug(endpoint.db);
+        return versions.map((e) => e.contentCount).toList()..sort();
+      }
+
+      now = now.add(const Duration(minutes: 5));
+      await putFileVersion();
+
+      // version 2 is long past its retention time when it is replaced.
+      now = now.add(const Duration(days: 35));
+      await putFileVersion();
+      now = now.add(const Duration(hours: 1));
+      expect(await cleanupAndListVersions(), [1, 2, 3]);
+
+      // only the last replaced version is kept, version 2 expires.
+      await putFileVersion();
+      expect(await cleanupAndListVersions(), [1, 3, 4]);
+
+      // it is kept no matter how old it gets..
+      now = now.add(const Duration(days: 5 * 365));
+      expect(await cleanupAndListVersions(), [3, 4]);
+
+      // ..but not when the user deleted the file.
+      await endpoint.filecloudFileDeletePost(FileId(fileToken: file.fileToken));
+      expect(await cleanupAndListVersions(), [4]);
     });
   });
 }
