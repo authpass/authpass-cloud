@@ -27,6 +27,16 @@ void main() {
     expect(database.password, 'blubb');
   });
 
+  test('fills in empty values of the database config', () {
+    final database = _parse(
+      '{host: pgdb, databaseName: , username: null, password: }',
+    ).database;
+    expect(database.toJson(), {
+      ...defaultDatabaseConfig.toJson(),
+      'host': 'pgdb',
+    });
+  });
+
   test('uses all values of the database config', () {
     final database = _parse(
       '{host: h, port: 1, databaseName: d, username: u, password: p}',

@@ -24,7 +24,8 @@ class ConfigFileRoot {
   final MailboxConfig mailbox;
 }
 
-/// Used for everything the configuration file or `DBCONFIG` leaves out.
+/// Used for everything the configuration file or `DBCONFIG` leaves out or
+/// leaves empty.
 final defaultDatabaseConfig = DatabaseConfig(
   host: 'localhost',
   port: 5432,
@@ -36,7 +37,8 @@ final defaultDatabaseConfig = DatabaseConfig(
 DatabaseConfig _databaseConfigFromJson(Map<dynamic, dynamic> json) =>
     DatabaseConfig.fromJson({
       ...defaultDatabaseConfig.toJson(),
-      ...json.cast<String, dynamic>(),
+      for (final MapEntry(:key, :value) in json.entries)
+        if (value != null) ...{key as String: value},
     });
 
 @JsonSerializable()
