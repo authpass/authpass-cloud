@@ -104,8 +104,11 @@ class WebsiteRepository {
     }
     String? bestImageId;
     for (final image in images) {
-      final imageId =
-          await db.tables.website.insertWebsiteImage(db, website, image);
+      final imageId = await db.tables.website.insertWebsiteImage(
+        db,
+        website,
+        image,
+      );
       bestImageId ??= imageId;
     }
     if (bestImageId != null) {

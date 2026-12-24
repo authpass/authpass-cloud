@@ -11,9 +11,10 @@ class ServiceProvider {
     required this.cryptoService,
     required this.emailService,
     RecaptchaService? recaptchaService,
-  })  : recaptchaService = recaptchaService ??
-            RecaptchaService(secret: env.config.secrets.recaptchaSecretKey),
-        emailDeliveryService = EmailDeliveryService();
+  }) : recaptchaService =
+           recaptchaService ??
+           RecaptchaService(secret: env.config.secrets.recaptchaSecretKey),
+       emailDeliveryService = EmailDeliveryService();
 
   final Env env;
   final CryptoService cryptoService;
@@ -21,8 +22,6 @@ class ServiceProvider {
   final RecaptchaService recaptchaService;
   final EmailDeliveryService emailDeliveryService;
 
-  DatabaseAccess createDatabaseAccess() => DatabaseAccess(
-        cryptoService: cryptoService,
-        config: env.config.database,
-      );
+  DatabaseAccess createDatabaseAccess() =>
+      DatabaseAccess(cryptoService: cryptoService, config: env.config.database);
 }

@@ -66,11 +66,7 @@ class FileCloudTable extends TableBase with TableConstants {
   final CryptoService cryptoService;
 
   @override
-  List<String> get tables => [
-        TABLE_FILE,
-        TABLE_FILE_CONTENT,
-        TABLE_FILE_TOKEN,
-      ];
+  List<String> get tables => [TABLE_FILE, TABLE_FILE_CONTENT, TABLE_FILE_TOKEN];
 
   Future<void> createTables(DatabaseTransactionBase conn) async {
     await conn.execute('''
@@ -217,8 +213,10 @@ class FileCloudTable extends TableBase with TableConstants {
       columnCreatedAt: now,
       _columnUpdatedAt: now,
       _columnName: name,
-      _columnBytes:
-          CustomBind("decode(@$_columnBytes, 'base64')", base64.encode(bytes)),
+      _columnBytes: CustomBind(
+        "decode(@$_columnBytes, 'base64')",
+        base64.encode(bytes),
+      ),
       _columnLength: bytes.length,
     });
     await db.executeInsert(TABLE_ATTACHMENT_TOUCH, {
@@ -247,7 +245,8 @@ class FileCloudTable extends TableBase with TableConstants {
           _columnTouchAt: now,
         },
         onConflict: OnConflictActionDoUpdate(
-            indexColumns: [_columnAttachmentId, columnUserId, _columnFileId]),
+          indexColumns: [_columnAttachmentId, columnUserId, _columnFileId],
+        ),
       );
     }
   }
@@ -269,7 +268,8 @@ class FileCloudTable extends TableBase with TableConstants {
           _columnUnlinkAt: now,
         },
         onConflict: OnConflictActionDoUpdate(
-            indexColumns: [_columnAttachmentId, columnUserId, _columnFileId]),
+          indexColumns: [_columnAttachmentId, columnUserId, _columnFileId],
+        ),
       );
     }
   }
@@ -278,11 +278,14 @@ class FileCloudTable extends TableBase with TableConstants {
     DatabaseTransactionBase db, {
     required String attachmentId,
   }) async {
-    return await db.query('''
+    return await db
+        .query(
+          '''
     SELECT $_columnBytes FROM $TABLE_ATTACHMENT WHERE $columnId = @attachmentId
-    ''', values: {
-      'attachmentId': attachmentId
-    }).singleOrNull((row) => row[0] as Uint8List);
+    ''',
+          values: {'attachmentId': attachmentId},
+        )
+        .singleOrNull((row) => row[0] as Uint8List);
   }
 
   Future<FileUpdated> insertFile(
@@ -293,8 +296,9 @@ class FileCloudTable extends TableBase with TableConstants {
   }) async {
     final fileId = cryptoService.createSecureUuid();
     final contentId = cryptoService.createSecureUuid();
-    final fileToken =
-        cryptoService.createSecureToken(type: TokenType.fileToken);
+    final fileToken = cryptoService.createSecureToken(
+      type: TokenType.fileToken,
+    );
 
     await db.execute('SET CONSTRAINTS $_lastContentIdFkConstraint DEFERRED');
     await db.execute('SET CONSTRAINTS $_columnOwnerTokenFkConstraint DEFERRED');
@@ -318,8 +322,10 @@ class FileCloudTable extends TableBase with TableConstants {
       columnCreatedAt: now,
       columnUserId: userEntity.id,
       _columnContentCount: 1,
-      _columnBytes:
-          CustomBind("decode(@$_columnBytes, 'base64')", base64.encode(bytes)),
+      _columnBytes: CustomBind(
+        "decode(@$_columnBytes, 'base64')",
+        base64.encode(bytes),
+      ),
       _columnLength: bytes.length,
       _columnSignificance: VersionSignificance.firstVersion.name,
     });
@@ -335,12 +341,11 @@ class FileCloudTable extends TableBase with TableConstants {
     required String fileId,
   }) async {
     final now = clock.now().toUtc();
-    final count = await db.executeUpdate(TABLE_FILE, set: {
-      _columnDeletedAt: now
-    }, where: {
-      columnId: fileId,
-      _columnDeletedAt: whereIsNotNull,
-    });
+    final count = await db.executeUpdate(
+      TABLE_FILE,
+      set: {_columnDeletedAt: now},
+      where: {columnId: fileId, _columnDeletedAt: whereIsNotNull},
+    );
     return count == 1;
   }
 
@@ -350,8 +355,9 @@ class FileCloudTable extends TableBase with TableConstants {
     required String label,
     required FileTokenType fileTokenType,
   }) async {
-    final newFileToken =
-        cryptoService.createSecureToken(type: TokenType.fileToken);
+    final newFileToken = cryptoService.createSecureToken(
+      type: TokenType.fileToken,
+    );
 
     await db.executeInsert(TABLE_FILE_TOKEN, {
       _columnToken: newFileToken,
@@ -370,20 +376,25 @@ class FileCloudTable extends TableBase with TableConstants {
     required String lastVersionToken,
     required Uint8List bytes,
   }) async {
-    final details = await db.query('''
+    final details = await db
+        .query(
+          '''
     SELECT f.$columnId, f.$_columnLastContentId, f.$_columnUpdatedAt, 
     f.$_columnLastContentCount
     FROM $TABLE_FILE_TOKEN ft 
     INNER JOIN $TABLE_FILE f ON ft.$_columnFileId = f.$columnId
     WHERE ft.$_columnToken = @token
-    ''', values: {'token': fileToken}).singleOrNull((row) async {
-      return _FileDetails(
-        fileId: row[0] as String,
-        lastVersionToken: row[1] as String,
-        lastVersionDate: row[2] as DateTime,
-        lastVersionCount: row[3] as int,
-      );
-    });
+    ''',
+          values: {'token': fileToken},
+        )
+        .singleOrNull((row) async {
+          return _FileDetails(
+            fileId: row[0] as String,
+            lastVersionToken: row[1] as String,
+            lastVersionDate: row[2] as DateTime,
+            lastVersionCount: row[3] as int,
+          );
+        });
     if (details == null) {
       throw NotFoundException('Unable to find file.');
     }
@@ -400,51 +411,63 @@ class FileCloudTable extends TableBase with TableConstants {
       columnUserId: userEntity.id,
       columnCreatedAt: now,
       _columnContentCount: contentCount,
-      _columnSignificance:
-          VersionSignificanceExt.forDates(details.lastVersionDate, now)?.name,
-      _columnBytes:
-          CustomBind("decode(@$_columnBytes, 'base64')", base64.encode(bytes)),
+      _columnSignificance: VersionSignificanceExt.forDates(
+        details.lastVersionDate,
+        now,
+      )?.name,
+      _columnBytes: CustomBind(
+        "decode(@$_columnBytes, 'base64')",
+        base64.encode(bytes),
+      ),
       _columnLength: bytes.length,
     });
-    final rows = await db.executeUpdate(TABLE_FILE, set: {
-      _columnLastContentId: contentId,
-      // columnCreatedAt: now,
-      _columnUpdatedAt: now,
-      _columnLastContentCount: contentCount,
-    }, where: {
-      columnId: details.fileId,
-      _columnLastContentId: details.lastVersionToken,
-    });
+    final rows = await db.executeUpdate(
+      TABLE_FILE,
+      set: {
+        _columnLastContentId: contentId,
+        // columnCreatedAt: now,
+        _columnUpdatedAt: now,
+        _columnLastContentCount: contentCount,
+      },
+      where: {
+        columnId: details.fileId,
+        _columnLastContentId: details.lastVersionToken,
+      },
+    );
     if (rows != 1) {
       _logger.warning('File update rejected due to a concurrent change.');
       throw ConflictException('Invalid content id. detected conflict.');
     }
-    return FileUpdated(
-      versionToken: contentId,
-      fileToken: fileToken,
-    );
+    return FileUpdated(versionToken: contentId, fileToken: fileToken);
   }
 
-  Future<FileContent?> selectFileContent(DatabaseTransactionBase db,
-      {required String fileToken}) async {
-    final fc = await db.query('''
+  Future<FileContent?> selectFileContent(
+    DatabaseTransactionBase db, {
+    required String fileToken,
+  }) async {
+    final fc = await db
+        .query(
+          '''
     SELECT f.$columnId, fc.$columnId, fc.$_columnBytes, ft.$_columnTokenType,
       f.$columnUserId, f.$_columnLastAccessAt
     FROM $TABLE_FILE_TOKEN ft 
     INNER JOIN $TABLE_FILE f ON ft.$_columnFileId = f.$columnId
     INNER JOIN $TABLE_FILE_CONTENT fc ON fc.$columnId = f.$_columnLastContentId
     WHERE ft.$_columnToken = @token AND f.$_columnDeletedAt IS NULL
-    ''', values: {'token': fileToken}).singleOrNull((row) async {
-      final tokenType = fileTokenTypeUtil.stringToEnum(row[3] as String);
-      return FileContent(
-        id: row[0] as String,
-        versionToken: row[1] as String,
-        body: row[2] as Uint8List,
-        tokenType: tokenType,
-        owner: UserEntity(id: row[4] as String),
-        lastAccessAt: row[5] as DateTime,
-      );
-    });
+    ''',
+          values: {'token': fileToken},
+        )
+        .singleOrNull((row) async {
+          final tokenType = fileTokenTypeUtil.stringToEnum(row[3] as String);
+          return FileContent(
+            id: row[0] as String,
+            versionToken: row[1] as String,
+            body: row[2] as Uint8List,
+            tokenType: tokenType,
+            owner: UserEntity(id: row[4] as String),
+            lastAccessAt: row[5] as DateTime,
+          );
+        });
     if (fc != null) {
       final now = clock.now().toUtc();
       if (now.difference(fc.lastAccessAt).inHours > 1) {
@@ -469,8 +492,7 @@ class FileCloudTable extends TableBase with TableConstants {
   Future<List<FileInfo>> listAllFiles(
     DatabaseTransactionBase db,
     UserEntity user,
-  ) async =>
-      (await _listFiles(db, user)).map((e) => e.fileInfo).toList();
+  ) async => (await _listFiles(db, user)).map((e) => e.fileInfo).toList();
 
   Future<List<FileInfoDto>> _listFiles(
     DatabaseTransactionBase db,
@@ -510,7 +532,8 @@ class FileCloudTable extends TableBase with TableConstants {
     return rows.map(_fileInfoParse).toList();
   }
 
-  late final _fileInfoSelect = '''
+  late final _fileInfoSelect =
+      '''
             ft.$_columnToken, f.$_columnLastContentId,
           f.$_columnName, f.$columnCreatedAt, f.$_columnUpdatedAt, 
           fc.$_columnLength,
@@ -537,7 +560,8 @@ class FileCloudTable extends TableBase with TableConstants {
     DatabaseTransactionBase db, {
     required String fileId,
   }) async {
-    final rows = await db.query('''
+    final rows = await db.query(
+      '''
     SELECT 
       ft.$_columnToken,
       ft.$_columnTokenType,
@@ -547,7 +571,9 @@ class FileCloudTable extends TableBase with TableConstants {
       INNER JOIN $TABLE_FILE f ON f.$columnId = ft.$_columnFileId
     WHERE
       f.$_columnDeletedAt IS NULL AND f.$columnId = @fileId
-    ''', values: {'fileId': fileId});
+    ''',
+      values: {'fileId': fileId},
+    );
     return rows.map((row) {
       final fileTokenType = fileTokenTypeUtil.stringToEnum(row[1] as String);
       return FileTokenDto(
@@ -569,8 +595,8 @@ class FileCloudTable extends TableBase with TableConstants {
       INNER JOIN $TABLE_FILE_CONTENT fc 
         ON f.$_columnLastContentId = fc.$columnId
     ''').single;
-    final fc =
-        await (db.query('SELECT COUNT(*) FROM $TABLE_FILE_CONTENT')).single;
+    final fc = await (db.query('SELECT COUNT(*) FROM $TABLE_FILE_CONTENT'))
+        .single;
     final now = clock.now().toUtc();
     final yesterday = now.subtract(const Duration(hours: 24));
     final dayBefore = yesterday.subtract(const Duration(hours: 24));
@@ -583,10 +609,7 @@ class FileCloudTable extends TableBase with TableConstants {
           WHERE $_columnLastAccessAt > @lastAccessSince
             AND $columnCreatedAt < @minAge
       ''',
-        values: {
-          'lastAccessSince': lastAccessSince,
-          'minAge': minAge,
-        },
+        values: {'lastAccessSince': lastAccessSince, 'minAge': minAge},
       )).single;
       return lastAccess[0] as int;
     }
@@ -604,13 +627,21 @@ class FileCloudTable extends TableBase with TableConstants {
     //       'lastMonth': clock.now().toUtc().subtract(const Duration(days: 31)),
     //     }).singleOrNull((row) => [row[0] as int]) ??
     //     [0];
-    final untouched = await db.query('''
+    final untouched =
+        await db
+            .query(
+              '''
     SELECT COUNT(distinct a.$columnId) FROM $TABLE_ATTACHMENT a
     WHERE NOT EXISTS (SELECT id FROM $TABLE_ATTACHMENT_TOUCH t
     WHERE t.$_columnAttachmentId = a.$columnId AND t.$_columnTouchAt > @lastMonth)
-    ''', values: {
-          'lastMonth': clock.now().toUtc().subtract(const Duration(days: 31)),
-        }).singleOrNull((row) => [row[0] as int? ?? 0]) ??
+    ''',
+              values: {
+                'lastMonth': clock.now().toUtc().subtract(
+                  const Duration(days: 31),
+                ),
+              },
+            )
+            .singleOrNull((row) => [row[0] as int? ?? 0]) ??
         [0];
 
     return SystemStatusFileCloud(
@@ -633,19 +664,23 @@ class FileCloudTable extends TableBase with TableConstants {
 
   @visibleForTesting
   Future<List<FileContentDebug>> listFileContentDebug(
-      DatabaseTransactionBase db) async {
+    DatabaseTransactionBase db,
+  ) async {
     final query = await db.query('''
         SELECT fc.$columnCreatedAt, fc.$_columnSignificance,
           fc.$_columnContentCount
         FROM $TABLE_FILE_CONTENT fc
         ''');
     return query
-        .map((e) => FileContentDebug(
-              createdAt: e[0] as DateTime,
-              versionSignificance:
-                  (e[1] as String?)?.let(versionSignificance.stringToEnum),
-              contentCount: e[2] as int,
-            ))
+        .map(
+          (e) => FileContentDebug(
+            createdAt: e[0] as DateTime,
+            versionSignificance: (e[1] as String?)?.let(
+              versionSignificance.stringToEnum,
+            ),
+            contentCount: e[2] as int,
+          ),
+        )
         .toList(growable: false);
   }
 
@@ -671,10 +706,11 @@ class FileCloudTable extends TableBase with TableConstants {
           versionSignificance: cleanup.key,
         );
       }
-    })()
-        .toList();
+    })().toList();
     final cleanupCount = ret.fold<int>(
-        0, (previousValue, element) => previousValue + element.count);
+      0,
+      (previousValue, element) => previousValue + element.count,
+    );
     await _insertLogDebug(
       db,
       CleanupStatsLog(
@@ -687,12 +723,16 @@ class FileCloudTable extends TableBase with TableConstants {
   }
 
   Future<void> _insertLogDebug(
-      DatabaseTransactionBase db, DebugLogBody logBody) async {
+    DatabaseTransactionBase db,
+    DebugLogBody logBody,
+  ) async {
     await db.executeInsert(TABLE_LOG, {
       columnId: cryptoService.createSecureUuid(),
       columnCreatedAt: clock.now().toUtc(),
-      _columnLogBody:
-          CustomTypeBind(PostgreSQLDataType.jsonb, logBody.toJson()),
+      _columnLogBody: CustomTypeBind(
+        PostgreSQLDataType.jsonb,
+        logBody.toJson(),
+      ),
     });
   }
 
@@ -701,8 +741,11 @@ class FileCloudTable extends TableBase with TableConstants {
   /// The age counts from when a version was created, so it could be deleted
   /// right after it was replaced. Therefore the version before the current one
   /// is always kept, unless the user deleted the file.
-  Future<int> _cleanup(DatabaseTransactionBase db,
-      VersionSignificance significance, Duration duration) async {
+  Future<int> _cleanup(
+    DatabaseTransactionBase db,
+    VersionSignificance significance,
+    Duration duration,
+  ) async {
     return await db.execute(
       '''
     DELETE FROM $TABLE_FILE_CONTENT  fc
@@ -727,7 +770,9 @@ class FileCloudTable extends TableBase with TableConstants {
   }
 
   Future<DbUpdateTracker> deleteAllForUser(
-      DatabaseTransactionBase db, UserEntity user) async {
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) async {
     final ret = DbUpdateTracker('filecloud');
     await ret.track(
       TABLE_ATTACHMENT_TOUCH,
@@ -797,10 +842,7 @@ class FileInfoDto {
 }
 
 class FileTokenDto {
-  FileTokenDto({
-    required this.fileTokenType,
-    required this.fileTokenInfo,
-  });
+  FileTokenDto({required this.fileTokenType, required this.fileTokenInfo});
   final FileTokenType fileTokenType;
   final FileTokenInfo fileTokenInfo;
 }

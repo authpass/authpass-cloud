@@ -21,15 +21,17 @@ void main() {
   });
   test('accounts.jetbrains.com', () async {
     final bi = BestIcon();
-    final images =
-        await bi.fetchImages(Uri.parse('https://account.jetbrains.com'));
+    final images = await bi.fetchImages(
+      Uri.parse('https://account.jetbrains.com'),
+    );
     _logger.info('images: \n${images.images.toDebugString()}');
     expect(images.images, isNotEmpty);
   });
   test('www.macquarie.com.au', () async {
     final bi = BestIcon();
-    final images =
-        await bi.fetchImages(Uri.parse('https://www.macquarie.com.au'));
+    final images = await bi.fetchImages(
+      Uri.parse('https://www.macquarie.com.au'),
+    );
     _logger.info('images: \n${images.images.toDebugString()}');
     expect(images.images, isNotEmpty);
   });

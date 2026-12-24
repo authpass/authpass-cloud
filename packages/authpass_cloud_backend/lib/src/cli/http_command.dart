@@ -6,14 +6,12 @@ final _logger = Logger('authpass.http_command');
 
 class HttpCommand extends Command<void> {
   HttpCommand() {
-    argParser.addOption('method',
-        abbr: 'm',
-        allowed: [
-          'get',
-          'post',
-          'put',
-        ],
-        defaultsTo: 'get');
+    argParser.addOption(
+      'method',
+      abbr: 'm',
+      allowed: ['get', 'post', 'put'],
+      defaultsTo: 'get',
+    );
   }
   @override
   final String name = 'http';

@@ -5,10 +5,7 @@ Middleware customizeHeaders(Map<String, String> headers) {
   return (Handler handler) {
     return (Request request) async {
       final response = await handler(request);
-      return response.change(headers: {
-        ...response.headersAll,
-        ...headersAll,
-      });
+      return response.change(headers: {...response.headersAll, ...headersAll});
     };
   };
 }

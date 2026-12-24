@@ -25,9 +25,7 @@ class ConfigFileRoot {
 
 @JsonSerializable()
 class MailboxConfig {
-  MailboxConfig({
-    required this.defaultHost,
-  });
+  MailboxConfig({required this.defaultHost});
   factory MailboxConfig.fromJson(Map<String, dynamic> json) =>
       _$MailboxConfigFromJson(json);
   Map<String, dynamic> toJson() => _$MailboxConfigToJson(this);
@@ -37,10 +35,7 @@ class MailboxConfig {
 
 @JsonSerializable(anyMap: true, checked: true)
 class HttpConfig {
-  const HttpConfig({
-    required this.host,
-    required this.port,
-  });
+  const HttpConfig({required this.host, required this.port});
   factory HttpConfig.fromJson(Map<String, dynamic> json) =>
       _$HttpConfigFromJson(json);
   factory HttpConfig.defaults() => HttpConfig.fromJson(<String, dynamic>{});
@@ -54,11 +49,7 @@ class HttpConfig {
 
 @JsonSerializable(anyMap: true, checked: true)
 class EmailConfig {
-  EmailConfig({
-    required this.fromAddress,
-    this.fromName,
-    this.smtp,
-  });
+  EmailConfig({required this.fromAddress, this.fromName, this.smtp});
   factory EmailConfig.fromJson(Map json) => _$EmailConfigFromJson(json);
   Map<String, dynamic> toJson() => _$EmailConfigToJson(this);
 

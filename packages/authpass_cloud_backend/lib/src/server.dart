@@ -50,8 +50,10 @@ class BackendServer {
       return MailerEmailService(emailConfig: env.config.email);
     }
     if (!env.assertEnabled) {
-      throw StateError('Assertions are not enabled, '
-          'no fake email service allowed.');
+      throw StateError(
+        'Assertions are not enabled, '
+        'no fake email service allowed.',
+      );
     }
     return FakeEmailService();
   }
@@ -92,9 +94,9 @@ class Server extends BackendServer {
     final server = BackendHttpServer(
       AuthPassCloudRouter(AuthPassEndpointProvider(serviceProvider)),
       customizePipeline: (pipeline) => pipeline
-          .addMiddleware(customizeHeaders({
-            HttpHeaders.serverHeader: 'AuthPass Cloud',
-          }))
+          .addMiddleware(
+            customizeHeaders({HttpHeaders.serverHeader: 'AuthPass Cloud'}),
+          )
           .addMiddleware(
             corsHeaders(
               exposeHeaders: ['etag'],
@@ -119,15 +121,14 @@ class Server extends BackendServer {
   }
 
   @protected
-  Future<StoppableProcessBase> startListener(BackendHttpServer server) =>
-      server.startServer(
-        address: env.config.http.host,
-        port: env.config.http.port,
-      );
+  Future<StoppableProcessBase> startListener(BackendHttpServer server) => server
+      .startServer(address: env.config.http.host, port: env.config.http.port);
 
   static const _cleanupTimeout = Duration(minutes: 10);
-  final _cleanupFailures =
-      RateLimitedFailureLog(_logger, 'Scheduled file cleanup failed.');
+  final _cleanupFailures = RateLimitedFailureLog(
+    _logger,
+    'Scheduled file cleanup failed.',
+  );
 
   @visibleForTesting
   Future<void> runCleanup(ServiceProvider serviceProvider) {
@@ -135,10 +136,12 @@ class Server extends BackendServer {
       final databaseAccess = serviceProvider.createDatabaseAccess();
       try {
         // The scheduler also enforces this deadline, but swallows timeouts.
-        await databaseAccess.run((db) async {
-          _logger.fine('Running fileCloud cleanup.');
-          await db.tables.fileCloud.cleanup(db);
-        }).timeout(_cleanupTimeout);
+        await databaseAccess
+            .run((db) async {
+              _logger.fine('Running fileCloud cleanup.');
+              await db.tables.fileCloud.cleanup(db);
+            })
+            .timeout(_cleanupTimeout);
       } finally {
         await databaseAccess.dispose();
       }
@@ -146,13 +149,13 @@ class Server extends BackendServer {
   }
 
   NeatPeriodicTaskScheduler _prepareScheduler(
-          ServiceProvider serviceProvider) =>
-      NeatPeriodicTaskScheduler(
-        name: 'fileCloudCleanup',
-        interval: const Duration(hours: 1),
-        timeout: _cleanupTimeout,
-        task: () => runCleanup(serviceProvider),
-      );
+    ServiceProvider serviceProvider,
+  ) => NeatPeriodicTaskScheduler(
+    name: 'fileCloudCleanup',
+    interval: const Duration(hours: 1),
+    timeout: _cleanupTimeout,
+    task: () => runCleanup(serviceProvider),
+  );
 }
 
 class RepositoryProviderImpl extends RepositoryProvider {
@@ -175,8 +178,10 @@ class RepositoryProviderImpl extends RepositoryProvider {
   @override
   late final UserRepository user = UserRepository(db);
   @override
-  late final WebsiteRepository website =
-      WebsiteRepository(db, serviceProvider.cryptoService);
+  late final WebsiteRepository website = WebsiteRepository(
+    db,
+    serviceProvider.cryptoService,
+  );
 }
 
 class AuthPassEndpointProvider extends ApiEndpointProvider<AuthPassCloudImpl> {
@@ -189,12 +194,14 @@ class AuthPassEndpointProvider extends ApiEndpointProvider<AuthPassCloudImpl> {
     final db = serviceProvider.createDatabaseAccess();
     try {
       return await db.run((conn) async {
-        return await callback(AuthPassCloudImpl(
-          serviceProvider,
-          request,
-          conn,
-          RepositoryProviderImpl(serviceProvider, conn),
-        ));
+        return await callback(
+          AuthPassCloudImpl(
+            serviceProvider,
+            request,
+            conn,
+            RepositoryProviderImpl(serviceProvider, conn),
+          ),
+        );
       });
     } finally {
       await db.dispose();

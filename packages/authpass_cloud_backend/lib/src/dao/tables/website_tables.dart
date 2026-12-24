@@ -76,14 +76,17 @@ class WebsiteTable extends TableBase with TableConstants {
 
   Future<void> migrate14(DatabaseTransaction db) async {
     await db.execute(
-        'ALTER TABLE $_TABLE_WEBSITE ADD $_COL_UPDATED_AT $typeTimestampNotNull DEFAULT NOW();',
-        timeoutInSeconds: 120);
+      'ALTER TABLE $_TABLE_WEBSITE ADD $_COL_UPDATED_AT $typeTimestampNotNull DEFAULT NOW();',
+      timeoutInSeconds: 120,
+    );
     await db.execute(
-        'UPDATE $_TABLE_WEBSITE SET $_COL_UPDATED_AT = $columnCreatedAt;',
-        timeoutInSeconds: 120);
+      'UPDATE $_TABLE_WEBSITE SET $_COL_UPDATED_AT = $columnCreatedAt;',
+      timeoutInSeconds: 120,
+    );
     await db.execute(
-        'ALTER TABLE $_TABLE_WEBSITE ADD $_COL_ERROR_CODE VARCHAR NULL;',
-        timeoutInSeconds: 120);
+      'ALTER TABLE $_TABLE_WEBSITE ADD $_COL_ERROR_CODE VARCHAR NULL;',
+      timeoutInSeconds: 120,
+    );
   }
 
   Future<void> insertWebsite(
@@ -96,7 +99,7 @@ class WebsiteTable extends TableBase with TableConstants {
       _COL_URL: entity.url,
       _COL_URL_CANONICAL: entity.urlCanonical,
       _COL_ERROR_CODE: errorCode,
-//      _COL_BEST_IMAGE: bestImageId,
+      //      _COL_BEST_IMAGE: bestImageId,
     });
   }
 
@@ -109,20 +112,27 @@ class WebsiteTable extends TableBase with TableConstants {
   // }
 
   Future<WebsiteInfoDto?> findWebsite(
-      DatabaseTransactionBase db, Uri uri) async {
-    return await db.query('''
+    DatabaseTransactionBase db,
+    Uri uri,
+  ) async {
+    return await db
+        .query(
+          '''
     SELECT $columnId, $_COL_URL, $_COL_URL_CANONICAL, $columnCreatedAt, $_COL_UPDATED_AT, $_COL_ERROR_CODE
     FROM $_TABLE_WEBSITE
     WHERE $_COL_URL = @url
-    ''', values: {'url': uri.toString()}).singleOrNull((row) {
-      return WebsiteInfoDto(
-        id: row[0] as String,
-        url: row[1] as String,
-        createdAt: row[3] as DateTime,
-        updatedAt: row[4] as DateTime,
-        errorCode: row[5] as String?,
-      );
-    });
+    ''',
+          values: {'url': uri.toString()},
+        )
+        .singleOrNull((row) {
+          return WebsiteInfoDto(
+            id: row[0] as String,
+            url: row[1] as String,
+            createdAt: row[3] as DateTime,
+            updatedAt: row[4] as DateTime,
+            errorCode: row[5] as String?,
+          );
+        });
   }
 
   Future<void> updateWebsite(
@@ -142,8 +152,11 @@ class WebsiteTable extends TableBase with TableConstants {
     );
   }
 
-  Future<String> insertWebsiteImage(DatabaseTransactionBase db,
-      WebsiteEntity website, ImageInfo image) async {
+  Future<String> insertWebsiteImage(
+    DatabaseTransactionBase db,
+    WebsiteEntity website,
+    ImageInfo image,
+  ) async {
     final uuid = cryptoService.createSecureUuid();
     await db.executeInsert(_TABLE_WEBSITE_IMAGE, {
       columnId: uuid,
@@ -152,7 +165,9 @@ class WebsiteTable extends TableBase with TableConstants {
       _COL_FILENAME: image.fileName,
       _COL_MIME_TYPE: image.mimeType,
       _COL_BYTES: CustomBind(
-          "decode(@$_COL_BYTES, 'base64')", base64.encode(image.bytes)),
+        "decode(@$_COL_BYTES, 'base64')",
+        base64.encode(image.bytes),
+      ),
       _COL_ORIGINAL_BYTE_LENGTH: image.originalByteLength,
       _COL_WIDTH: image.width,
       _COL_HEIGHT: image.height,
@@ -163,13 +178,16 @@ class WebsiteTable extends TableBase with TableConstants {
   }
 
   Future<ImageInfo?> findBestImage(DatabaseTransactionBase db, Uri uri) async {
-    final result = await db.query('''
+    final result = await db.query(
+      '''
     SELECT i.$_COL_BYTES, i.$_COL_WIDTH, i.$_COL_HEIGHT, i.$_COL_URL, i.$_COL_MIME_TYPE, i.$_COL_BRIGHTNESS, i.$_COL_IMAGE_TYPE,
       i.$_COL_ORIGINAL_BYTE_LENGTH, i.$_COL_FILENAME
     FROM $_TABLE_WEBSITE_IMAGE i
       INNER JOIN $_TABLE_WEBSITE w ON i.$columnId = $_COL_BEST_IMAGE
     WHERE w.$_COL_URL = @url LIMIT 1
-    ''', values: {'url': uri.toString()});
+    ''',
+      values: {'url': uri.toString()},
+    );
     if (result.isEmpty) {
       return null;
     }
@@ -189,8 +207,10 @@ class WebsiteTable extends TableBase with TableConstants {
 
   Future<SystemStatusWebsite> countStats(DatabaseTransactionBase db) async {
     final c = await db
-        .query('SELECT count(id), count(distinct $_COL_URL_CANONICAL) from '
-            '$_TABLE_WEBSITE')
+        .query(
+          'SELECT count(id), count(distinct $_COL_URL_CANONICAL) from '
+          '$_TABLE_WEBSITE',
+        )
         .single;
     return SystemStatusWebsite(
       websiteCount: c[0] as int,

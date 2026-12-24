@@ -21,11 +21,7 @@ const ARG_QUIET = 'quiet';
 class MainCommandRunner extends CommandRunner<void> {
   MainCommandRunner() : super('authpass_backend', 'Backend server') {
     this
-      ..argParser.addFlag(
-        ARG_QUIET,
-        abbr: 'q',
-        help: 'No debug output.',
-      )
+      ..argParser.addFlag(ARG_QUIET, abbr: 'q', help: 'No debug output.')
       ..addCommand(HealthCheckCommand())
       ..addCommand(HttpCommand())
       ..addCommand(EmailReceiveCommand())

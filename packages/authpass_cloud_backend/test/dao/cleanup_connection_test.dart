@@ -17,10 +17,12 @@ void main() {
     final provider = _TestServiceProvider(db.config);
 
     Future<int> countConnections() => db.run((db) async {
-          final rows = await db.query('SELECT COUNT(*) FROM pg_stat_activity '
-              'WHERE datname = current_database()');
-          return rows.single[0] as int;
-        });
+      final rows = await db.query(
+        'SELECT COUNT(*) FROM pg_stat_activity '
+        'WHERE datname = current_database()',
+      );
+      return rows.single[0] as int;
+    });
 
     expect(await countConnections(), 1);
     for (var i = 0; i < 3; i++) {
@@ -36,11 +38,11 @@ void main() {
 
 class _TestServiceProvider extends ServiceProvider {
   _TestServiceProvider(this.databaseConfig)
-      : super(
-          env: DevEnv(),
-          cryptoService: CryptoService(),
-          emailService: MockEmailService(),
-        );
+    : super(
+        env: DevEnv(),
+        cryptoService: CryptoService(),
+        emailService: MockEmailService(),
+      );
 
   final DatabaseConfig databaseConfig;
 

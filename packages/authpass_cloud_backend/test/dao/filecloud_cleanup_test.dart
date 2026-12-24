@@ -63,14 +63,17 @@ void main() {
       {
         final cleaned = await endpoint.db.tables.fileCloud.cleanup(endpoint.db);
         _logger.fine('cleaned debug: $cleaned');
-        final debug = await endpoint.db.tables.fileCloud
-            .listFileContentDebug(endpoint.db);
+        final debug = await endpoint.db.tables.fileCloud.listFileContentDebug(
+          endpoint.db,
+        );
         for (final v in debug) {
           _logger.fine(
-              'VERSION: ${(v.versionSignificance?.name ?? '').padLeft(15)}: ${now.difference(v.createdAt)}');
+            'VERSION: ${(v.versionSignificance?.name ?? '').padLeft(15)}: ${now.difference(v.createdAt)}',
+          );
         }
-        final stats =
-            await endpoint.db.tables.fileCloud.countStats(endpoint.db);
+        final stats = await endpoint.db.tables.fileCloud.countStats(
+          endpoint.db,
+        );
         expect(stats.fileCount, 1);
         expect(stats.fileContentCount, 22);
       }
@@ -80,8 +83,9 @@ void main() {
       now = now.add(const Duration(hours: 25));
       {
         await endpoint.db.tables.fileCloud.cleanup(endpoint.db);
-        final stats =
-            await endpoint.db.tables.fileCloud.countStats(endpoint.db);
+        final stats = await endpoint.db.tables.fileCloud.countStats(
+          endpoint.db,
+        );
         expect(stats.fileCount, 1);
         expect(stats.fileContentCount, 11);
       }
@@ -90,16 +94,18 @@ void main() {
       now = now.add(const Duration(days: 5 * 365));
       {
         await endpoint.db.tables.fileCloud.cleanup(endpoint.db);
-        final stats =
-            await endpoint.db.tables.fileCloud.countStats(endpoint.db);
+        final stats = await endpoint.db.tables.fileCloud.countStats(
+          endpoint.db,
+        );
         expect(stats.fileCount, 1);
         expect(stats.fileContentCount, 2);
       }
     });
   });
 
-  endpointTest('cleanup keeps the version before the current one',
-      (endpoint) async {
+  endpointTest('cleanup keeps the version before the current one', (
+    endpoint,
+  ) async {
     var now = DateTime.utc(2024, 3, 11, 9);
     await withClock(Clock(() => now), () async {
       final fileCloud = endpoint.db.tables.fileCloud;

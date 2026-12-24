@@ -7,18 +7,22 @@ import 'package:shelf/shelf.dart' as shelf;
 final _logger = Logger('authpass.exception_middleware');
 
 typedef OpenApiExceptionTransformer = String Function(
-    OpenApiResponseException e);
+  OpenApiResponseException e,
+);
 
 shelf.Middleware handleOpenApiException(Env env) {
-  return _handleOpenApiExceptions((e) => genericErrorContent(
-        env,
-        e.message,
-        title: e.status == OpenApiHttpStatus.badRequest ? 'Bad Request' : null,
-      ));
+  return _handleOpenApiExceptions(
+    (e) => genericErrorContent(
+      env,
+      e.message,
+      title: e.status == OpenApiHttpStatus.badRequest ? 'Bad Request' : null,
+    ),
+  );
 }
 
 shelf.Middleware _handleOpenApiExceptions(
-    OpenApiExceptionTransformer transform) {
+  OpenApiExceptionTransformer transform,
+) {
   return (shelf.Handler innerHandler) {
     return (shelf.Request request) async {
       try {

@@ -34,7 +34,8 @@ final _logger = Logger('endpoint_test');
 // class MockRecaptchaService extends Mock implements RecaptchaService {}
 
 typedef EndpointTesterCallback = Future<void> Function(
-    AuthPassCloudImpl endpoint);
+  AuthPassCloudImpl endpoint,
+);
 
 @isTest
 void endpointTest(
@@ -52,9 +53,9 @@ void endpointTest(
           final env = DevEnv();
           final cryptoService = CryptoService();
           final request = MockOpenApiRequest();
-          when(request
-                  .headerParameter(argThat(equalsIgnoringCase('user-agent'))))
-              .thenReturn(['unit test']);
+          when(
+            request.headerParameter(argThat(equalsIgnoringCase('user-agent'))),
+          ).thenReturn(['unit test']);
           final serviceProvider = ServiceProvider(
             env: env,
             cryptoService: cryptoService,
@@ -81,12 +82,16 @@ void endpointTest(
 @GenerateMocks([OpenApiRequest, EmailService, RecaptchaService])
 class EndpointTestUtil {
   static Future<AuthTokenEntity?> createUserConfirmed(
-      AuthPassCloudImpl endpoint,
-      {String? email}) async {
+    AuthPassCloudImpl endpoint, {
+    String? email,
+  }) async {
     email ??= Faker().internet.email();
     final db = endpoint.db;
-    final confirm =
-        await db.tables.user.insertUser(endpoint.db, email, 'unit test');
+    final confirm = await db.tables.user.insertUser(
+      endpoint.db,
+      email,
+      'unit test',
+    );
     await endpoint.repository.user.confirmEmailAddress(confirm.token);
     when(endpoint.request.headerParameter('Authorization'))
         .thenReturn(['Bearer ${confirm.authToken!.token}']);
@@ -97,8 +102,10 @@ class EndpointTestUtil {
     when(endpoint.request.headerParameter('Authorization')).thenReturn(['']);
   }
 
-  static Future<MailboxEntity> createUserWithMailbox(AuthPassCloudImpl endpoint,
-      {String? email}) async {
+  static Future<MailboxEntity> createUserWithMailbox(
+    AuthPassCloudImpl endpoint, {
+    String? email,
+  }) async {
     final authToken = await createUserConfirmed(endpoint, email: email);
     if (authToken == null) {
       throw StateError('Must not be null.');
@@ -116,12 +123,16 @@ class EndpointTestUtil {
     //   address: address,
     //   clientEntryUuid: '',
     // );
-    return (await endpoint.db.tables.email
-        .findMailbox(endpoint.db, address: address))!;
+    return (await endpoint.db.tables.email.findMailbox(
+      endpoint.db,
+      address: address,
+    ))!;
   }
 
   static Future<ApiUuid> createMessage(
-      AuthPassCloudImpl endpoint, MailboxEntity mailbox) async {
+    AuthPassCloudImpl endpoint,
+    MailboxEntity mailbox,
+  ) async {
     return await endpoint.db.tables.email.insertMessage(
       endpoint.db,
       mailbox: mailbox,
@@ -138,8 +149,8 @@ extension on AuthPassCloudImpl {
     int? emailUnconfirmed,
   }) async {
     final status = await checkStatusPost(
-            xSecret: serviceProvider.env.config.secrets.systemStatusSecret)
-        .requireSuccess();
+      xSecret: serviceProvider.env.config.secrets.systemStatusSecret,
+    ).requireSuccess();
     if (userConfirmed != null) {
       expect(status.user.userConfirmed, userConfirmed);
     }
@@ -156,14 +167,15 @@ void main() {
     await endpoint.expectSystemStatus(userConfirmed: 0, emailUnconfirmed: 0);
     final emailService =
         endpoint.serviceProvider.emailService as MockEmailService;
-    final registerResponse =
-        await endpoint.userRegisterPost(RegisterRequest(email: 'a@b.com'));
-    final captured =
-        verify(emailService.sendEmailConfirmationToken(captureAny, captureAny))
-            .captured;
+    final registerResponse = await endpoint.userRegisterPost(
+      RegisterRequest(email: 'a@b.com'),
+    );
+    final captured = verify(
+      emailService.sendEmailConfirmationToken(captureAny, captureAny),
+    ).captured;
     expect(captured, ['a@b.com', matches('^http.+')]);
-    final emailToken =
-        Uri.parse(captured[1] as String).queryParameters['token']!;
+    final emailToken = Uri.parse(captured[1] as String)
+        .queryParameters['token']!;
     verifyNoMoreInteractions(emailService);
 
     when(endpoint.request.headerParameter('Authorization'))
@@ -183,7 +195,8 @@ void main() {
         .thenAnswer((realInvocation) async => true);
 
     await endpoint.emailConfirmPost(
-        EmailConfirmPostSchema(token: emailToken, gRecaptchaResponse: ''));
+      EmailConfirmPostSchema(token: emailToken, gRecaptchaResponse: ''),
+    );
 
     {
       final status = (await endpoint.emailStatusGet()).requireSuccess();
@@ -225,8 +238,9 @@ void main() {
         message: 'Ipsum',
       );
 
-      final body =
-          await endpoint.mailboxMessageGet(messageId: id).requireSuccess();
+      final body = await endpoint
+          .mailboxMessageGet(messageId: id)
+          .requireSuccess();
       expect(body, 'Ipsum');
     });
     endpointTest('mark as read', (endpoint) async {
@@ -274,16 +288,22 @@ void main() {
       final status = await endpoint.statusGet().requireSuccess();
       expect(status.mail.messagesUnread, 4);
       await endpoint
-          .mailMassupdatePost(MailMassupdatePostSchema(
-              filter: MailMassupdatePostSchemaFilter.all, isRead: true))
+          .mailMassupdatePost(
+            MailMassupdatePostSchema(
+              filter: MailMassupdatePostSchemaFilter.all,
+              isRead: true,
+            ),
+          )
           .requireSuccess();
       final statusAfter = await endpoint.statusGet().requireSuccess();
       expect(statusAfter.mail.messagesUnread, 0);
     });
     endpointTest('delete user', (endpoint) async {
       final e1 = Faker().internet.email();
-      final mailbox =
-          await EndpointTestUtil.createUserWithMailbox(endpoint, email: e1);
+      final mailbox = await EndpointTestUtil.createUserWithMailbox(
+        endpoint,
+        email: e1,
+      );
       await endpoint.repository.email.createAddress(
         mailbox.user,
         label: '',
@@ -299,33 +319,42 @@ void main() {
       {
         final bytes = Uint8List.fromList([1, 2, 3]);
         // create some files with a few variants for the first user..
-        final f = await endpoint.repository.fileCloud
-            .createFile(mailbox.user, 'test.txt', bytes);
-        final f2 = await endpoint.repository.fileCloud.updateFile(mailbox.user,
-            fileToken: f.fileToken,
-            versionToken: f.versionToken,
-            bytes: Uint8List.fromList([1, 2, 3]));
-        await endpoint.repository.fileCloud.updateFile(mailbox.user,
-            fileToken: f2.fileToken,
-            versionToken: f2.versionToken,
-            bytes: Uint8List.fromList([1, 2, 3]));
+        final f = await endpoint.repository.fileCloud.createFile(
+          mailbox.user,
+          'test.txt',
+          bytes,
+        );
+        final f2 = await endpoint.repository.fileCloud.updateFile(
+          mailbox.user,
+          fileToken: f.fileToken,
+          versionToken: f.versionToken,
+          bytes: Uint8List.fromList([1, 2, 3]),
+        );
+        await endpoint.repository.fileCloud.updateFile(
+          mailbox.user,
+          fileToken: f2.fileToken,
+          versionToken: f2.versionToken,
+          bytes: Uint8List.fromList([1, 2, 3]),
+        );
 
         // create attachment
         final a1 = await endpoint.repository.fileCloud.createAttachment(
-            mailbox.user,
-            bytes: bytes,
-            fileName: 'attachment.txt',
-            fileToken: f2.fileToken);
+          mailbox.user,
+          bytes: bytes,
+          fileName: 'attachment.txt',
+          fileToken: f2.fileToken,
+        );
         await endpoint.repository.fileCloud.touchAttachment(
           mailbox.user,
           fileToken: f.fileToken,
           attachmentIds: [a1],
         );
         final a2 = await endpoint.repository.fileCloud.createAttachment(
-            mailbox.user,
-            bytes: bytes,
-            fileName: 'attachment.txt',
-            fileToken: f2.fileToken);
+          mailbox.user,
+          bytes: bytes,
+          fileName: 'attachment.txt',
+          fileToken: f2.fileToken,
+        );
         await endpoint.repository.fileCloud.touchAttachment(
           mailbox.user,
           fileToken: f.fileToken,
@@ -334,13 +363,17 @@ void main() {
 
         // also create a file for the second user.
         final u2f1 = await endpoint.repository.fileCloud.createFile(
-            mailbox2.user, 'test2.txt', Uint8List.fromList([1, 2, 3]));
+          mailbox2.user,
+          'test2.txt',
+          Uint8List.fromList([1, 2, 3]),
+        );
         // create attachment for second user.
         final u2a1 = await endpoint.repository.fileCloud.createAttachment(
-            mailbox2.user,
-            bytes: bytes,
-            fileName: 'attachment.txt',
-            fileToken: u2f1.fileToken);
+          mailbox2.user,
+          bytes: bytes,
+          fileName: 'attachment.txt',
+          fileToken: u2f1.fileToken,
+        );
         await endpoint.repository.fileCloud.touchAttachment(
           mailbox.user,
           fileToken: u2f1.fileToken,
@@ -355,8 +388,13 @@ void main() {
 
         final status = await endpoint
             .checkStatusPost(
-                xSecret: endpoint
-                    .serviceProvider.env.config.secrets.systemStatusSecret)
+              xSecret: endpoint
+                  .serviceProvider
+                  .env
+                  .config
+                  .secrets
+                  .systemStatusSecret,
+            )
             .requireSuccess();
         expect(status.fileCloud.attachmentCount, 3);
         expect(status.fileCloud.fileCount, 2);
@@ -364,37 +402,43 @@ void main() {
       }
 
       {
-        final mailboxCount =
-            await endpoint.db.tables.email.countMailbox(endpoint.db);
+        final mailboxCount = await endpoint.db.tables.email.countMailbox(
+          endpoint.db,
+        );
         expect(mailboxCount.mailboxCount, 3);
       }
 
       final emailService =
           endpoint.serviceProvider.emailService as MockEmailService;
       await endpoint.userDeletePost(UserDeletePostSchema(email: e1));
-      final captured = verify(emailService
-              .sendEmailConfirmationForUserDeleteToken(captureAny, captureAny))
-          .captured;
+      final captured = verify(
+        emailService.sendEmailConfirmationForUserDeleteToken(
+          captureAny,
+          captureAny,
+        ),
+      ).captured;
       expect(captured, [e1, matches('^http.+')]);
-      final emailToken =
-          Uri.parse(captured[1] as String).queryParameters['token']!;
+      final emailToken = Uri.parse(captured[1] as String)
+          .queryParameters['token']!;
       final recaptchaService =
           endpoint.serviceProvider.recaptchaService as MockRecaptchaService;
 
       when(recaptchaService.verify(any, any))
           .thenAnswer((realInvocation) async => true);
       final result = await endpoint.userDeleteConfirmPost(
-          UserDeleteConfirmPostSchema(
-              token: emailToken, gRecaptchaResponse: ''));
+        UserDeleteConfirmPostSchema(token: emailToken, gRecaptchaResponse: ''),
+      );
       expect(result.status, 200);
-      final mailboxCount =
-          await endpoint.db.tables.email.countMailbox(endpoint.db);
+      final mailboxCount = await endpoint.db.tables.email.countMailbox(
+        endpoint.db,
+      );
       expect(mailboxCount.mailboxCount, 1);
 
       final status = await endpoint
           .checkStatusPost(
-              xSecret: endpoint
-                  .serviceProvider.env.config.secrets.systemStatusSecret)
+            xSecret:
+                endpoint.serviceProvider.env.config.secrets.systemStatusSecret,
+          )
           .requireSuccess();
       // 1 attachment was touched by both users, so it should still remain available.
       expect(status.fileCloud.attachmentCount, 2);
@@ -411,8 +455,9 @@ void main() {
       await endpoint.mailboxMessageMarkRead(messageId: id);
       final status = await endpoint
           .checkStatusPost(
-              xSecret: endpoint
-                  .serviceProvider.env.config.secrets.systemStatusSecret)
+            xSecret:
+                endpoint.serviceProvider.env.config.secrets.systemStatusSecret,
+          )
           .requireSuccess();
       expect(status.mailbox.messageCount, 2);
       expect(status.mailbox.messageReadCount, 1);

@@ -1,11 +1,11 @@
 class EnumUtil<T> {
   EnumUtil(List<T> enumValues)
-      : _toStringMapping = {
-          for (var v in enumValues) v: v.toString().split('.').last // NON-NLS
-        },
-        _toEnumMapping = {
-          for (var v in enumValues) v.toString().split('.').last: v // NON-NLS
-        };
+    : _toStringMapping = {
+        for (var v in enumValues) v: v.toString().split('.').last, // NON-NLS
+      },
+      _toEnumMapping = {
+        for (var v in enumValues) v.toString().split('.').last: v, // NON-NLS
+      };
 
   final Map<T, String> _toStringMapping;
   final Map<String, T> _toEnumMapping;

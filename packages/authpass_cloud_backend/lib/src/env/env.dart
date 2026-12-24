@@ -30,24 +30,32 @@ class EmptySecrets implements SecretsConfig {
 
 class BuildInfo {
   static const host = String.fromEnvironment('HOST', defaultValue: 'unknown');
-  static const date =
-      String.fromEnvironment('BUILD_DATE', defaultValue: 'unknown');
-  static const number =
-      String.fromEnvironment('BUILD_NUMBER', defaultValue: '-1');
+  static const date = String.fromEnvironment(
+    'BUILD_DATE',
+    defaultValue: 'unknown',
+  );
+  static const number = String.fromEnvironment(
+    'BUILD_NUMBER',
+    defaultValue: '-1',
+  );
 
-  static String asString() => 'AuthPass Backend '
+  static String asString() =>
+      'AuthPass Backend '
       '(Build $number from $date @ $host)';
 }
 
 abstract class Env {
   Env() {
-    assert((() {
-      assertEnabled = true;
-      return true;
-    })());
+    assert(
+      (() {
+        assertEnabled = true;
+        return true;
+      })(),
+    );
     if (!assertEnabled && debug) {
       _logger.warning(
-          'Assertions are disabled, but you still use dev environment');
+        'Assertions are disabled, but you still use dev environment',
+      );
     }
   }
 
@@ -73,13 +81,10 @@ class DevEnv extends Env {
 
   @override
   final config = ConfigFileRoot(
-      mailbox: MailboxConfig(
-        defaultHost: 'localhost',
-      ),
-      http: HttpConfig.defaults(),
-      email: EmailConfig(
-        fromAddress: 'fake@address.com',
-      ),
-      secrets: EmptySecrets(),
-      database: DatabaseConfig.fromEnvironment());
+    mailbox: MailboxConfig(defaultHost: 'localhost'),
+    http: HttpConfig.defaults(),
+    email: EmailConfig(fromAddress: 'fake@address.com'),
+    secrets: EmptySecrets(),
+    database: DatabaseConfig.fromEnvironment(),
+  );
 }

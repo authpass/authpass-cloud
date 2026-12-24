@@ -13,14 +13,16 @@ void main() {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(server.close);
     final connectionClosed = Completer<void>();
-    server.listen((socket) => socket.listen(
-          (_) {},
-          onError: (Object _) {},
-          onDone: () {
-            socket.destroy();
-            connectionClosed.complete();
-          },
-        ));
+    server.listen(
+      (socket) => socket.listen(
+        (_) {},
+        onError: (Object _) {},
+        onDone: () {
+          socket.destroy();
+          connectionClosed.complete();
+        },
+      ),
+    );
 
     final bi = BestIcon(requestTimeout: requestTimeout);
     await expectLater(
@@ -40,8 +42,10 @@ void main() {
       switch (request.uri.path) {
         case '/':
           response.headers.contentType = ContentType.html;
-          response.write('<link rel="icon" href="/ok.png">'
-              '<link rel="icon" href="/silent.png">');
+          response.write(
+            '<link rel="icon" href="/ok.png">'
+            '<link rel="icon" href="/silent.png">',
+          );
         case '/ok.png':
           response.headers.contentType = ContentType('image', 'png');
           response.add(PngEncoder().encode(Image(width: 4, height: 4)));
@@ -55,8 +59,9 @@ void main() {
 
     final bi = BestIcon(requestTimeout: requestTimeout);
     addTearDown(bi.dispose);
-    final result =
-        await bi.fetchImages(Uri.parse('http://127.0.0.1:${server.port}/'));
+    final result = await bi.fetchImages(
+      Uri.parse('http://127.0.0.1:${server.port}/'),
+    );
     expect(result.images.map((image) => image.fileName), ['ok.png']);
   });
 }

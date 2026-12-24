@@ -25,7 +25,7 @@ const _defaultMethodsList = [
   'OPTIONS',
   'PATCH',
   'POST',
-  'PUT'
+  'PUT',
 ];
 
 typedef OriginChecker = bool Function(String origin);
@@ -35,8 +35,9 @@ bool allowAll(String origin) => true;
 OriginChecker originOneOf(List<String> origins) =>
     (origin) => origins.contains(origin);
 
-OriginChecker originOneOfPrefix(List<String> originPrefix) => (origin) =>
-    originPrefix.where((prefix) => origin.startsWith(prefix)).isNotEmpty;
+OriginChecker originOneOfPrefix(List<String> originPrefix) =>
+    (origin) =>
+        originPrefix.where((prefix) => origin.startsWith(prefix)).isNotEmpty;
 
 Middleware corsHeaders({
   Map<String, List<String>>? headers,
@@ -48,13 +49,16 @@ Middleware corsHeaders({
     // ACCESS_CONTROL_ALLOW_ORIGIN: '*',
     ACCESS_CONTROL_EXPOSE_HEADERS: [...?exposeHeaders].join(','),
     ACCESS_CONTROL_ALLOW_CREDENTIALS: 'true',
-    ACCESS_CONTROL_ALLOW_HEADERS:
-        [..._defaultHeadersList, ...?allowHeaders].join(','),
+    ACCESS_CONTROL_ALLOW_HEADERS: [
+      ..._defaultHeadersList,
+      ...?allowHeaders,
+    ].join(','),
     ACCESS_CONTROL_ALLOW_METHODS: _defaultMethodsList.join(','),
     ACCESS_CONTROL_MAX_AGE: '86400',
   };
-  final defaultHeaders =
-      defaultHeadersMap.map((key, value) => MapEntry(key, [value]));
+  final defaultHeaders = defaultHeadersMap.map(
+    (key, value) => MapEntry(key, [value]),
+  );
 
   return (Handler handler) {
     return (Request request) async {

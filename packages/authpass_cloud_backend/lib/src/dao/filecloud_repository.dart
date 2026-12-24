@@ -23,9 +23,16 @@ class FileCloudRepository {
   final Env env;
 
   Future<FileUpdated> createFile(
-      UserEntity user, String fileName, Uint8List bytes) async {
-    return db.tables.fileCloud
-        .insertFile(db, userEntity: user, name: fileName, bytes: bytes);
+    UserEntity user,
+    String fileName,
+    Uint8List bytes,
+  ) async {
+    return db.tables.fileCloud.insertFile(
+      db,
+      userEntity: user,
+      name: fileName,
+      bytes: bytes,
+    );
   }
 
   Future<FileUpdated> updateFile(
@@ -44,10 +51,7 @@ class FileCloudRepository {
   }
 
   /// returns false if file was not found.
-  Future<bool> deleteFile(
-    UserEntity user, {
-    required String fileToken,
-  }) async {
+  Future<bool> deleteFile(UserEntity user, {required String fileToken}) async {
     final file = await db.tables.fileCloud.getFile(
       db,
       user,
@@ -67,8 +71,10 @@ class FileCloudRepository {
     required UserEntity? user,
     required String fileToken,
   }) async {
-    final fc =
-        await db.tables.fileCloud.selectFileContent(db, fileToken: fileToken);
+    final fc = await db.tables.fileCloud.selectFileContent(
+      db,
+      fileToken: fileToken,
+    );
     if (fc == null ||
         (fc.tokenType == FileTokenType.creator && fc.owner != user)) {
       throw NotFoundException('Unable to find file.');
@@ -76,10 +82,15 @@ class FileCloudRepository {
     return fc;
   }
 
-  Future<FileInfo> getFileDetails(UserEntity? user,
-      {required String fileToken}) async {
-    final file =
-        await db.tables.fileCloud.getFile(db, user, fileToken: fileToken);
+  Future<FileInfo> getFileDetails(
+    UserEntity? user, {
+    required String fileToken,
+  }) async {
+    final file = await db.tables.fileCloud.getFile(
+      db,
+      user,
+      fileToken: fileToken,
+    );
     if (file == null) {
       throw NotFoundException('Unable to find file.');
     }
@@ -112,10 +123,15 @@ class FileCloudRepository {
     );
   }
 
-  Future<List<FileTokenInfo>> listFileTokens(UserEntity user,
-      {required String fileToken}) async {
-    final file =
-        await db.tables.fileCloud.getFile(db, user, fileToken: fileToken);
+  Future<List<FileTokenInfo>> listFileTokens(
+    UserEntity user, {
+    required String fileToken,
+  }) async {
+    final file = await db.tables.fileCloud.getFile(
+      db,
+      user,
+      fileToken: fileToken,
+    );
     if (file == null || file.owner != user) {
       throw NotFoundException('Unable to find file.');
     }
@@ -131,8 +147,11 @@ class FileCloudRepository {
     required String fileName,
     required String fileToken,
   }) async {
-    final file =
-        await db.tables.fileCloud.getFile(db, user, fileToken: fileToken);
+    final file = await db.tables.fileCloud.getFile(
+      db,
+      user,
+      fileToken: fileToken,
+    );
     if (file == null) {
       throw NotFoundException('Unable to find file.');
     }
@@ -150,8 +169,11 @@ class FileCloudRepository {
     required String fileToken,
     required List<String> attachmentIds,
   }) async {
-    final file =
-        await db.tables.fileCloud.getFile(db, null, fileToken: fileToken);
+    final file = await db.tables.fileCloud.getFile(
+      db,
+      null,
+      fileToken: fileToken,
+    );
     if (file == null) {
       throw NotFoundException('Unable to find file.');
     }
@@ -168,8 +190,11 @@ class FileCloudRepository {
     required String fileToken,
     required List<String> attachmentIds,
   }) async {
-    final file =
-        await db.tables.fileCloud.getFile(db, null, fileToken: fileToken);
+    final file = await db.tables.fileCloud.getFile(
+      db,
+      null,
+      fileToken: fileToken,
+    );
     if (file == null) {
       throw NotFoundException('Unable to find file.');
     }
@@ -182,8 +207,10 @@ class FileCloudRepository {
   }
 
   Future<Uint8List> retrieveAttachmentContent(String attachmentId) async {
-    final data = await db.tables.fileCloud
-        .loadAttachment(db, attachmentId: attachmentId);
+    final data = await db.tables.fileCloud.loadAttachment(
+      db,
+      attachmentId: attachmentId,
+    );
     if (data == null) {
       throw NotFoundException('Unable to find attachment.');
     }

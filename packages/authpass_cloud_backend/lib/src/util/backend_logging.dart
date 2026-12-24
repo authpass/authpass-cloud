@@ -48,9 +48,11 @@ class RateLimitedFailureLog {
 T withoutLibraryPrints<T>(T Function() action, {void Function()? onPrint}) =>
     runZoned(
       action,
-      zoneSpecification: ZoneSpecification(print: (_, __, ___, ____) {
-        onPrint?.call();
-      }),
+      zoneSpecification: ZoneSpecification(
+        print: (_, __, ___, ____) {
+          onPrint?.call();
+        },
+      ),
     );
 
 /// Shelf's IO adapter writes parse and asynchronous errors directly to

@@ -68,7 +68,8 @@ function onReturnCallback() {
 }
 </script>
 ''',
-    body: () => '''
+    body: () =>
+        '''
     <form action="?" method="POST">
       <input type="hidden" name="token" value="$token" />
       <h2>Confirm your email address</h2>
@@ -80,28 +81,33 @@ function onReturnCallback() {
 }
 
 String emailConfirmationSuccess(Env env) {
-  return pageScaffold(env,
-      body: () => ''' 
+  return pageScaffold(
+    env,
+    body: () => ''' 
 <p>Successfully confirmed your email address. Please go back to AuthPass app. 
 You are now successfully authenticated.</p>
-''');
+''',
+  );
 }
 
 String emailConfirmationTokenError(Env env) {
-  return pageScaffold(env,
-      body: () => '''
+  return pageScaffold(
+    env,
+    body: () => '''
 <p>
 <strong>Invalid email token</strong>: Token was not found, or it was already confirmed.
 </p>
 <p>
   If the problem persists <a href="https://forum.authpass.app/c/user-help/error-reports/11" target="_blank">please contact support</a>.
 </p>
-''');
+''',
+  );
 }
 
 String deleteUserByEmailFormInput(Env env) {
-  return pageScaffold(env,
-      body: () => '''
+  return pageScaffold(
+    env,
+    body: () => '''
   <h1>AuthPass Cloud: Delete user data</h1> 
 <p>
 To delete your user account please enter your email address.
@@ -111,16 +117,19 @@ To delete your user account please enter your email address.
 <input type="email" name="email" placeholder="your.email@address.com" />
 <input type="submit" value="Delete account" />
 </form>
-''');
+''',
+  );
 }
 
 String deleteUserEmailVerificationSent(Env env) {
-  return pageScaffold(env,
-      body: () => '''
+  return pageScaffold(
+    env,
+    body: () => '''
 <p>
   To delete your email address check your emails and click the link in the email to confirm your email address.
 </p>
-''');
+''',
+  );
 }
 
 String deleteUserEmailConfirmationPage(Env env, String? token) {
@@ -133,7 +142,8 @@ function onReturnCallback() {
 }
 </script>
 ''',
-    body: () => '''
+    body: () =>
+        '''
     <form action="?" method="POST">
       <input type="hidden" name="token" value="$token" />
       <h2>Delete your account</h2>
@@ -145,17 +155,22 @@ function onReturnCallback() {
 }
 
 String deleteUserSuccessPage(Env env, EmailEntity email) {
-  return pageScaffold(env,
-      body: () => '''
+  return pageScaffold(
+    env,
+    body: () => '''
 <strong>Successfully deleted user data.</strong>
-  ''');
+  ''',
+  );
 }
 
 const _htmlEscape = HtmlEscape(HtmlEscapeMode.element);
 
 String genericErrorContent(Env env, String message, {String? title}) {
-  return pageScaffold(env,
-      body: () => '''
+  return pageScaffold(
+    env,
+    body: () =>
+        '''
           <h2>${title ?? 'Error while processing request'}</h2>
-          <p>${_htmlEscape.convert(message)}</p>''');
+          <p>${_htmlEscape.convert(message)}</p>''',
+  );
 }

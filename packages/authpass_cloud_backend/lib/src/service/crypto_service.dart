@@ -6,11 +6,7 @@ import 'package:uuid/data.dart';
 import 'package:uuid/rng.dart';
 import 'package:uuid/uuid.dart';
 
-enum TokenType {
-  emailConfirm,
-  authToken,
-  fileToken,
-}
+enum TokenType { emailConfirm, authToken, fileToken }
 
 int _tokenTypeByteLength(TokenType type) {
   // since these are byte lengths, and we *always* use the base64 encoded
@@ -31,17 +27,18 @@ class CryptoService {
   final Random _random = Random.secure();
   final Uuid _uuid = Uuid(goptions: GlobalOptions(CryptoRNG()));
 
-//  static const _ADDRESS_LENGTH = 32;
+  //  static const _ADDRESS_LENGTH = 32;
   // for now limit length to 10 characters, that should be more than enough.
   static const _ADDRESS_LENGTH = 10;
-//  static const _ADDRESS_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789._-+';
+  //  static const _ADDRESS_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789._-+';
   static const _ADDRESS_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
   String createSecureUuid() => _uuid.v4();
 
   String createSecureToken({int? length, required TokenType type}) {
-    final byteLength =
-        length == null ? _tokenTypeByteLength(type) : length ~/ 4 * 3;
+    final byteLength = length == null
+        ? _tokenTypeByteLength(type)
+        : length ~/ 4 * 3;
     final list = Uint8List(byteLength);
     for (var i = 0; i < byteLength; i++) {
       list[i] = _random.nextInt(256);
@@ -52,10 +49,14 @@ class CryptoService {
   }
 
   String createRandomAddress() {
-    final address = String.fromCharCodes(Iterable.generate(
+    final address = String.fromCharCodes(
+      Iterable.generate(
         _ADDRESS_LENGTH,
-        (_) => _ADDRESS_CHARACTERS
-            .codeUnitAt(_random.nextInt(_ADDRESS_CHARACTERS.length))));
+        (_) => _ADDRESS_CHARACTERS.codeUnitAt(
+          _random.nextInt(_ADDRESS_CHARACTERS.length),
+        ),
+      ),
+    );
     return address;
   }
 }

@@ -68,7 +68,7 @@ enum FileTokenType {
 final _fileTokenTypeReadWrite = [
   FileTokenType.creator,
   FileTokenType.user,
-  FileTokenType.share
+  FileTokenType.share,
 ];
 
 final fileTokenTypeUtil = EnumUtil(FileTokenType.values);
