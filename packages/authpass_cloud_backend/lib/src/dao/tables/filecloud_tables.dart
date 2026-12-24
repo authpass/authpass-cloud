@@ -696,6 +696,11 @@ class FileCloudTable extends TableBase with TableConstants {
     });
   }
 
+  /// Deletes versions up to [significance] which are older than [duration].
+  ///
+  /// The age counts from when a version was created, so it could be deleted
+  /// right after it was replaced. Therefore the version before the current one
+  /// is always kept, unless the user deleted the file.
   Future<int> _cleanup(DatabaseTransactionBase db,
       VersionSignificance significance, Duration duration) async {
     return await db.execute(
@@ -706,6 +711,12 @@ class FileCloudTable extends TableBase with TableConstants {
       OR fc.$_columnSignificance <= @significance
     ) AND fc.$columnCreatedAt < @until
     AND NOT EXISTS (SELECT FROM $TABLE_FILE f WHERE f.$_columnLastContentId = fc.$columnId)
+    AND NOT EXISTS (
+      SELECT FROM $TABLE_FILE f
+      WHERE f.$columnId = fc.$_columnFileId
+        AND f.$_columnDeletedAt IS NULL
+        AND f.$_columnLastContentCount - 1 = fc.$_columnContentCount
+    )
     ''',
       values: {
         'significance': significance.name,
