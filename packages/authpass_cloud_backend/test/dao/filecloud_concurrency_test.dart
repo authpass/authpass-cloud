@@ -11,7 +11,7 @@ import '../test_utils.dart';
 
 void main() {
   late DatabaseAccess db;
-  late DatabaseAccess saveDb;
+  late DatabaseAccess secondDb;
   late DatabaseAccess monitorDb;
   late UserEntity user;
   late FileUpdated file;
@@ -19,8 +19,8 @@ void main() {
   setUp(() async {
     db = await TestUtils.setUpDatabase();
     addTearDown(() => TestUtils.tearDown(db));
-    saveDb = TestUtils.createDatabaseAccess(db.config);
-    addTearDown(saveDb.dispose);
+    secondDb = TestUtils.createDatabaseAccess(db.config);
+    addTearDown(secondDb.dispose);
     monitorDb = TestUtils.createDatabaseAccess(db.config);
     addTearDown(monitorDb.dispose);
 
@@ -52,10 +52,11 @@ void main() {
         bytes: utf8.encode(content),
       );
 
-  /// Saves the file while the transaction of [change] is not committed yet,
-  /// and expects that the save is rejected as a conflict.
-  Future<void> expectConflictWith(
+  /// Runs [concurrent] on another connection while the transaction of [change]
+  /// is not committed yet, and expects that it has to wait for the commit.
+  Future<void> runDuring(
     Future<void> Function(DatabaseTransaction db) change,
+    Future<void> Function() concurrent,
   ) async {
     final changed = Completer<void>();
     final commit = Completer<void>();
@@ -73,10 +74,7 @@ void main() {
     await Future.any([changed.future, changing]);
 
     // does not see the change yet, and then waits for it.
-    final conflict = expectLater(
-      saveDb.run((db) => save(db, 'late')),
-      throwsA(isA<ConflictException>()),
-    );
+    final second = concurrent();
     Future<Object?> countBlocked() => value(
       'SELECT COUNT(*) FROM pg_stat_activity '
       "WHERE datname = current_database() AND wait_event_type = 'Lock'",
@@ -88,8 +86,20 @@ void main() {
 
     commit.complete();
     await changing;
-    await conflict;
+    await second;
   }
+
+  /// Saves the file while the transaction of [change] is not committed yet,
+  /// and expects that the save is rejected as a conflict.
+  Future<void> expectConflictWith(
+    Future<void> Function(DatabaseTransaction db) change,
+  ) => runDuring(
+    change,
+    () => expectLater(
+      secondDb.run((db) => save(db, 'late')),
+      throwsA(isA<ConflictException>()),
+    ),
+  );
 
   test('file deleted while it is saved', () async {
     await expectConflictWith((db) async {
@@ -110,5 +120,44 @@ void main() {
           db.tables.fileCloud.selectFileContent(db, fileToken: file.fileToken),
     );
     expect(utf8.decode(content!.body), 'first');
+  });
+
+  test('two users of an attachment deleted at the same time', () async {
+    // both used the attachment in the file of [user], who still needs it.
+    final (uploader, other) = await db.run((db) async {
+      final fileCloud = db.tables.fileCloud;
+      Future<UserEntity> createUser(String email) async =>
+          (await db.tables.user.insertUser(
+            db,
+            email,
+            'unit test',
+          )).authToken!.user;
+      final uploader = await createUser('uploader@example.com');
+      final other = await createUser('other@example.com');
+      final details = await fileCloud.getFile(db, fileToken: file.fileToken);
+      final attachment = await fileCloud.insertAttachment(
+        db,
+        userEntity: uploader,
+        fileId: details!.fileId,
+        name: 'foo.bar',
+        bytes: utf8.encode('test'),
+      );
+      await fileCloud.touchAttachment(
+        db,
+        userEntity: other,
+        fileId: details.fileId,
+        attachmentIds: [attachment],
+      );
+      return (uploader, other);
+    });
+
+    await runDuring(
+      (db) => db.tables.fileCloud.deleteAllForUser(db, other),
+      () => secondDb.run(
+        (db) => db.tables.fileCloud.deleteAllForUser(db, uploader),
+      ),
+    );
+    expect(await value('SELECT COUNT(*) FROM filecloud_attachment'), 1);
+    expect(await value('SELECT COUNT(*) FROM filecloud_attachment_touch'), 1);
   });
 }

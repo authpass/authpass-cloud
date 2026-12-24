@@ -802,6 +802,12 @@ class FileCloudTable({required final CryptoService cryptoService})
     DatabaseTransactionBase db,
     UserEntity user,
   ) async {
+    // Only one account is deleted at a time, until the end of the transaction.
+    // Otherwise two users could each rely on the touch of the other one, and
+    // both would be deleted.
+    await db.query(
+      "SELECT 1 FROM pg_advisory_xact_lock(hashtext('filecloud.deleteUser'))",
+    );
     final ret = DbUpdateTracker('filecloud');
     final untouchedAttachmentIds = <String>[];
     // Deletes the touches of all users in files of this user, and the touches
