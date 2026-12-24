@@ -731,8 +731,7 @@ class _User extends Fake implements UserTable {
 class _Files extends Fake implements FileCloudTable {
   @override
   Future<FileInfoDto?> getFile(
-    DatabaseTransactionBase db,
-    UserEntity? user, {
+    DatabaseTransactionBase db, {
     required String fileToken,
   }) async => null;
 }

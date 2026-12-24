@@ -424,7 +424,12 @@ void main() {
         );
         await endpoint.repository.fileCloud.touchAttachment(
           mailbox.user,
-          fileToken: u2f1.fileToken,
+          fileToken: await endpoint.repository.fileCloud.createToken(
+            mailbox2.user,
+            label: 'share',
+            fileToken: u2f1.fileToken,
+            readOnly: true,
+          ),
           attachmentIds: [u2a1],
         );
         // let user 2 also touch file 2

@@ -6,6 +6,7 @@ import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables_enum.dart
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
+import 'package:authpass_cloud_backend/src/util/forbidden_exception.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:logging/logging.dart';
 import 'package:openapi_base/openapi_base.dart';
@@ -36,7 +37,8 @@ class FileCloudRepository({
     required String versionToken,
     required Uint8List bytes,
   }) async {
-    return db.tables.fileCloud.updateFileContent(
+    await _requireFile(user, fileToken: fileToken, forWriting: true);
+    return await db.tables.fileCloud.updateFileContent(
       db,
       userEntity: user,
       fileToken: fileToken,
@@ -45,13 +47,28 @@ class FileCloudRepository({
     );
   }
 
+  /// Finds the file for [fileToken], if [user] is allowed to use that token:
+  /// the creator token only works for the owner of the file, and readonly
+  /// tokens can not be used [forWriting].
+  Future<FileInfoDto> _requireFile(
+    UserEntity? user, {
+    required String fileToken,
+    bool forWriting = false,
+  }) async {
+    final file = await db.tables.fileCloud.getFile(db, fileToken: fileToken);
+    if (file == null ||
+        (file.tokenType == FileTokenType.creator && file.owner != user)) {
+      throw NotFoundException('Unable to find file.');
+    }
+    if (forWriting && file.tokenType.isReadOnly) {
+      throw ForbiddenException('This file is readonly.');
+    }
+    return file;
+  }
+
   /// returns false if file was not found.
   Future<bool> deleteFile(UserEntity user, {required String fileToken}) async {
-    final file = await db.tables.fileCloud.getFile(
-      db,
-      user,
-      fileToken: fileToken,
-    );
+    final file = await db.tables.fileCloud.getFile(db, fileToken: fileToken);
     if (file == null) {
       return false;
     }
@@ -81,14 +98,7 @@ class FileCloudRepository({
     UserEntity? user, {
     required String fileToken,
   }) async {
-    final file = await db.tables.fileCloud.getFile(
-      db,
-      user,
-      fileToken: fileToken,
-    );
-    if (file == null) {
-      throw NotFoundException('Unable to find file.');
-    }
+    final file = await _requireFile(user, fileToken: fileToken);
     return file.fileInfo;
   }
 
@@ -103,12 +113,9 @@ class FileCloudRepository({
     required bool readOnly,
   }) async {
     final type = readOnly ? FileTokenType.shareReadonly : FileTokenType.share;
-    final f = await db.tables.fileCloud.getFile(db, user, fileToken: fileToken);
-    if (f == null) {
-      throw NotFoundException('Unable to find file.');
-    }
-    if (f.owner.id != user.id) {
-      throw ArgumentError('Only the owner can share a file right now.');
+    final f = await _requireFile(user, fileToken: fileToken);
+    if (f.owner != user) {
+      throw ForbiddenException('Only the owner can share a file right now.');
     }
     return await db.tables.fileCloud.createFileToken(
       db,
@@ -122,11 +129,7 @@ class FileCloudRepository({
     UserEntity user, {
     required String fileToken,
   }) async {
-    final file = await db.tables.fileCloud.getFile(
-      db,
-      user,
-      fileToken: fileToken,
-    );
+    final file = await db.tables.fileCloud.getFile(db, fileToken: fileToken);
     if (file == null || file.owner != user) {
       throw NotFoundException('Unable to find file.');
     }
@@ -142,14 +145,11 @@ class FileCloudRepository({
     required String fileName,
     required String fileToken,
   }) async {
-    final file = await db.tables.fileCloud.getFile(
-      db,
+    final file = await _requireFile(
       user,
       fileToken: fileToken,
+      forWriting: true,
     );
-    if (file == null) {
-      throw NotFoundException('Unable to find file.');
-    }
     return await db.tables.fileCloud.insertAttachment(
       db,
       userEntity: user,
@@ -164,14 +164,7 @@ class FileCloudRepository({
     required String fileToken,
     required List<String> attachmentIds,
   }) async {
-    final file = await db.tables.fileCloud.getFile(
-      db,
-      null,
-      fileToken: fileToken,
-    );
-    if (file == null) {
-      throw NotFoundException('Unable to find file.');
-    }
+    final file = await _requireFile(user, fileToken: fileToken);
     await db.tables.fileCloud.touchAttachment(
       db,
       userEntity: user,
@@ -185,14 +178,11 @@ class FileCloudRepository({
     required String fileToken,
     required List<String> attachmentIds,
   }) async {
-    final file = await db.tables.fileCloud.getFile(
-      db,
-      null,
+    final file = await _requireFile(
+      user,
       fileToken: fileToken,
+      forWriting: true,
     );
-    if (file == null) {
-      throw NotFoundException('Unable to find file.');
-    }
     await db.tables.fileCloud.unlinkAttachment(
       db,
       userEntity: user,
