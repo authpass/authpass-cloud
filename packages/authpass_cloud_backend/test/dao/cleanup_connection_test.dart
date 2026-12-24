@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/server.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
@@ -33,6 +36,37 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     expect(await countConnections(), 1);
+  });
+
+  test('blocked cleanup gives up and closes its connection', () async {
+    final db = await TestUtils.setUpDatabase();
+    addTearDown(() => TestUtils.tearDown(db));
+    final cleanupDb = TestUtils.createDatabaseAccess(db.config);
+
+    final locked = Completer<void>();
+    final release = Completer<void>();
+    final blocker = db.run((db) async {
+      await db.execute('LOCK TABLE ${FileCloudTable.tableFileContent}');
+      locked.complete();
+      await release.future;
+    });
+    await locked.future;
+
+    final duration = Stopwatch()..start();
+    await expectLater(
+      cleanupDb.run(
+        (db) => db.tables.fileCloud.cleanup(
+          db,
+          timeout: const Duration(seconds: 1),
+        ),
+      ),
+      throwsA(anything),
+    );
+    await cleanupDb.dispose();
+    expect(duration.elapsed, lessThan(const Duration(seconds: 10)));
+
+    release.complete();
+    await blocker;
   });
 }
 

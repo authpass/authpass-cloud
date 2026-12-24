@@ -135,7 +135,7 @@ class Server extends BackendServer {
         await databaseAccess
             .run((db) async {
               _logger.fine('Running fileCloud cleanup.');
-              await db.tables.fileCloud.cleanup(db);
+              await db.tables.fileCloud.cleanup(db, timeout: _cleanupTimeout);
             })
             .timeout(_cleanupTimeout);
       } finally {
