@@ -6,8 +6,10 @@
 #
 #   1. its name looks like a release artifact (known prefix + version + known
 #      extension, see artifact-push.php);
-#   2. it is older than --age-days (default 60, i.e. ~2 months);
-#   3. nothing references it:
+#   2. it is older than --age-days (default 3, because a busy day can
+#      add more than 10 GB);
+#   3. it is not among the --keep-newest (default 10) builds of its kind;
+#   4. nothing references it:
 #        a. no symlink in the artifacts dir points at it
 #           (authpass-latest.msix, authpass-linux-stable.deb, ...),
 #        b. no "<prefix>latest<ext>.txt" / "<prefix>stable<ext>.txt" pointer
@@ -17,6 +19,11 @@
 #        d. its version (e.g. "1.9.11_2007") does not appear in any scanned
 #           text file -- this is what keeps the whole stable.txt release set
 #           (release=..., *_files='...-XXX.exe') alive.
+#
+# Every artifact has a "<artifact>.manifest.json" next to it, which contains the
+# name of that artifact. That is not a reference: counting it kept every build
+# forever, and filled the disk in December 2026. A manifest is deleted together
+# with its artifact, or once it is older than --age-days and has none.
 #
 # Everything else is left alone: symlinks, .txt/.xml/.htaccess, and any file
 # that does not parse as an artifact name are never candidates.
@@ -31,8 +38,8 @@
 set -euo pipefail
 
 ARTIFACT_DIR=/home/kahless/public_html/authpass-data/data/artifacts
-AGE_DAYS=60
-KEEP_NEWEST=0
+AGE_DAYS=3
+KEEP_NEWEST=10
 APPLY=0
 SHOW_KEPT=0
 REF_SPECS=()
@@ -43,14 +50,14 @@ usage: artifact-cleanup.sh [options]
 
   -d, --dir DIR           artifacts directory
                           (default: /home/kahless/public_html/authpass-data/data/artifacts)
-  -a, --age-days N        only delete artifacts older than N days (default: 60)
+  -a, --age-days N        only delete artifacts older than N days (default: 3)
   -r, --ref PATH[:DEPTH]  additional file/directory to scan for references.
                           May be repeated. Replaces the defaults, which are:
                             <artifacts>:1        (*.txt, .stable.map.txt, appcast.xml)
                             <artifacts>/..:1     (pad.xml, tmpfile.txt, update_stable.sh)
                             <public_html>/authpass:20   (website articles/docs)
   -k, --keep-newest N     additionally always keep the N newest builds of each
-                          artifact family, referenced or not (default: 0 = off)
+                          artifact family, referenced or not (default: 10, 0 = off)
       --show-kept         also list the old artifacts that are being kept, with
                           the reason
       --apply             actually delete (default is a dry run)
@@ -91,6 +98,9 @@ fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+# suffix of the build manifest that travels beside each artifact
+MANIFEST=.manifest.json
 
 # extensions, longest/most specific first
 EXTS=(.tar.gz _amd64.snap .snap .apk .deb .exe .msix .zip .gz)
@@ -156,7 +166,7 @@ for spec in "${REF_SPECS[@]}"; do
         printf '%s\n' "$path" >>"$tmp/ref_files"
         continue
     fi
-    find "$path" -maxdepth "$depth" -type f -size -4M \
+    find "$path" -maxdepth "$depth" -type f -size -4M ! -name "*$MANIFEST" \
         ! -name '*.apk' ! -name '*.deb' ! -name '*.exe' ! -name '*.msix' \
         ! -name '*.snap' ! -name '*.zip' ! -name '*.gz' ! -name '*.png' \
         ! -name '*.jpg' ! -name '*.jpeg' ! -name '*.gif' ! -name '*.ico' \
@@ -171,10 +181,16 @@ find "$ARTIFACT_DIR" -maxdepth 1 -type f -printf '%T@\t%s\t%f\n' >"$tmp/files_me
 
 : >"$tmp/candidates"
 : >"$tmp/groups"
+: >"$tmp/manifests"
 declare -A F_MTIME F_SIZE F_VER
-n_files=0; n_other=0
+n_files=0; n_other=0; n_man=0
 while IFS=$'\t' read -r mtime size name; do
     n_files=$((n_files + 1))
+    if [[ $name == *"$MANIFEST" ]] && artifact_parse "${name%"$MANIFEST"}"; then
+        n_man=$((n_man + 1))
+        printf '%s\t%s\t%s\n' "${mtime%%.*}" "$size" "$name" >>"$tmp/manifests"
+        continue
+    fi
     if ! artifact_parse "$name"; then
         n_other=$((n_other + 1))
         continue
@@ -211,6 +227,8 @@ fi
 cutoff=$(( $(date +%s) - AGE_DAYS * 86400 ))
 : >"$tmp/delete"
 : >"$tmp/kept"
+: >"$tmp/delete_manifests"
+declare -A DELETE
 n_cand=0; n_new=0; n_ref=0; n_del=0; bytes_del=0; bytes_cand=0
 
 while IFS= read -r name; do
@@ -236,7 +254,21 @@ while IFS= read -r name; do
     n_del=$((n_del + 1))
     bytes_del=$((bytes_del + ${F_SIZE[$name]}))
     printf '%s\t%s\n' "${F_SIZE[$name]}" "$name" >>"$tmp/delete"
+    DELETE[$name]=1
 done <"$tmp/candidates"
+
+n_man_del=0
+while IFS=$'\t' read -r mtime size name; do
+    artifact=${name%"$MANIFEST"}
+    [[ -z ${REF_NAME[$name]:-} ]] || continue
+    if [[ -z ${DELETE[$artifact]:-} ]]; then
+        # still has its artifact, or could be waiting for it
+        [[ -z ${F_SIZE[$artifact]:-} && $mtime -le $cutoff ]] || continue
+    fi
+    n_man_del=$((n_man_del + 1))
+    bytes_del=$((bytes_del + size))
+    printf '%s\t%s\n' "$size" "$name" >>"$tmp/delete_manifests"
+done <"$tmp/manifests"
 
 # -------------------------------------------------------------------- report
 
@@ -248,7 +280,9 @@ echo "files in dir  : $n_files ($n_other non-artifact, never touched)"
 echo "artifacts     : $n_cand ($(human $bytes_cand))"
 echo "  too recent  : $n_new"
 echo "  referenced  : $n_ref"
-echo "  deletable   : $n_del ($(human $bytes_del))"
+echo "  deletable   : $n_del ($(human $bytes_del) with manifests)"
+echo "manifests     : $n_man"
+echo "  deletable   : $n_man_del"
 echo
 
 if [[ $SHOW_KEPT -eq 1 && -s $tmp/kept ]]; then
@@ -257,7 +291,7 @@ if [[ $SHOW_KEPT -eq 1 && -s $tmp/kept ]]; then
     echo
 fi
 
-if [[ $n_del -eq 0 ]]; then
+if [[ $((n_del + n_man_del)) -eq 0 ]]; then
     echo "nothing to delete."
     exit 0
 fi
@@ -270,6 +304,7 @@ fi
 sort -k2,2 "$tmp/delete" | while IFS=$'\t' read -r size name; do
     printf '  %10s  %s\n' "$(human "$size")" "$name"
 done
+echo "  and $n_man_del manifests"
 
 if [[ $APPLY -eq 0 ]]; then
     echo
@@ -295,5 +330,5 @@ while IFS=$'\t' read -r size name; do
     else
         echo "failed to delete: $name" >&2
     fi
-done <"$tmp/delete"
-echo "deleted $n_del files, freed $(human $freed)."
+done < <(cat "$tmp/delete" "$tmp/delete_manifests")
+echo "deleted $n_del artifacts and $n_man_del manifests, freed $(human $freed)."
