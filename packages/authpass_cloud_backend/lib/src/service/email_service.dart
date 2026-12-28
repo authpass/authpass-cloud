@@ -18,6 +18,13 @@ abstract class EmailService {
     required String device,
     required bool isNew,
   });
+
+  /// Tells that [device] is signed in now. The page at [url] ends that.
+  Future<void> sendNewDevice(
+    String recipient,
+    String url, {
+    required String device,
+  });
   Future<void> sendEmailConfirmationForUserDeleteToken(
     String recipient,
     String url,
@@ -53,6 +60,28 @@ abstract class EmailServiceImpl extends EmailService {
           'The link works once, within one hour.',
           'Not you? Ignore this email, and nobody gets in.',
         ],
+      ),
+    );
+  }
+
+  @override
+  Future<void> sendNewDevice(
+    String recipient,
+    String url, {
+    required String device,
+  }) async {
+    await sendEmail(
+      recipient: recipient,
+      email: EmailText(
+        subject: 'New device in your AuthPass Cloud account',
+        intro: [
+          '$device is signed in to your AuthPass Cloud account now.',
+          'Was this you? Then there is nothing to do.',
+          'Not you? Sign it out on this page:',
+        ],
+        button: 'Open the page',
+        url: url,
+        outro: ['The link works once, within three days.'],
       ),
     );
   }

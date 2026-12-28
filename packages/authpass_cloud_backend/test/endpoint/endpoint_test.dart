@@ -64,7 +64,11 @@ void endpointTest(
             db,
             RepositoryProviderImpl(serviceProvider, db),
           );
-          await callback(endpoint);
+          try {
+            await callback(endpoint);
+          } finally {
+            await serviceProvider.background.idle();
+          }
         });
       } finally {
         await TestUtils.tearDown(db);

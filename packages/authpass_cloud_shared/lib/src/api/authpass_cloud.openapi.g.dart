@@ -128,13 +128,88 @@ Map<String, dynamic> _$UserEmailToJson(UserEmail instance) => <String, dynamic>{
 };
 
 UserInfo _$UserInfoFromJson(Map<String, dynamic> json) => UserInfo(
+  id: _$JsonConverterFromJson<String, ApiUuid>(
+    json['id'],
+    const ApiUuidJsonConverter().fromJson,
+  ),
   emails: (json['emails'] as List<dynamic>)
       .map((e) => UserEmail.fromJson(e as Map<String, dynamic>))
       .toList(),
 );
 
 Map<String, dynamic> _$UserInfoToJson(UserInfo instance) => <String, dynamic>{
+  'id': ?_$JsonConverterToJson<String, ApiUuid>(
+    instance.id,
+    const ApiUuidJsonConverter().toJson,
+  ),
   'emails': instance.emails,
+};
+
+Value? _$JsonConverterFromJson<Json, Value>(
+  Object? json,
+  Value? Function(Json json) fromJson,
+) => json == null ? null : fromJson(json as Json);
+
+Json? _$JsonConverterToJson<Json, Value>(
+  Value? value,
+  Json? Function(Value value) toJson,
+) => value == null ? null : toJson(value);
+
+UserDevice _$UserDeviceFromJson(Map<String, dynamic> json) => UserDevice(
+  id: const ApiUuidJsonConverter().fromJson(json['id'] as String),
+  system: $enumDecode(_$UserDeviceSystemEnumMap, json['system']),
+  appVersion: json['appVersion'] as String?,
+  signedInAt: DateTime.parse(json['signedInAt'] as String),
+  lastUsedAt: json['lastUsedAt'] == null
+      ? null
+      : DateTime.parse(json['lastUsedAt'] as String),
+  isCurrent: json['isCurrent'] as bool,
+);
+
+Map<String, dynamic> _$UserDeviceToJson(UserDevice instance) =>
+    <String, dynamic>{
+      'id': const ApiUuidJsonConverter().toJson(instance.id),
+      'system': _$UserDeviceSystemEnumMap[instance.system]!,
+      'appVersion': ?instance.appVersion,
+      'signedInAt': instance.signedInAt.toIso8601String(),
+      'lastUsedAt': ?instance.lastUsedAt?.toIso8601String(),
+      'isCurrent': instance.isCurrent,
+    };
+
+const _$UserDeviceSystemEnumMap = {
+  UserDeviceSystem.android: 'android',
+  UserDeviceSystem.ios: 'ios',
+  UserDeviceSystem.macos: 'macos',
+  UserDeviceSystem.windows: 'windows',
+  UserDeviceSystem.linux: 'linux',
+  UserDeviceSystem.web: 'web',
+  UserDeviceSystem.unknown: 'unknown',
+};
+
+UserDeviceList _$UserDeviceListFromJson(Map<String, dynamic> json) =>
+    UserDeviceList(
+      devices: (json['devices'] as List<dynamic>)
+          .map((e) => UserDevice.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$UserDeviceListToJson(UserDeviceList instance) =>
+    <String, dynamic>{'devices': instance.devices};
+
+DeviceSignOutRequest _$DeviceSignOutRequestFromJson(
+  Map<String, dynamic> json,
+) => DeviceSignOutRequest(
+  deviceIds: (json['deviceIds'] as List<dynamic>?)
+      ?.map((e) => const ApiUuidJsonConverter().fromJson(e as String))
+      .toList(),
+);
+
+Map<String, dynamic> _$DeviceSignOutRequestToJson(
+  DeviceSignOutRequest instance,
+) => <String, dynamic>{
+  'deviceIds': ?instance.deviceIds
+      ?.map(const ApiUuidJsonConverter().toJson)
+      .toList(),
 };
 
 RegisterRequest _$RegisterRequestFromJson(Map<String, dynamic> json) =>
@@ -293,6 +368,14 @@ Map<String, dynamic> _$FileTokenInfoToJson(FileTokenInfo instance) =>
       'label': instance.label,
       'readOnly': instance.readOnly,
     };
+
+UserDeviceEndPostSchema _$UserDeviceEndPostSchemaFromJson(
+  Map<String, dynamic> json,
+) => UserDeviceEndPostSchema(token: json['token'] as String);
+
+Map<String, dynamic> _$UserDeviceEndPostSchemaToJson(
+  UserDeviceEndPostSchema instance,
+) => <String, dynamic>{'token': instance.token};
 
 EmailStatusGetResponseBody200 _$EmailStatusGetResponseBody200FromJson(
   Map<String, dynamic> json,

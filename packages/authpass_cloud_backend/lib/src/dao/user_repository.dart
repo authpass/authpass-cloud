@@ -1,10 +1,12 @@
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/db_update_util.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
+import 'package:authpass_cloud_backend/src/util/device_name.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 
 import 'package:logging/logging.dart';
+import 'package:openapi_base/openapi_base.dart';
 
 final _logger = Logger('authpass.user_repository');
 
@@ -55,14 +57,17 @@ class UserRepository(final DatabaseTransaction db) {
   Future<String?> findUserAgentOfEmailToken(String token) =>
       db.tables.user.findUserAgentOfEmailToken(db, token);
 
-  /// Signs in the device which asked for the link, if the [token] is valid.
-  Future<EmailTokenState> confirmEmailAddress(String token) async {
+  /// Signs in the device which asked for the link, if the [token] is valid. If
+  /// the account isn't new, also returns a link to end that again.
+  Future<(EmailTokenState, EmailConfirmEntity?)> confirmEmailAddress(
+    String token,
+  ) async {
     final (state, emailConfirm) = await _useToken(
       token,
       EmailTokenPurpose.signIn,
     );
     if (emailConfirm == null) {
-      return state;
+      return (state, null);
     }
     await db.tables.user.confirmEmail(
       db,
@@ -70,14 +75,63 @@ class UserRepository(final DatabaseTransaction db) {
       clock.now().toUtc(),
     );
     final authToken = emailConfirm.authToken;
-    if (authToken != null && authToken.status == AuthTokenStatus.created) {
-      await db.tables.user.updateAuthToken(
+    if (authToken == null || authToken.status != AuthTokenStatus.created) {
+      return (state, null);
+    }
+    await db.tables.user.updateAuthToken(
+      db,
+      authToken.id,
+      status: AuthTokenStatus.active,
+    );
+    if (emailConfirm.email.confirmedAt == null) {
+      return (state, null);
+    }
+    return (
+      state,
+      await db.tables.user.insertEmailConfirmToken(
         db,
-        authToken.id,
-        status: AuthTokenStatus.active,
-      );
+        emailConfirm.email,
+        purpose: EmailTokenPurpose.endDevice,
+        authToken: authToken,
+      ),
+    );
+  }
+
+  /// Signs out the device which an email was about, if the [token] is valid.
+  Future<EmailTokenState> endDeviceForEmailToken(String token) async {
+    final (state, emailConfirm) = await _useToken(
+      token,
+      EmailTokenPurpose.endDevice,
+    );
+    if (emailConfirm?.authToken case final authToken?) {
+      await db.tables.user.endAuthToken(db, authToken.id);
     }
     return state;
+  }
+
+  Future<List<UserDevice>> findDevices(AuthTokenEntity current) async {
+    final devices = await db.tables.user.findDevices(db, current.user);
+    return [
+      for (final device in devices) ...[
+        UserDevice(
+          id: ApiUuid.parse(device.id),
+          system: deviceSystem(device.userAgent),
+          appVersion: appVersionOf(device.userAgent),
+          signedInAt: device.signedInAt,
+          lastUsedAt: device.lastUsedAt,
+          isCurrent: device.id == current.id,
+        ),
+      ],
+    ];
+  }
+
+  /// Signs out those [ids] which are devices of the same account as [current].
+  Future<void> endDevices(AuthTokenEntity current, Set<String> ids) async {
+    for (final device in await db.tables.user.findDevices(db, current.user)) {
+      if (ids.contains(device.id)) {
+        await db.tables.user.endAuthToken(db, device.id);
+      }
+    }
   }
 
   /// Deletes the account whose address got the link, if the [token] is valid.
@@ -143,6 +197,7 @@ class UserRepository(final DatabaseTransaction db) {
 
   Future<UserInfo> findUserInfo({required AuthTokenEntity authToken}) async {
     return UserInfo(
+      id: ApiUuid.parse(authToken.user.id),
       emails: await db.tables.user.findEmailsByUser(db, authToken.user),
     );
   }

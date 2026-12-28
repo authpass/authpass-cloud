@@ -137,6 +137,26 @@ String emailConfirmationSuccess() => _page(
 <p class="quiet">You can close this page.</p>''',
 );
 
+/// The [device] comes from `deviceName`.
+String endDevicePage(String token, {required String device}) => _page(
+  title: 'Sign out this device?',
+  body:
+      '''
+<p>${_escape.convert(device)} is signed in to your account. If you sign it out, it can’t get to your vaults and your AuthPass mail in AuthPass Cloud any more.</p>
+<p>What it already has stays on it. The vaults there are encrypted.</p>
+<form action="?" method="POST">
+<input type="hidden" name="token" value="${_escape.convert(token)}">
+<button class="danger">Sign it out</button>
+</form>
+<p class="quiet">It is yours? Close this page, and nothing happens.</p>''',
+);
+
+String endDeviceSuccessPage() => _page(
+  title: 'The device is signed out',
+  body: '''
+<p>It can’t get to your account any more. You can close this page.</p>''',
+);
+
 /// Explains why a link in an email doesn't work.
 String emailTokenError(
   Env env,
@@ -148,8 +168,18 @@ String emailTokenError(
     EmailTokenPurpose.signIn => 'go back to AuthPass and ask for a new email',
     EmailTokenPurpose.deleteAccount =>
       '<a href="${AuthPassCloudUrlResolve().userDeleteGet().resolveUri(env.baseUri)}">ask for a new email</a>',
+    EmailTokenPurpose.endDevice => 'write to us in the forum',
   };
   final (title, text) = switch ((state, purpose)) {
+    (EmailTokenState.used, EmailTokenPurpose.endDevice) => (
+      'This device is signed out already',
+      'It can’t get to your account any more.',
+    ),
+    (EmailTokenState.expired, EmailTokenPurpose.endDevice) => (
+      'This link has expired',
+      'It works for three days. If the device is still signed in, and isn’t '
+          'yours, please $askAgain.',
+    ),
     (EmailTokenState.used, _) => (
       'This link was used already',
       'It works only once. If AuthPass did not go on by itself, $askAgain.',
@@ -164,7 +194,7 @@ String emailTokenError(
       'If you deleted your account with it, everything is done. '
           'Otherwise check that you opened the whole link, or $askAgain.',
     ),
-    (_, EmailTokenPurpose.signIn) => (
+    (_, EmailTokenPurpose.signIn || EmailTokenPurpose.endDevice) => (
       'This link does not work',
       'Please check that you opened the whole link. '
           'If that does not help, $askAgain.',

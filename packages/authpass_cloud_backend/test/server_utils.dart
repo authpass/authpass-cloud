@@ -54,8 +54,11 @@ class TestServer {
   /// Waits for everything which goes on after an answer.
   Future<void> background() => _provider.background.idle();
 
-  Future<TestResponse> get(String path, {String? authToken}) =>
-      _send('GET', path, authToken: authToken);
+  Future<TestResponse> get(
+    String path, {
+    Map<String, String> headers = const {},
+    String? authToken,
+  }) => _send('GET', path, headers: headers, authToken: authToken);
 
   Future<TestResponse> postJson(
     String path,

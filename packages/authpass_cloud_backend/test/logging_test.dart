@@ -284,10 +284,10 @@ void main() {
         endpoint.checkStatusPost(xSecret: 'private-secret'),
         throwsA(isA<NotFoundException>()),
       );
-      expect(
-        await repo.user.confirmEmailAddress('private-confirmed'),
+      expect(await repo.user.confirmEmailAddress('private-confirmed'), (
         EmailTokenState.used,
-      );
+        null,
+      ));
       expect(
         await repo.user.deleteAccountForEmailToken('private-missing'),
         EmailTokenState.unknown,

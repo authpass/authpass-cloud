@@ -121,13 +121,91 @@ class AuthPassCloudImpl(
   Future<EmailConfirmPostResponse> emailConfirmPost(
     EmailConfirmPostSchema body,
   ) async {
-    final state = await repository.user.confirmEmailAddress(body.token);
+    final userAgent = await repository.user.findUserAgentOfEmailToken(
+      body.token,
+    );
+    final (state, endToken) = await repository.user.confirmEmailAddress(
+      body.token,
+    );
     if (state != EmailTokenState.valid) {
       return EmailConfirmPostResponse.response400(
         emailTokenError(_env, state, EmailTokenPurpose.signIn),
       );
     }
+    if (endToken != null) {
+      _reportNewDevice(endToken, device: deviceName(userAgent ?? ''));
+    }
     return EmailConfirmPostResponse.response200(emailConfirmationSuccess());
+  }
+
+  /// Always goes out, whatever the limits say.
+  void _reportNewDevice(EmailConfirmEntity endToken, {required String device}) {
+    final url = AuthPassCloudUrlResolve()
+        .userDeviceEndGet(token: endToken.token)
+        .resolveUri(_env.baseUri);
+    serviceProvider.background.run(
+      'Email about a new device',
+      () => serviceProvider.emailService.sendNewDevice(
+        endToken.email.emailAddress,
+        url.toString(),
+        device: device,
+      ),
+    );
+  }
+
+  @override
+  Future<UserDeviceGetResponse> userDeviceGet() async {
+    final token = await _requireAuthToken();
+    return UserDeviceGetResponse.response200(
+      UserDeviceList(devices: await repository.user.findDevices(token)),
+    );
+  }
+
+  @override
+  Future<UserDeviceSignoutPostResponse> userDeviceSignoutPost(
+    DeviceSignOutRequest body,
+  ) async {
+    final token = await _requireAuthToken();
+    await repository.user.endDevices(token, {
+      if (body.deviceIds case final deviceIds?) ...[
+        for (final id in deviceIds) ...[id.encodeToString().toLowerCase()],
+      ] else ...[
+        token.id,
+      ],
+    });
+    return UserDeviceSignoutPostResponse.response200();
+  }
+
+  @override
+  Future<UserDeviceEndGetResponse> userDeviceEndGet({
+    required String token,
+  }) async {
+    final state = await repository.user.findEmailTokenState(
+      token,
+      EmailTokenPurpose.endDevice,
+    );
+    if (state != EmailTokenState.valid) {
+      return UserDeviceEndGetResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.endDevice),
+      );
+    }
+    final userAgent = await repository.user.findUserAgentOfEmailToken(token);
+    return UserDeviceEndGetResponse.response200(
+      endDevicePage(token, device: deviceName(userAgent ?? '')),
+    );
+  }
+
+  @override
+  Future<UserDeviceEndPostResponse> userDeviceEndPost(
+    UserDeviceEndPostSchema body,
+  ) async {
+    final state = await repository.user.endDeviceForEmailToken(body.token);
+    if (state != EmailTokenState.valid) {
+      return UserDeviceEndPostResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.endDevice),
+      );
+    }
+    return UserDeviceEndPostResponse.response200(endDeviceSuccessPage());
   }
 
   @override
@@ -157,21 +235,40 @@ class AuthPassCloudImpl(
     if (bearerToken == null) {
       return null;
     }
-    return await repository.user.findValidAuthToken(
+    final validToken = await repository.user.findValidAuthToken(
       bearerToken,
       acceptUnconfirmed: acceptUnconfirmed,
+    );
+    if (validToken != null) {
+      _noteUse(validToken);
+    }
+    return validToken;
+  }
+
+  /// For the list of devices. The request doesn't wait for it.
+  void _noteUse(AuthTokenEntity token) {
+    if (token.status != AuthTokenStatus.active || !token.isUseDue) {
+      return;
+    }
+    final userAgent = request
+        .headerParameter(HttpHeaders.userAgentHeader)
+        .firstOrNull;
+    serviceProvider.background.run(
+      'Noting the use of a device',
+      () => serviceProvider.inOwnTransaction(
+        (db) =>
+            db.tables.user.touchAuthToken(db, token.id, userAgent: userAgent),
+      ),
     );
   }
 
   Future<AuthTokenEntity> _requireAuthToken({
     bool acceptUnconfirmed = false,
   }) async {
-    final bearerToken = _authTokenString();
-    if (bearerToken == null) {
+    if (_authTokenString() == null) {
       throw UnauthorizedException('Missing auth token.');
     }
-    final validToken = await repository.user.findValidAuthToken(
-      bearerToken,
+    final validToken = await _optionalAuthToken(
       acceptUnconfirmed: acceptUnconfirmed,
     );
 

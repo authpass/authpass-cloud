@@ -229,15 +229,132 @@ class UserEmail implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class UserInfo implements OpenApiContent {
-  const UserInfo({required this.emails});
+  const UserInfo({this.id, required this.emails});
 
   factory UserInfo.fromJson(Map<String, dynamic> jsonMap) =>
       _$UserInfoFromJson(jsonMap);
+
+  /// Stays the same if the email address changes.
+  @JsonKey(name: 'id', includeIfNull: false)
+  @ApiUuidJsonConverter()
+  final ApiUuid? id;
 
   @JsonKey(name: 'emails', includeIfNull: false)
   final List<UserEmail> emails;
 
   Map<String, dynamic> toJson() => _$UserInfoToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+enum UserDeviceSystem {
+  @JsonValue('android')
+  android,
+  @JsonValue('ios')
+  ios,
+  @JsonValue('macos')
+  macos,
+  @JsonValue('windows')
+  windows,
+  @JsonValue('linux')
+  linux,
+  @JsonValue('web')
+  web,
+  @JsonValue('unknown')
+  unknown,
+}
+
+extension UserDeviceSystemExt on UserDeviceSystem {
+  static final Map<String, UserDeviceSystem> _names = {
+    'android': UserDeviceSystem.android,
+    'ios': UserDeviceSystem.ios,
+    'macos': UserDeviceSystem.macos,
+    'windows': UserDeviceSystem.windows,
+    'linux': UserDeviceSystem.linux,
+    'web': UserDeviceSystem.web,
+    'unknown': UserDeviceSystem.unknown,
+  };
+  static UserDeviceSystem fromName(String name) =>
+      _names[name] ??
+      _throwStateError('Invalid enum name: $name for UserDeviceSystem');
+  String get name => toString().substring(17);
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class UserDevice implements OpenApiContent {
+  const UserDevice({
+    required this.id,
+    required this.system,
+    this.appVersion,
+    required this.signedInAt,
+    this.lastUsedAt,
+    required this.isCurrent,
+  });
+
+  factory UserDevice.fromJson(Map<String, dynamic> jsonMap) =>
+      _$UserDeviceFromJson(jsonMap);
+
+  @JsonKey(name: 'id', includeIfNull: false)
+  @ApiUuidJsonConverter()
+  final ApiUuid id;
+
+  /// What the device says about itself.
+  @JsonKey(name: 'system', includeIfNull: false)
+  final UserDeviceSystem system;
+
+  /// For example 2.0.0. Missing if the device doesn't tell.
+  @JsonKey(name: 'appVersion', includeIfNull: false)
+  final String? appVersion;
+
+  @JsonKey(name: 'signedInAt', includeIfNull: false)
+  final DateTime signedInAt;
+
+  /// Can be up to an hour older than the last use. Missing if the device wasn't used since the server records it.
+  @JsonKey(name: 'lastUsedAt', includeIfNull: false)
+  final DateTime? lastUsedAt;
+
+  /// Whether this is the device which asks.
+  @JsonKey(name: 'isCurrent', includeIfNull: false)
+  final bool isCurrent;
+
+  Map<String, dynamic> toJson() => _$UserDeviceToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class UserDeviceList implements OpenApiContent {
+  const UserDeviceList({required this.devices});
+
+  factory UserDeviceList.fromJson(Map<String, dynamic> jsonMap) =>
+      _$UserDeviceListFromJson(jsonMap);
+
+  @JsonKey(name: 'devices', includeIfNull: false)
+  final List<UserDevice> devices;
+
+  Map<String, dynamic> toJson() => _$UserDeviceListToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class DeviceSignOutRequest implements OpenApiContent {
+  const DeviceSignOutRequest({this.deviceIds});
+
+  factory DeviceSignOutRequest.fromJson(Map<String, dynamic> jsonMap) =>
+      _$DeviceSignOutRequestFromJson(jsonMap);
+
+  /// Which devices to sign out. If missing, the one which asks.
+  @JsonKey(name: 'deviceIds', includeIfNull: false)
+  final List<ApiUuid>? deviceIds;
+
+  Map<String, dynamic> toJson() => _$DeviceSignOutRequestToJson(this);
 
   @override
   String toString() => toJson().toString();
@@ -755,6 +872,299 @@ sealed class UserGetResponse extends OpenApiResponse
       throw StateError('Expected success response, but got $this');
     }
   }
+}
+
+class UserDeviceGetResponse200 extends UserDeviceGetResponse
+    implements OpenApiResponseBodyJson {
+  /// OK
+  UserDeviceGetResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final UserDeviceList body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserDeviceGetResponse extends OpenApiResponse
+    implements HasSuccessResponse<UserDeviceList> {
+  UserDeviceGetResponse();
+
+  /// OK
+  factory UserDeviceGetResponse.response200(UserDeviceList body) =>
+      UserDeviceGetResponse200.response200(body);
+
+  R map<R>({
+    required ResponseMap<UserDeviceGetResponse200, R> on200,
+    ResponseMap<UserDeviceGetResponse, R>? onElse,
+  }) {
+    if (this is UserDeviceGetResponse200) {
+      return on200((this as UserDeviceGetResponse200));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  OK
+  @override
+  UserDeviceList requireSuccess() {
+    if (this is UserDeviceGetResponse200) {
+      return (this as UserDeviceGetResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserDeviceSignoutPostResponse200 extends UserDeviceSignoutPostResponse {
+  /// They are signed out now, or were already.
+  UserDeviceSignoutPostResponse200.response200() : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserDeviceSignoutPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<void> {
+  UserDeviceSignoutPostResponse();
+
+  /// They are signed out now, or were already.
+  factory UserDeviceSignoutPostResponse.response200() =>
+      UserDeviceSignoutPostResponse200.response200();
+
+  R map<R>({
+    required ResponseMap<UserDeviceSignoutPostResponse200, R> on200,
+    ResponseMap<UserDeviceSignoutPostResponse, R>? onElse,
+  }) {
+    if (this is UserDeviceSignoutPostResponse200) {
+      return on200((this as UserDeviceSignoutPostResponse200));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  They are signed out now, or were already.
+  @override
+  void requireSuccess() {
+    if (this is UserDeviceSignoutPostResponse200) {
+      return;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserDeviceEndGetResponse200 extends UserDeviceEndGetResponse
+    implements OpenApiResponseBodyString {
+  /// OK
+  UserDeviceEndGetResponse200.response200(this.body) : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+class UserDeviceEndGetResponse400 extends UserDeviceEndGetResponse
+    implements OpenApiResponseBodyString {
+  /// Invalid token.
+  UserDeviceEndGetResponse400.response400(this.body) : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserDeviceEndGetResponse extends OpenApiResponse
+    implements HasSuccessResponse<String> {
+  UserDeviceEndGetResponse();
+
+  /// OK
+  factory UserDeviceEndGetResponse.response200(String body) =>
+      UserDeviceEndGetResponse200.response200(body);
+
+  /// Invalid token.
+  factory UserDeviceEndGetResponse.response400(String body) =>
+      UserDeviceEndGetResponse400.response400(body);
+
+  R map<R>({
+    required ResponseMap<UserDeviceEndGetResponse200, R> on200,
+    required ResponseMap<UserDeviceEndGetResponse400, R> on400,
+    ResponseMap<UserDeviceEndGetResponse, R>? onElse,
+  }) {
+    if (this is UserDeviceEndGetResponse200) {
+      return on200((this as UserDeviceEndGetResponse200));
+    } else if (this is UserDeviceEndGetResponse400) {
+      return on400((this as UserDeviceEndGetResponse400));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  OK
+  @override
+  String requireSuccess() {
+    if (this is UserDeviceEndGetResponse200) {
+      return (this as UserDeviceEndGetResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserDeviceEndPostResponse200 extends UserDeviceEndPostResponse
+    implements OpenApiResponseBodyString {
+  /// OK
+  UserDeviceEndPostResponse200.response200(this.body) : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+class UserDeviceEndPostResponse400 extends UserDeviceEndPostResponse
+    implements OpenApiResponseBodyString {
+  /// Invalid token.
+  UserDeviceEndPostResponse400.response400(this.body) : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserDeviceEndPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<String> {
+  UserDeviceEndPostResponse();
+
+  /// OK
+  factory UserDeviceEndPostResponse.response200(String body) =>
+      UserDeviceEndPostResponse200.response200(body);
+
+  /// Invalid token.
+  factory UserDeviceEndPostResponse.response400(String body) =>
+      UserDeviceEndPostResponse400.response400(body);
+
+  R map<R>({
+    required ResponseMap<UserDeviceEndPostResponse200, R> on200,
+    required ResponseMap<UserDeviceEndPostResponse400, R> on400,
+    ResponseMap<UserDeviceEndPostResponse, R>? onElse,
+  }) {
+    if (this is UserDeviceEndPostResponse200) {
+      return on200((this as UserDeviceEndPostResponse200));
+    } else if (this is UserDeviceEndPostResponse400) {
+      return on400((this as UserDeviceEndPostResponse400));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  OK
+  @override
+  String requireSuccess() {
+    if (this is UserDeviceEndPostResponse200) {
+      return (this as UserDeviceEndPostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class UserDeviceEndPostSchema implements OpenApiContent {
+  const UserDeviceEndPostSchema({required this.token});
+
+  factory UserDeviceEndPostSchema.fromJson(Map<String, dynamic> jsonMap) =>
+      _$UserDeviceEndPostSchemaFromJson(jsonMap);
+
+  @JsonKey(name: 'token', includeIfNull: false)
+  final String token;
+
+  Map<String, dynamic> toJson() => _$UserDeviceEndPostSchemaToJson(this);
+
+  @override
+  String toString() => toJson().toString();
 }
 
 class UserRegisterPostResponse200 extends UserRegisterPostResponse
@@ -3327,6 +3737,26 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// get: /user
   Future<UserGetResponse> userGet();
 
+  /// The devices which are signed in, the one used last first.
+  /// get: /user/device
+  Future<UserDeviceGetResponse> userDeviceGet();
+
+  /// Signs out this device or others. Their auth tokens stop working.
+  /// post: /user/device/signout
+  Future<UserDeviceSignoutPostResponse> userDeviceSignoutPost(
+    DeviceSignOutRequest body,
+  );
+
+  /// Asks whether to sign out the device an email was about.
+  /// get: /user/device/end
+  Future<UserDeviceEndGetResponse> userDeviceEndGet({required String token});
+
+  /// Confirm with the button of the page
+  /// post: /user/device/end
+  Future<UserDeviceEndPostResponse> userDeviceEndPost(
+    UserDeviceEndPostSchema body,
+  );
+
   /// Create new user, or login the user using confirmation email.
   /// post: /user/register
   Future<UserRegisterPostResponse> userRegisterPost(RegisterRequest body);
@@ -3542,6 +3972,31 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// get: /user
   ///
   Future<UserGetResponse> userGet();
+
+  /// The devices which are signed in, the one used last first.
+  /// get: /user/device
+  ///
+  Future<UserDeviceGetResponse> userDeviceGet();
+
+  /// Signs out this device or others. Their auth tokens stop working.
+  /// post: /user/device/signout
+  ///
+  Future<UserDeviceSignoutPostResponse> userDeviceSignoutPost(
+    DeviceSignOutRequest body,
+  );
+
+  /// Asks whether to sign out the device an email was about.
+  /// get: /user/device/end
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  Future<UserDeviceEndGetResponse> userDeviceEndGet({required String token});
+
+  /// Confirm with the button of the page
+  /// post: /user/device/end
+  ///
+  Future<UserDeviceEndPostResponse> userDeviceEndPost(
+    UserDeviceEndPostSchema body,
+  );
 
   /// Create new user, or login the user using confirmation email.
   /// post: /user/register
@@ -3841,6 +4296,98 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
       '200': (OpenApiClientResponse response) async =>
           UserGetResponse200.response200(
             UserInfo.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// The devices which are signed in, the one used last first.
+  /// get: /user/device
+  ///
+  @override
+  Future<UserDeviceGetResponse> userDeviceGet() async {
+    final request = OpenApiClientRequest('get', '/user/device', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeviceGetResponse200.response200(
+            UserDeviceList.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Signs out this device or others. Their auth tokens stop working.
+  /// post: /user/device/signout
+  ///
+  @override
+  Future<UserDeviceSignoutPostResponse> userDeviceSignoutPost(
+    DeviceSignOutRequest body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/device/signout', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeviceSignoutPostResponse200.response200(),
+    });
+  }
+
+  /// Asks whether to sign out the device an email was about.
+  /// get: /user/device/end
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  @override
+  Future<UserDeviceEndGetResponse> userDeviceEndGet({
+    required String token,
+  }) async {
+    final request = OpenApiClientRequest('get', '/user/device/end', []);
+    request.addQueryParameter('token', encodeString(token));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeviceEndGetResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserDeviceEndGetResponse400.response400(
+            await response.responseBodyString(),
+          ),
+    });
+  }
+
+  /// Confirm with the button of the page
+  /// post: /user/device/end
+  ///
+  @override
+  Future<UserDeviceEndPostResponse> userDeviceEndPost(
+    UserDeviceEndPostSchema body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/device/end', []);
+    request.setHeader('content-type', 'application/x-www-form-urlencoded');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeviceEndPostResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserDeviceEndPostResponse400.response400(
+            await response.responseBodyString(),
           ),
     });
   }
@@ -4800,6 +5347,58 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     return request;
   }
 
+  /// The devices which are signed in, the one used last first.
+  /// get: /user/device
+  ///
+  OpenApiClientRequest userDeviceGet() {
+    final request = OpenApiClientRequest('get', '/user/device', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Signs out this device or others. Their auth tokens stop working.
+  /// post: /user/device/signout
+  ///
+  OpenApiClientRequest userDeviceSignoutPost() {
+    final request = OpenApiClientRequest('post', '/user/device/signout', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Asks whether to sign out the device an email was about.
+  /// get: /user/device/end
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  OpenApiClientRequest userDeviceEndGet({required String token}) {
+    final request = OpenApiClientRequest('get', '/user/device/end', []);
+    request.addQueryParameter('token', encodeString(token));
+    return request;
+  }
+
+  /// Confirm with the button of the page
+  /// post: /user/device/end
+  ///
+  OpenApiClientRequest userDeviceEndPost() {
+    final request = OpenApiClientRequest('post', '/user/device/end', []);
+    return request;
+  }
+
   /// Create new user, or login the user using confirmation email.
   /// post: /user/register
   ///
@@ -5436,6 +6035,70 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         ),
       ],
     );
+    addRoute(
+      '/user/device',
+      'get',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userDeviceGet(),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/user/device/signout',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userDeviceSignoutPost(
+            DeviceSignOutRequest.fromJson(await request.readJsonBody()),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute('/user/device/end', 'get', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userDeviceEndGet(
+          token: paramRequired(
+            name: 'token',
+            value: request.queryParameter('token'),
+            decode: (value) => paramToString(value),
+          ),
+        ),
+      );
+    }, security: []);
+    addRoute('/user/device/end', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userDeviceEndPost(
+          UserDeviceEndPostSchema.fromJson(
+            await request.readUrlEncodedBodyFlat(),
+          ),
+        ),
+      );
+    }, security: []);
     addRoute('/user/register', 'post', (OpenApiRequest request) async {
       return await impl.invoke(
         request,
