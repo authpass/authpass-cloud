@@ -145,6 +145,7 @@ class SystemStatusSentEmail implements OpenApiContent {
     required this.count,
     required this.limit,
     required this.isLimitNear,
+    required this.withoutSender,
   });
 
   factory SystemStatusSentEmail.fromJson(Map<String, dynamic> jsonMap) =>
@@ -159,6 +160,10 @@ class SystemStatusSentEmail implements OpenApiContent {
   /// Whether half of the limit is used up.
   @JsonKey(name: 'isLimitNear', includeIfNull: false)
   final bool isLimitNear;
+
+  /// For how many of them the server doesn't know who asked. The limits for each sender don't apply to those.
+  @JsonKey(name: 'withoutSender', includeIfNull: false)
+  final int withoutSender;
 
   Map<String, dynamic> toJson() => _$SystemStatusSentEmailToJson(this);
 

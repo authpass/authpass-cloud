@@ -68,12 +68,27 @@ void main() {
       'limits': {'inTotal': 50},
     }).limits;
     expect((changed.perAddress, changed.inTotal), (15, 50));
+    for (final limits in [defaults, changed]) {
+      expect(limits.perSenderAndAddress, 5);
+      expect(limits.addressesPerSender, 30);
+      expect(limits.addressesPerSenderAndHour, 10);
+    }
+  });
+
+  test('knows no sender unless the config names the header', () {
+    expect(_parse('{host: h}').http.senderHeader, isNull);
+    final http = HttpConfig.fromJson({'senderHeader': 'X-Real-IP'});
+    expect(http.senderHeader, 'X-Real-IP');
+    expect(http.port, 8080);
   });
 
   test('refuses limits which let nobody in', () {
     for (final limits in [
       {'perAddress': 0},
       {'inTotal': -1},
+      {'perSenderAndAddress': 0},
+      {'addressesPerSender': 0},
+      {'addressesPerSenderAndHour': 0},
     ]) {
       expect(
         () => EmailLimitConfig.fromJson(limits),

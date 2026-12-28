@@ -19,9 +19,10 @@ class SystemDao(final DatabaseTransaction db, final ConfigFileRoot config) {
     final count = await db.tables.sentEmail.count(db);
     final limit = config.email.limits.inTotal;
     return SystemStatusSentEmail(
-      count: count,
+      count: count.all,
       limit: limit,
-      isLimitNear: count * 2 >= limit,
+      isLimitNear: count.all * 2 >= limit,
+      withoutSender: count.withoutSender,
     );
   }
 }

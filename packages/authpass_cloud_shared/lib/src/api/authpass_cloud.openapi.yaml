@@ -835,7 +835,10 @@ components:
         isLimitNear:
           description: Whether half of the limit is used up.
           type: boolean
-      required: [count, limit, isLimitNear]
+        withoutSender:
+          description: For how many of them the server doesn't know who asked. The limits for each sender don't apply to those.
+          type: integer
+      required: [count, limit, isLimitNear, withoutSender]
     SystemStatusUser:
       properties:
         emailConfirmed:
