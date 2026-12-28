@@ -635,11 +635,6 @@ paths:
     post:
       summary: Create attachment
       parameters:
-        - name: fileName
-          in: header
-          required: true
-          schema:
-            type: string
         - name: fileToken
           in: header
           required: true

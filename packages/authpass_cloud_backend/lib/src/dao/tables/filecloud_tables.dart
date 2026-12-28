@@ -201,7 +201,6 @@ class FileCloudTable({required final CryptoService cryptoService})
     DatabaseTransactionBase db, {
     required UserEntity userEntity,
     required String fileId,
-    required String name,
     required Uint8List bytes,
   }) async {
     final now = clock.now().toUtc();
@@ -211,7 +210,9 @@ class FileCloudTable({required final CryptoService cryptoService})
       columnUserId: userEntity.id,
       columnCreatedAt: now,
       _columnUpdatedAt: now,
-      _columnName: name,
+      // Only older attachments have a name. The server has no use for it.
+      // TODO: drop the column.
+      _columnName: '',
       _columnBytes: CustomBind(
         "decode(@$_columnBytes, 'base64')",
         base64.encode(bytes),

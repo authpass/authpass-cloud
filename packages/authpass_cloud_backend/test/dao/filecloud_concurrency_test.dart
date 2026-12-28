@@ -139,7 +139,6 @@ void main() {
         db,
         userEntity: uploader,
         fileId: details!.fileId,
-        name: 'foo.bar',
         bytes: utf8.encode('test'),
       );
       await fileCloud.touchAttachment(
