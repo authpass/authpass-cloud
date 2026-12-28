@@ -225,8 +225,7 @@ class UserTable({required final CryptoService cryptoService})
     };
   }
 
-  /// Until the end of the transaction, nothing else can be added to the user,
-  /// and no other link can delete it.
+  /// Until the end of the transaction, no other link can delete the user.
   Future<void> lockUserOfEmailToken(
     DatabaseTransactionBase db,
     String token,

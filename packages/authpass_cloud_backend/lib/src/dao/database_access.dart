@@ -41,9 +41,17 @@ class DatabaseAccess
     await run((db) => db.query('SELECT 1 FROM pg_advisory_lock($key)'));
     try {
       await super.prepareDatabase();
-    } finally {
-      await run((db) => db.query('SELECT pg_advisory_unlock($key)'));
+    } catch (_) {
+      // Without the connection the lock is gone, too. What went wrong before
+      // that is more interesting.
+      await _unlock(key).catchError((Object _) {});
+      rethrow;
     }
+    await _unlock(key);
+  }
+
+  Future<void> _unlock(String key) async {
+    await run((db) => db.query('SELECT pg_advisory_unlock($key)'));
   }
 }
 
