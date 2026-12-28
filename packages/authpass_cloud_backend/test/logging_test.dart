@@ -693,8 +693,8 @@ class _SentEmail extends Fake implements SentEmailTable {
   Future<DateTime?> add(
     DatabaseTransactionBase db,
     String address, {
-    required int limitPerAddress,
-    required int limitInTotal,
+    required String? senderHash,
+    required EmailLimitConfig limits,
   }) async => null;
 }
 

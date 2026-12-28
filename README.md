@@ -21,10 +21,23 @@ email:
   limits:
     perAddress: 15
     inTotal: 1000
+    # For whoever asks for them:
+    perSenderAndAddress: 5
+    addressesPerSender: 30
+    addressesPerSenderAndHour: 10
+http:
+  senderHeader: X-Real-IP
 ```
+
+`senderHeader` is the header in which the proxy says who sent a request. The
+proxy has to replace whatever a request says there itself, and every request has
+to come through it. Without the header, the limits for a sender don't apply.
+IPv6 addresses count by their first 64 bits.
 
 `/check/status` has the count in `sentEmail`. `isLimitNear` is true once half
 of `inTotal` is used, so monitoring can warn before no email goes out.
+`withoutSender` counts those without a known sender. If the header is
+configured, monitoring should warn as soon as that isn't 0.
 
 ## Backend CI and releases
 

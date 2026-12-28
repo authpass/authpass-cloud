@@ -14,6 +14,7 @@ import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:authpass_cloud_backend/src/util/device_name.dart';
 import 'package:authpass_cloud_backend/src/util/email_address.dart';
+import 'package:authpass_cloud_backend/src/util/sender_address.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -65,8 +66,9 @@ class AuthPassCloudImpl(
     final userAgent = request
         .headerParameter(HttpHeaders.userAgentHeader)
         .single;
+    final senderHash = _senderHash();
     final nextAt = await serviceProvider.inOwnTransaction(
-      (db) => _countEmail(db, _env, email),
+      (db) => _countEmail(db, _env, email, senderHash),
     );
     if (nextAt != null) {
       return UserRegisterPostResponse.response429(
@@ -760,15 +762,25 @@ class AuthPassCloudImpl(
     if (!isEmailAddress(email)) {
       return UserDeletePostResponse.response400(noEmailAddressError());
     }
+    final senderHash = _senderHash();
     // The answer is the same for every address and doesn't wait for this.
     serviceProvider.background.run(
       'Email for deleting an account',
-      () => _sendDeleteEmail(serviceProvider, email),
+      () => _sendDeleteEmail(serviceProvider, email, senderHash),
     );
     return UserDeletePostResponse.response200(
       deleteUserEmailVerificationSent(),
     );
   }
+
+  /// Who sent the request, or null if that isn't known.
+  String? _senderHash() => switch (_env.config.http.senderHeader) {
+    null => null,
+    final header => hashOfSender(
+      request.headerParameter(header),
+      secret: _env.config.secrets.emailReceiveToken,
+    ),
+  };
 
   /// Returns null if an email to [address] can be sent now, or the full hour
   /// from which on that is possible again. Counts it, so call this once for each
@@ -777,13 +789,13 @@ class AuthPassCloudImpl(
     DatabaseTransaction db,
     Env env,
     String address,
+    String? senderHash,
   ) async {
-    final limits = env.config.email.limits;
     final nextAt = await db.tables.sentEmail.add(
       db,
       address,
-      limitPerAddress: limits.perAddress,
-      limitInTotal: limits.inTotal,
+      senderHash: senderHash,
+      limits: env.config.email.limits,
     );
     if (nextAt == null) {
       return null;
@@ -796,11 +808,12 @@ class AuthPassCloudImpl(
   static Future<void> _sendDeleteEmail(
     ServiceProvider serviceProvider,
     String email,
+    String? senderHash,
   ) async {
     // The connection of the request is closed by now. Every address counts in
     // the same way.
     final nextAt = await serviceProvider.inOwnTransaction(
-      (db) => _countEmail(db, serviceProvider.env, email),
+      (db) => _countEmail(db, serviceProvider.env, email, senderHash),
     );
     if (nextAt != null) {
       return;

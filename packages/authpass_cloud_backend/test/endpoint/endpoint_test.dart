@@ -53,6 +53,7 @@ void endpointTest(
           when(
             request.headerParameter(argThat(equalsIgnoringCase('user-agent'))),
           ).thenReturn(['unit test']);
+          when(request.headerParameter('X-Sender')).thenReturn([]);
           final serviceProvider = ServiceProvider(
             env: env,
             cryptoService: cryptoService,

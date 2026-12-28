@@ -80,6 +80,7 @@ SystemStatusSentEmail _$SystemStatusSentEmailFromJson(
   count: (json['count'] as num).toInt(),
   limit: (json['limit'] as num).toInt(),
   isLimitNear: json['isLimitNear'] as bool,
+  withoutSender: (json['withoutSender'] as num).toInt(),
 );
 
 Map<String, dynamic> _$SystemStatusSentEmailToJson(
@@ -88,6 +89,7 @@ Map<String, dynamic> _$SystemStatusSentEmailToJson(
   'count': instance.count,
   'limit': instance.limit,
   'isLimitNear': instance.isLimitNear,
+  'withoutSender': instance.withoutSender,
 };
 
 SystemStatus _$SystemStatusFromJson(Map<String, dynamic> json) => SystemStatus(

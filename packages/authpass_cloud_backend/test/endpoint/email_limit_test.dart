@@ -3,18 +3,32 @@ import 'dart:convert';
 import 'package:authpass_cloud_backend/src/dao/tables/sent_email_tables.dart';
 import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:authpass_cloud_backend/src/util/email_address.dart';
+import 'package:authpass_cloud_backend/src/util/sender_address.dart';
 import 'package:test/test.dart';
 
 import '../server_utils.dart';
 
 const _address = 'somebody@example.com';
+const _sender = '192.0.2.1';
+const _otherSender = '192.0.2.2';
 
 extension on TestServer {
-  Future<TestResponse> register([String address = _address]) =>
-      postJson('/user/register', {'email': address});
+  Future<TestResponse> register([String address = _address, String? sender]) =>
+      postJson(
+        '/user/register',
+        {'email': address},
+        headers: {'x-sender': ?sender},
+      );
 
-  Future<TestResponse> askToDelete([String address = _address]) async {
-    final response = await postForm('/user/delete', {'email': address});
+  Future<TestResponse> askToDelete([
+    String address = _address,
+    String? sender,
+  ]) async {
+    final response = await postForm(
+      '/user/delete',
+      {'email': address},
+      headers: {'x-sender': ?sender},
+    );
     await background();
     return response;
   }
@@ -167,12 +181,14 @@ void main() {
           'count': 1,
           'limit': 4,
           'isLimitNear': false,
+          'withoutSender': 1,
         });
-        await server.register('b@example.com');
+        await server.register('b@example.com', _sender);
         expect(await server.status(), {
           'count': 2,
           'limit': 4,
           'isLimitNear': true,
+          'withoutSender': 1,
         });
         await server.letTimePass(const Duration(hours: 24));
         expect((await server.status())['count'], 0);
@@ -192,6 +208,121 @@ void main() {
         );
       },
     );
+  });
+
+  group('for one sender', () {
+    final limits = EmailLimitConfig(
+      perSenderAndAddress: 2,
+      addressesPerSender: 3,
+      addressesPerSenderAndHour: 2,
+    );
+
+    serverTest('ends for the same address', limits: limits, (server) async {
+      expect((await server.register(_address, _sender)).status, 200);
+      expect((await server.register(_address, _sender)).status, 200);
+      final response = await server.register(_address, _sender);
+      expect(response.status, 429);
+      expect(response.jsonBody['nextAt'], isA<String>());
+      expect(server.emails.sent, hasLength(2));
+
+      // The owner of the address still gets one from elsewhere.
+      expect((await server.register(_address, _otherSender)).status, 200);
+      expect((await server.register('a@example.com', _sender)).status, 200);
+      await server.letTimePass(const Duration(hours: 24));
+      expect((await server.register(_address, _sender)).status, 200);
+    });
+
+    serverTest('ends for different addresses', limits: limits, (server) async {
+      expect((await server.register('a@example.com', _sender)).status, 200);
+      await server.letTimePass(const Duration(minutes: 30));
+      expect((await server.register('b@example.com', _sender)).status, 200);
+      final refused = await server.register('c@example.com', _sender);
+      expect(refused.status, 429);
+      // In half an hour, or the full hour after that.
+      expect(
+        DateTime.parse(refused.jsonBody['nextAt']! as String)
+            .difference(DateTime.now())
+            .inMinutes,
+        inInclusiveRange(28, 90),
+      );
+      // This isn't one more address.
+      expect((await server.register('b@example.com', _sender)).status, 200);
+      expect(
+        (await server.register('c@example.com', _otherSender)).status,
+        200,
+      );
+
+      await server.letTimePass(const Duration(minutes: 31));
+      expect((await server.register('c@example.com', _sender)).status, 200);
+      // Now the limit for a day counts.
+      await server.letTimePass(const Duration(hours: 2));
+      expect((await server.register('d@example.com', _sender)).status, 429);
+      expect((await server.register('c@example.com', _sender)).status, 200);
+      await server.letTimePass(const Duration(hours: 22));
+      expect((await server.register('d@example.com', _sender)).status, 200);
+    });
+
+    serverTest('includes emails for deleting the account', limits: limits, (
+      server,
+    ) async {
+      await server.register(_address, _otherSender);
+      for (var i = 0; i < 3; i++) {
+        expect((await server.askToDelete(_address, _sender)).status, 200);
+      }
+      expect(server.emails.sent, hasLength(3));
+      expect((await server.register(_address, _sender)).status, 429);
+    });
+
+    serverTest('holds if requests arrive together', limits: limits, (
+      server,
+    ) async {
+      final responses = await Future.wait([
+        for (var i = 0; i < 5; i++) ...[
+          server.register('$i@example.com', _sender),
+        ],
+      ]);
+      expect(
+        responses.map((response) => response.status),
+        unorderedEquals([200, 200, 429, 429, 429]),
+      );
+    });
+
+    serverTest('doesn’t apply if it isn’t known', limits: limits, (
+      server,
+    ) async {
+      for (final sender in [null, '', 'unknown', '$_sender, $_otherSender']) {
+        for (var i = 0; i < 2; i++) {
+          expect((await server.register(_address, sender)).status, 200);
+        }
+      }
+      expect((await server.status())['withoutSender'], 8);
+    });
+
+    serverTest('is only stored as a hash', (server) async {
+      await server.register(_address, _sender);
+      final stored = await server.db.run(
+        (db) async =>
+            (await db.query('SELECT sender_hash FROM sent_email')).single[0]!
+                as String,
+      );
+      expect(stored, matches(RegExp(r'^[0-9a-f]{64}$')));
+    });
+
+    test('is the network of an address', () {
+      String? hash(String value, {String secret = 'secret'}) =>
+          hashOfSender([value], secret: secret);
+      final network = hash('2001:db8:1:2::1');
+      expect(network, isNotNull);
+      expect(hash('2001:db8:1:2:ffff::9'), network);
+      expect(hash('2001:DB8:1:2::1'), network);
+      expect(hash('2001:db8:1:3::1'), isNot(network));
+      expect(hash(' $_sender '), hash(_sender));
+      expect(hash('::ffff:$_sender'), hash(_sender));
+      expect(hash(_otherSender), isNot(hash(_sender)));
+      expect(hash(_sender, secret: 'other'), isNot(hash(_sender)));
+      expect(hashOfSender([], secret: 'secret'), isNull);
+      expect(hashOfSender([_sender, _otherSender], secret: 'secret'), isNull);
+    });
   });
 
   serverTest(

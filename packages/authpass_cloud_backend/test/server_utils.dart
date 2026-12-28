@@ -74,9 +74,14 @@ class TestServer {
     body: json.encode(body),
   );
 
-  Future<TestResponse> postForm(String path, Map<String, String> body) => _send(
+  Future<TestResponse> postForm(
+    String path,
+    Map<String, String> body, {
+    Map<String, String> headers = const {},
+  }) => _send(
     'POST',
     path,
+    headers: headers,
     contentType: 'application/x-www-form-urlencoded',
     body: Uri(queryParameters: body).query,
   );
@@ -181,7 +186,11 @@ class TestEnv extends Env {
   @override
   late final config = ConfigFileRoot(
     mailbox: MailboxConfig(defaultHost: 'localhost'),
-    http: HttpConfig.defaults(),
+    http: const HttpConfig(
+      host: 'localhost',
+      port: 8080,
+      senderHeader: 'X-Sender',
+    ),
     email: EmailConfig(fromAddress: 'fake@example.com', limits: limits),
     secrets: EmptySecrets(),
     database: database,
