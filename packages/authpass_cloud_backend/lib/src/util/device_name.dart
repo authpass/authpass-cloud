@@ -1,3 +1,4 @@
+import 'package:authpass_cloud_backend/src/util/language.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 
 final _system = RegExp(r'\((android|ios|macos|windows|linux|web)\)');
@@ -17,12 +18,31 @@ String? appVersionOf(String userAgent) =>
     _appVersion.firstMatch(userAgent)?.group(1);
 
 /// What to call the device which sent [userAgent], at the start of a sentence.
-String deviceName(String userAgent) => switch (deviceSystem(userAgent)) {
-  UserDeviceSystem.android => 'An Android device',
-  UserDeviceSystem.ios => 'An iPhone or iPad',
-  UserDeviceSystem.macos => 'A Mac',
-  UserDeviceSystem.windows => 'A Windows computer',
-  UserDeviceSystem.linux => 'A Linux computer',
-  UserDeviceSystem.web => 'A web browser',
-  UserDeviceSystem.unknown => 'A device',
-};
+String deviceName(String userAgent, [Language language = Language.en]) =>
+    switch (deviceSystem(userAgent)) {
+      UserDeviceSystem.android => language.pick(
+        en: 'An Android device',
+        de: 'Ein Android-Gerät',
+      ),
+      UserDeviceSystem.ios => language.pick(
+        en: 'An iPhone or iPad',
+        de: 'Ein iPhone oder iPad',
+      ),
+      UserDeviceSystem.macos => language.pick(en: 'A Mac', de: 'Ein Mac'),
+      UserDeviceSystem.windows => language.pick(
+        en: 'A Windows computer',
+        de: 'Ein Windows-Computer',
+      ),
+      UserDeviceSystem.linux => language.pick(
+        en: 'A Linux computer',
+        de: 'Ein Linux-Computer',
+      ),
+      UserDeviceSystem.web => language.pick(
+        en: 'A web browser',
+        de: 'Ein Webbrowser',
+      ),
+      UserDeviceSystem.unknown => language.pick(
+        en: 'A device',
+        de: 'Ein Gerät',
+      ),
+    };

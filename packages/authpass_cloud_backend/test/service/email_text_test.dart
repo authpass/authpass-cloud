@@ -26,6 +26,25 @@ void main() {
     expect(email.html, isNot(contains(RegExp('<script|<link|<img|src='))));
   });
 
+  test('a code comes in groups', () {
+    for (final (code, groups) in [
+      ('482913', '482 913'),
+      ('4829130571', '482 913 0571'),
+    ]) {
+      final email = EmailText(
+        subject: 'Subject',
+        intro: [],
+        button: 'Open the page',
+        url: 'https://cloud.example.com',
+        codeIntro: 'Type this:',
+        code: code,
+        outro: [],
+      );
+      expect(email.text, contains('\n\nType this:\n\n$groups\n\n'));
+      expect(email.html, contains('>$groups</p>'));
+    }
+  });
+
   test('a device has a name from a fixed list', () {
     for (final (userAgent, name) in [
       ('AuthPass/1.10.0+1 (android) [design.codeux.authpass]', 'An Android'),

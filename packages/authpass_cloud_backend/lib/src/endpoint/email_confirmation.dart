@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
+import 'package:authpass_cloud_backend/src/util/language.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 
 const _escape = HtmlEscape();
@@ -109,11 +110,15 @@ const pageHeaders = {
 };
 
 /// The [body] is HTML.
-String page({required String title, required String body}) =>
+String page({
+  required String title,
+  required String body,
+  Language language = Language.en,
+}) =>
     // language=html
     '''
 <!DOCTYPE html>
-<html lang="en">
+<html lang="${language.name}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -153,48 +158,113 @@ String emailConfirmationSuccess() => page(
 );
 
 /// The [device] comes from `deviceName`.
-String endDevicePage(String token, {required String device}) => page(
-  title: 'Sign out the new device?',
-  body:
-      '''
-<p>${_escape.convert(device)} is signed in to your account. If you sign it out, it needs a new sign-in to get there again.</p>
-<p>What it already has stays on it. The vaults there are encrypted.</p>
+String endDevicePage(
+  String token, {
+  required String device,
+  required Language language,
+}) {
+  final name = _escape.convert(device);
+  return page(
+    language: language,
+    title: language.pick(
+      en: 'Sign out the new device?',
+      de: 'Neues Gerät abmelden?',
+    ),
+    body:
+        '''
+${language.pick(en: '''
+<p>$name is signed in to your account. If you sign it out, it needs a new sign-in to get there again.</p>
+<p>What it already has stays on it. The vaults there are encrypted.</p>''', de: '''
+<p>$name ist bei deinem Konto angemeldet. Wenn du es abmeldest, muss es sich neu anmelden, um wieder hineinzukommen.</p>
+<p>Was es schon hat, bleibt dort. Die Tresore darauf sind verschlüsselt.</p>''')}
 <form action="?" method="POST">
 <input type="hidden" name="token" value="${_escape.convert(token)}">
-<button class="danger">Sign it out</button>
+<button class="danger">${language.pick(en: 'Sign it out', de: 'Abmelden')}</button>
 </form>
-<p class="quiet">It is yours? Close this page, and nothing happens.</p>''',
-);
+<p class="quiet">${language.pick(en: 'It is yours? Close this page, and nothing happens.', de: 'Es ist deines? Dann schließe diese Seite, und nichts passiert.')}</p>''',
+  );
+}
 
-String endDeviceSuccessPage() => page(
-  title: 'The device is signed out',
-  body: '''
+String endDeviceSuccessPage(Language language) => page(
+  language: language,
+  title: language.pick(
+    en: 'The device is signed out',
+    de: 'Das Gerät ist abgemeldet',
+  ),
+  body: language.pick(
+    en: '''
 <p>It needs a new sign-in to get to your account again. You can close this page.</p>''',
+    de: '''
+<p>Um wieder in dein Konto zu kommen, muss es sich neu anmelden. Du kannst diese Seite schließen.</p>''',
+  ),
 );
 
-/// Explains why a link in an email doesn't work.
+/// Explains why the link for signing out a device doesn't work.
+String endDeviceError(EmailTokenState state, Language language) {
+  assert(state != EmailTokenState.valid);
+  final (title, text) = switch (state) {
+    EmailTokenState.used => language.pick(
+      en: (
+        'That device is signed out already',
+        'It needs a new sign-in to get to your account again.',
+      ),
+      de: (
+        'Dieses Gerät ist schon abgemeldet',
+        'Um wieder in dein Konto zu kommen, muss es sich neu anmelden.',
+      ),
+    ),
+    EmailTokenState.expired => language.pick(
+      en: (
+        'This link has expired',
+        'It works for three days. If the device isn’t yours, please sign it '
+            'out in AuthPass, or write to us in the forum.',
+      ),
+      de: (
+        'Dieser Link ist abgelaufen',
+        'Er gilt drei Tage. Wenn das Gerät nicht deines ist, melde es in '
+            'AuthPass ab, oder schreib uns im Forum.',
+      ),
+    ),
+    EmailTokenState.unknown || EmailTokenState.valid => language.pick(
+      en: (
+        'This link does not work',
+        'Please check that you opened the whole link. '
+            'If that does not help, write to us in the forum.',
+      ),
+      de: (
+        'Dieser Link funktioniert nicht',
+        'Bitte prüfe, ob du den ganzen Link geöffnet hast. '
+            'Wenn das nicht hilft, schreib uns im Forum.',
+      ),
+    ),
+  };
+  return _errorPage(title, text, language);
+}
+
+String _errorPage(String title, String text, Language language) => page(
+  language: language,
+  title: title,
+  body:
+      '''
+<p>$text</p>
+<p class="quiet">${language.pick(en: 'It still doesn’t work?', de: 'Es funktioniert immer noch nicht?')} <a href="https://forum.authpass.app/c/user-help/error-reports/11" target="_blank" rel="noopener">${language.pick(en: 'Ask in our forum', de: 'Frag in unserem Forum')}</a>.</p>''',
+);
+
+/// Explains why a link for signing in or for deleting doesn't work.
 String emailTokenError(
   Env env,
   EmailTokenState state,
   EmailTokenPurpose purpose,
 ) {
   assert(state != EmailTokenState.valid);
+  assert(purpose != EmailTokenPurpose.endDevice);
   final askAgain = switch (purpose) {
-    EmailTokenPurpose.signIn => 'go back to AuthPass and ask for a new email',
+    EmailTokenPurpose.signIn || EmailTokenPurpose.endDevice =>
+      'go back to AuthPass and ask for a new email',
     EmailTokenPurpose.deleteAccount =>
       '<a href="${AuthPassCloudUrlResolve().userDeleteGet().resolveUri(env.baseUri)}">ask for a new email</a>',
-    EmailTokenPurpose.endDevice => 'write to us in the forum',
   };
   final (title, text) = switch ((state, purpose)) {
-    (EmailTokenState.used, EmailTokenPurpose.endDevice) => (
-      'That device is signed out already',
-      'It needs a new sign-in to get to your account again.',
-    ),
-    (EmailTokenState.expired, EmailTokenPurpose.endDevice) => (
-      'This link has expired',
-      'It works for three days. If the device isn’t yours, please sign it out '
-          'in AuthPass, or $askAgain.',
-    ),
     (EmailTokenState.used, _) => (
       'This link was used already',
       'It works only once. If AuthPass did not go on by itself, $askAgain.',
@@ -215,13 +285,7 @@ String emailTokenError(
           'If that does not help, $askAgain.',
     ),
   };
-  return page(
-    title: title,
-    body:
-        '''
-<p>$text</p>
-<p class="quiet">It still doesn’t work? <a href="https://forum.authpass.app/c/user-help/error-reports/11" target="_blank" rel="noopener">Ask in our forum</a>.</p>''',
-  );
+  return _errorPage(title, text, Language.en);
 }
 
 String noEmailAddressError() => genericErrorContent(

@@ -9,6 +9,7 @@ import 'dart:async' as _i3;
 import 'dart:typed_data' as _i5;
 
 import 'package:authpass_cloud_backend/src/service/email_service.dart' as _i6;
+import 'package:authpass_cloud_backend/src/util/language.dart' as _i7;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:mockito/src/dummies.dart' as _i4;
 import 'package:openapi_base/src/openapi_base.dart' as _i2;
@@ -129,12 +130,35 @@ class MockEmailService extends _i1.Mock implements _i6.EmailService {
   ) as _i3.Future<void>);
 
   @override
+  _i3.Future<void> sendSignInCode(
+    String? recipient,
+    String? url, {
+    required String? code,
+    required String? device,
+    required bool? isNew,
+    required _i7.Language? language,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendSignInCode,
+      [recipient, url],
+      {#code: code, #device: device, #isNew: isNew, #language: language},
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
+
+  @override
   _i3.Future<void> sendNewDevice(
     String? recipient,
     String? url, {
     required String? device,
+    required _i7.Language? language,
   }) => (super.noSuchMethod(
-    Invocation.method(#sendNewDevice, [recipient, url], {#device: device}),
+    Invocation.method(
+      #sendNewDevice,
+      [recipient, url],
+      {#device: device, #language: language},
+    ),
     returnValue: _i3.Future<void>.value(),
     returnValueForMissingStub: _i3.Future<void>.value(),
   ) as _i3.Future<void>);

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
+import 'package:authpass_cloud_backend/src/util/language.dart';
 import 'package:crypto/crypto.dart';
 import 'package:shelf/shelf.dart';
 
@@ -8,8 +9,8 @@ import 'package:shelf/shelf.dart';
 /// itself where it can. Everywhere else it shows the code, to type it on the
 /// device which waits for it.
 ///
-/// The code is behind the `#`, which browsers never send. So the page is the same
-/// for everybody, and opening it does nothing.
+/// The code is behind the `#`, which browsers never send. So the page only depends
+/// on the language, and opening it does nothing.
 abstract final class SignInLink {
   static const path = '/signin';
 
@@ -55,23 +56,61 @@ show();
         "script-src 'sha256-${base64.encode(sha256.convert(utf8.encode(_script)).bytes)}'; "
         "form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
     'Content-Type': 'text/html; charset=utf-8',
+    'Vary': 'Accept-Language',
   };
 
-  static final _page = page(
-    title: 'Carry on in AuthPass',
-    body: '''
-<noscript><p>Your browser doesn’t show the code here, as JavaScript is off. It is also in the email.</p></noscript>
+  static String _page(Language language) {
+    final text = language.pick(
+      en: (
+        title: 'Carry on in AuthPass',
+        noScript:
+            'Your browser doesn’t show the code here, as JavaScript is off. '
+            'It is also in the email.',
+        typeIt: 'Type this code on the device where you asked to sign in:',
+        open: 'Open AuthPass on this device',
+        warning:
+            'You didn’t ask for it? Then close this page. Never pass the code '
+            'on, also not to somebody who says they are from AuthPass.',
+        incomplete:
+            'This link isn’t complete. Please open it again from the email, or '
+            'type the code from there in AuthPass.',
+      ),
+      de: (
+        title: 'Weiter in AuthPass',
+        noScript:
+            'Dein Browser zeigt den Code hier nicht an, weil JavaScript '
+            'ausgeschaltet ist. Er steht auch in der E-Mail.',
+        typeIt:
+            'Gib diesen Code auf dem Gerät ein, auf dem du dich anmelden '
+            'möchtest:',
+        open: 'AuthPass auf diesem Gerät öffnen',
+        warning:
+            'Du möchtest dich gar nicht anmelden? Dann schließe diese Seite. '
+            'Gib den Code nie weiter, auch nicht an jemanden, der angeblich '
+            'von AuthPass ist.',
+        incomplete:
+            'Dieser Link ist nicht vollständig. Bitte öffne ihn noch einmal '
+            'aus der E-Mail, oder gib den Code von dort in AuthPass ein.',
+      ),
+    );
+    return page(
+      language: language,
+      title: text.title,
+      body:
+          '''
+<noscript><p>${text.noScript}</p></noscript>
 <div id="good" hidden>
-<p>Type this code on the device where you asked to sign in:</p>
+<p>${text.typeIt}</p>
 <p class="code" id="code"></p>
-<a class="button" id="open" hidden>Open AuthPass on this device</a>
-<p class="quiet">You didn’t ask for it? Then close this page. Never pass the code on, also not to somebody who says they are from AuthPass.</p>
+<a class="button" id="open" hidden>${text.open}</a>
+<p class="quiet">${text.warning}</p>
 </div>
 <div id="bad" hidden>
-<p>This link isn’t complete. Please open it again from the email, or type the code from there in AuthPass.</p>
+<p>${text.incomplete}</p>
 </div>
 <script>$_script</script>''',
-  );
+    );
+  }
 
   /// Which apps Android may open links to [path] in, and the keys they are
   /// signed with. Not in here are the ones for Samsung, Huawei and Amazon, and
@@ -133,7 +172,10 @@ show();
           return handler(request);
         }
         return switch (request.requestedUri.path) {
-          path => Response.ok(_page, headers: _headers),
+          path => Response.ok(
+            _page(Language.of(request.headers['accept-language'])),
+            headers: _headers,
+          ),
           '/.well-known/assetlinks.json' => _json(_android),
           '/.well-known/apple-app-site-association' => _json(_apple),
           _ => handler(request),
