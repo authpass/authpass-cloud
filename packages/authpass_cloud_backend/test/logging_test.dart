@@ -783,8 +783,9 @@ class _User extends Fake implements UserTable {
   @override
   Future<void> lockUserOfEmailToken(
     DatabaseTransactionBase db,
-    String token,
-  ) async {}
+    String token, {
+    required bool forDeleting,
+  }) async {}
 
   @override
   Future<EmailTokenState> useEmailToken(

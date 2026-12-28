@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
@@ -175,6 +177,59 @@ void main() {
     for (final key in ended) {
       expect((await server.use(key)).status, 401);
     }
+  });
+
+  serverTest('only one of two devices can sign out the other', (server) async {
+    for (var i = 0; i < 5; i++) {
+      final keys = [
+        await server.signIn(),
+        await server.signIn(userAgent: _mac),
+      ];
+      final devices = [
+        for (final key in keys) ...[
+          (await server.devices(key)).firstWhere((device) => device.isCurrent),
+        ],
+      ];
+      expect(
+        await Future.wait([
+          server.signOut(keys.first, devices: [devices.last]),
+          server.signOut(keys.last, devices: [devices.first]),
+        ]),
+        unorderedEquals([200, 401]),
+      );
+      expect([
+        for (final key in keys) ...[(await server.use(key)).status],
+      ], unorderedEquals([200, 401]));
+    }
+  }, limits: EmailLimitConfig(perAddress: 100));
+
+  serverTest('nothing waits for an email which takes long', (server) async {
+    final phone = await server.signIn();
+    final mac = await server.postJson('/user/register', {'email': _address});
+    final link = server.emails.sent.last.token;
+
+    final gate = Completer<void>();
+    server.emails.delay = gate.future;
+    final again = server.postJson('/user/register', {'email': _address});
+    try {
+      // Until it is the turn of the email.
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      const soon = Duration(seconds: 10);
+      final confirmed = await server
+          .postForm('/email/confirm', {'token': link})
+          .timeout(soon);
+      expect(confirmed.status, 200);
+      expect(await server.signOut(phone).timeout(soon), 200);
+    } finally {
+      gate.complete();
+    }
+    expect((await again).status, 200);
+    await server.background();
+    expect(
+      (await server.use(mac.jsonBody['authToken']! as String)).status,
+      200,
+    );
+    expect((await server.use(phone)).status, 401);
   });
 
   serverTest('refuses what is no id', (server) async {

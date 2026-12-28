@@ -166,13 +166,16 @@ class AuthPassCloudImpl(
     DeviceSignOutRequest body,
   ) async {
     final token = await _requireAuthToken();
-    await repository.user.endDevices(token, {
+    final isSignedIn = await repository.user.endDevices(token, {
       if (body.deviceIds case final deviceIds?) ...[
         for (final id in deviceIds) ...[id.encodeToString().toLowerCase()],
       ] else ...[
         token.id,
       ],
     });
+    if (!isSignedIn) {
+      throw UnauthorizedException('No valid auth token.');
+    }
     return UserDeviceSignoutPostResponse.response200();
   }
 

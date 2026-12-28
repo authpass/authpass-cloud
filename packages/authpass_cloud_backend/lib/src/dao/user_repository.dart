@@ -136,14 +136,20 @@ class UserRepository(final DatabaseTransaction db) {
   }
 
   /// Signs out those [ids] which are devices of the same account as [current].
-  Future<void> endDevices(AuthTokenEntity current, Set<String> ids) async {
-    // Two devices can sign out the same ones at the same time.
+  /// Returns false if [current] itself was signed out meanwhile.
+  Future<bool> endDevices(AuthTokenEntity current, Set<String> ids) async {
+    // Two devices can sign out each other at the same time.
     await db.tables.user.lockUser(db, current.user);
+    final now = await db.tables.user.findAuthToken(db, tokenId: current.id);
+    if (now?.status != AuthTokenStatus.active) {
+      return false;
+    }
     for (final device in await db.tables.user.findDevices(db, current.user)) {
       if (ids.contains(device.id)) {
         await db.tables.user.endAuthToken(db, device.id);
       }
     }
+    return true;
   }
 
   /// Deletes the account whose address got the link, if the [token] is valid.
@@ -176,7 +182,11 @@ class UserRepository(final DatabaseTransaction db) {
     EmailTokenPurpose purpose,
   ) async {
     // Another link can delete the account at the same time.
-    await db.tables.user.lockUserOfEmailToken(db, token);
+    await db.tables.user.lockUserOfEmailToken(
+      db,
+      token,
+      forDeleting: purpose == EmailTokenPurpose.deleteAccount,
+    );
     final state = await db.tables.user.useEmailToken(db, token, purpose);
     if (state != EmailTokenState.valid) {
       _logger.warning('Link refused (${state.name}).');
