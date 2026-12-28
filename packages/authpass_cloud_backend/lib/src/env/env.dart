@@ -53,6 +53,10 @@ abstract class Env {
 
   Uri get baseUri;
 
+  /// Where the links for signing in with a code lead. On a host of its own, as
+  /// phones open whatever is there in AuthPass.
+  Uri get signInUri;
+
   ConfigFileRoot get config;
 
   Future<void> run() async {
@@ -66,6 +70,9 @@ class DevEnv extends Env {
 
   @override
   final Uri baseUri = Uri.parse('https://cloud.authpass.app');
+
+  @override
+  final Uri signInUri = Uri.parse('https://in.authpass.app');
 
   @override
   final config = ConfigFileRoot(

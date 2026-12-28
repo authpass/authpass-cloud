@@ -78,6 +78,21 @@ button {
   font-weight: 600;
   cursor: pointer;
 }
+.button {
+  display: block;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--button);
+  color: var(--on-button);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.code {
+  font: 600 28px/1.3 ui-monospace, monospace;
+  text-align: center;
+}
+[hidden] { display: none !important; }
 button.danger { background: var(--danger); color: var(--on-danger); }
 :focus-visible { outline: 3px solid var(--line); outline-offset: 2px; }
 ''';
@@ -94,7 +109,7 @@ const pageHeaders = {
 };
 
 /// The [body] is HTML.
-String _page({required String title, required String body}) =>
+String page({required String title, required String body}) =>
     // language=html
     '''
 <!DOCTYPE html>
@@ -118,7 +133,7 @@ $body
 
 /// Asks before anything happens, as mail programs open links by themselves.
 /// The [device] comes from `deviceName`.
-String emailConfirmationPage(String token, {required String device}) => _page(
+String emailConfirmationPage(String token, {required String device}) => page(
   title: 'Sign in to AuthPass Cloud?',
   body:
       '''
@@ -130,7 +145,7 @@ String emailConfirmationPage(String token, {required String device}) => _page(
 <p class="quiet">Not you? Close this page, and nobody gets in.</p>''',
 );
 
-String emailConfirmationSuccess() => _page(
+String emailConfirmationSuccess() => page(
   title: 'You are signed in',
   body: '''
 <p>Go back to AuthPass, on the device where you asked. It goes on by itself.</p>
@@ -138,7 +153,7 @@ String emailConfirmationSuccess() => _page(
 );
 
 /// The [device] comes from `deviceName`.
-String endDevicePage(String token, {required String device}) => _page(
+String endDevicePage(String token, {required String device}) => page(
   title: 'Sign out the new device?',
   body:
       '''
@@ -151,7 +166,7 @@ String endDevicePage(String token, {required String device}) => _page(
 <p class="quiet">It is yours? Close this page, and nothing happens.</p>''',
 );
 
-String endDeviceSuccessPage() => _page(
+String endDeviceSuccessPage() => page(
   title: 'The device is signed out',
   body: '''
 <p>It needs a new sign-in to get to your account again. You can close this page.</p>''',
@@ -200,7 +215,7 @@ String emailTokenError(
           'If that does not help, $askAgain.',
     ),
   };
-  return _page(
+  return page(
     title: title,
     body:
         '''
@@ -214,7 +229,7 @@ String noEmailAddressError() => genericErrorContent(
   title: 'This is not an email address',
 );
 
-String deleteUserByEmailFormInput() => _page(
+String deleteUserByEmailFormInput() => page(
   title: 'Delete your account',
   body: '''
 <p>Which address do you sign in to AuthPass Cloud with? We send you an email, so you can confirm it.</p>
@@ -225,14 +240,14 @@ String deleteUserByEmailFormInput() => _page(
 </form>''',
 );
 
-String deleteUserEmailVerificationSent() => _page(
+String deleteUserEmailVerificationSent() => page(
   title: 'Check your email',
   body: '''
 <p>If there is an account for this address, you get an email now. To delete the account, open the link in it. It works for one hour.</p>
 <p class="quiet">If none arrives, please check the address and the spam folder. There is also a limit of emails for one day, so it can work again tomorrow.</p>''',
 );
 
-String deleteUserEmailConfirmationPage(String token) => _page(
+String deleteUserEmailConfirmationPage(String token) => page(
   title: 'Delete your account?',
   body:
       '''
@@ -245,13 +260,13 @@ String deleteUserEmailConfirmationPage(String token) => _page(
 <p class="quiet">You want to keep it? Close this page, and nothing happens.</p>''',
 );
 
-String deleteUserSuccessPage() => _page(
+String deleteUserSuccessPage() => page(
   title: 'Your account is deleted',
   body: '''
 <p>Its vaults, mail addresses and mail are gone, too. You can close this page.</p>''',
 );
 
-String genericErrorContent(String message, {String? title}) => _page(
+String genericErrorContent(String message, {String? title}) => page(
   title: title ?? 'Something went wrong',
   body: '<p>${_escape.convert(message)}</p>',
 );

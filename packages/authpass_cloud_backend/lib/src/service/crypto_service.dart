@@ -42,6 +42,11 @@ class CryptoService {
     return token;
   }
 
+  /// Digits to type, for an email.
+  String createCode(int length) => [
+    for (var i = 0; i < length; i++) ...[_random.nextInt(10)],
+  ].join();
+
   String createRandomAddress() {
     final address = String.fromCharCodes(
       Iterable.generate(

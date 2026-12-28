@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
+import 'package:authpass_cloud_backend/src/dao/user_repository.dart';
 import 'package:openapi_base/openapi_base.dart';
 import 'package:test/test.dart';
 
@@ -25,12 +26,9 @@ void main() {
     addTearDown(monitorDb.dispose);
 
     await db.run((db) async {
-      final confirm = await db.tables.user.insertUser(
-        db,
-        'test@example.com',
-        'unit test',
-      );
-      user = confirm.authToken!.user;
+      final confirm = await UserRepository(db)
+          .createUserOrConfirmEmail('test@example.com', 'unit test');
+      user = confirm.email.user;
       file = await db.tables.fileCloud.insertFile(
         db,
         userEntity: user,
@@ -127,11 +125,7 @@ void main() {
     final (uploader, other) = await db.run((db) async {
       final fileCloud = db.tables.fileCloud;
       Future<UserEntity> createUser(String email) async =>
-          (await db.tables.user.insertUser(
-            db,
-            email,
-            'unit test',
-          )).authToken!.user;
+          (await db.tables.user.findOrInsertUser(db, email)).user;
       final uploader = await createUser('uploader@example.com');
       final other = await createUser('other@example.com');
       final details = await fileCloud.getFile(db, fileToken: file.fileToken);

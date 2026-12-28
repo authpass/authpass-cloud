@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-/// An email with one button, as plain text and as HTML. It loads nothing.
+/// An email with one button, and maybe a code, as plain text and as HTML. It
+/// loads nothing.
 class EmailText({
   required final String subject,
 
@@ -9,7 +10,13 @@ class EmailText({
   required final String button,
   required final String url,
 
-  /// Below the button.
+  /// Below the button, before the [code].
+  final String? codeIntro,
+
+  /// Digits to type instead of using the button.
+  final String? code,
+
+  /// At the end.
   required final List<String> outro,
 }) {
   static const _hello = 'Hello,';
@@ -20,10 +27,18 @@ class EmailText({
     HtmlEscapeMode(escapeLtGt: true, escapeQuot: true, escapeApos: true),
   );
 
+  /// In groups, as nobody can read ten digits in a row. AuthPass ignores spaces.
+  String? get _codeInGroups => code?.replaceFirstMapped(
+    RegExp(r'^(\d{3})(\d{3})(\d*)$'),
+    (match) => '${match[1]} ${match[2]} ${match[3]}'.trim(),
+  );
+
   String get text => [
     _hello,
     ...intro,
     url,
+    ?codeIntro,
+    ?_codeInGroups,
     ...outro,
     _team,
     // Some mail programs join the last line with what they add.
@@ -34,6 +49,14 @@ class EmailText({
     String paragraph(String text) =>
         '<p style="margin:0 0 16px">${_escape.convert(text)}</p>';
     final link = _escape.convert(url);
+    final belowButton = [
+      if (codeIntro case final codeIntro?) ...[paragraph(codeIntro)],
+      if (_codeInGroups case final code?) ...[
+        '<p style="margin:0 0 16px;font-size:30px;font-weight:bold;'
+            'letter-spacing:1px">${_escape.convert(code)}</p>',
+      ],
+      ...outro.map(paragraph),
+    ].join('\n');
     return '''
 <!DOCTYPE html>
 <html lang="en">
@@ -47,7 +70,7 @@ class EmailText({
 ${paragraph(_hello)}
 ${intro.map(paragraph).join('\n')}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr><td bgcolor="#4b52ae" style="padding:14px 24px;border-radius:12px"><a href="$link" style="color:#ffffff;font-weight:bold;text-decoration:none">${_escape.convert(button)}</a></td></tr></table>
-${outro.map(paragraph).join('\n')}
+$belowButton
 ${paragraph(_team)}
 <p style="margin:0;font-size:13px">If the button does nothing, open this address:<br><a href="$link" style="word-break:break-all">$link</a></p>
 </div>
