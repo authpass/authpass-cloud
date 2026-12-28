@@ -198,7 +198,7 @@ class AuthPassCloudImpl(
       );
     }
     if (signedIn.endToken case final endToken?) {
-      _reportNewDevice(endToken, userAgent: _userAgent);
+      _reportNewDevice(endToken, userAgent: _userAgent, language: _language);
     }
     return UserSigninCodePostResponse.response200(
       SignInDone(
@@ -243,7 +243,12 @@ class AuthPassCloudImpl(
       );
     }
     if (endToken != null) {
-      _reportNewDevice(endToken, userAgent: userAgent ?? '');
+      // Like the email with the link, whatever the browser prefers.
+      _reportNewDevice(
+        endToken,
+        userAgent: userAgent ?? '',
+        language: Language.en,
+      );
     }
     return EmailConfirmPostResponse.response200(emailConfirmationSuccess());
   }
@@ -252,8 +257,8 @@ class AuthPassCloudImpl(
   void _reportNewDevice(
     EmailConfirmEntity endToken, {
     required String userAgent,
+    required Language language,
   }) {
-    final language = _language;
     final url = AuthPassCloudUrlResolve()
         .userDeviceEndGet(token: endToken.token)
         .resolveUri(_env.baseUri);
