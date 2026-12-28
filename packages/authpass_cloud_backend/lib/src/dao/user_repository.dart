@@ -19,9 +19,7 @@ class UserRepository(final DatabaseTransaction db) {
     String email,
     String userAgent,
   ) async {
-    final userEmail =
-        await db.tables.user.findUserByEmail(db, email) ??
-        await db.tables.user.insertUser(db, email);
+    final userEmail = await db.tables.user.findOrInsertUser(db, email);
     final authToken = await db.tables.user.insertAuthToken(
       db,
       userEmail.user,
@@ -133,12 +131,14 @@ class UserRepository(final DatabaseTransaction db) {
 
   /// Signs in a device with the [code], which has to be checked before. Creates
   /// the account if there is none. If the account isn't new, also returns a link
-  /// to end that again. Returns null if the code was used meanwhile.
+  /// to end that again. Returns null if the code was used meanwhile, or if there
+  /// is no account and none can be created.
   Future<({AuthTokenEntity authToken, EmailConfirmEntity? endToken})?>
   signInWithCode({
     required String secret,
     required String code,
     required String userAgent,
+    required bool Function(String email) mayCreateAccount,
   }) async {
     final address = await db.tables.signIn.use(db, secret: secret, code: code);
     if (address == null) {
@@ -150,9 +150,12 @@ class UserRepository(final DatabaseTransaction db) {
       // Somebody can delete the account at the same time.
       await db.tables.user.lockUser(db, found.user);
     }
-    final email =
-        await db.tables.user.findUserByEmail(db, address) ??
-        await db.tables.user.insertUser(db, address);
+    final email = mayCreateAccount(address)
+        ? await db.tables.user.findOrInsertUser(db, address)
+        : await db.tables.user.findUserByEmail(db, address);
+    if (email == null) {
+      return null;
+    }
     await db.tables.user.confirmEmail(db, email, clock.now().toUtc());
     final authToken = await db.tables.user.insertAuthToken(
       db,

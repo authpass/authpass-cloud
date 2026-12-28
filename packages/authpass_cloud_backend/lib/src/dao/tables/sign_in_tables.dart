@@ -27,7 +27,8 @@ class SignInTable({required final CryptoService cryptoService})
   static const _columnSecretHash = 'secret_hash';
   static const _columnLinkId = 'link_id';
 
-  /// The address and the code are only there while the code works.
+  /// The address and the code are only there while the code works, or until the
+  /// next cleanup.
   static const _columnEmailAddress = 'email_address';
   static const _columnCode = 'code';
   static const _columnEmailHash = 'email_hash';
@@ -53,9 +54,10 @@ class SignInTable({required final CryptoService cryptoService})
   /// How long a request is kept to be counted, without address and code.
   static const _window = "INTERVAL '1 day'";
 
-  /// If the codes for so many addresses were tried until they ended, somebody
-  /// is guessing.
+  /// If there are so many addresses with so many wrong codes, somebody is
+  /// guessing.
   static const _unusualAddresses = 10;
+  static const _unusualTries = 3;
 
   /// Any number which no other lock with two numbers uses.
   static const _lock = 25;
@@ -309,21 +311,23 @@ class SignInTable({required final CryptoService cryptoService})
   }
 
   /// How many wrong codes there were in the last 24 hours, and for how many
-  /// addresses a code was tried until it ended.
-  Future<({int wrongTries, int addressesTriedOut, bool isUnusual})> count(
+  /// addresses there were several.
+  Future<({int wrongTries, int addresses, bool isUnusual})> count(
     DatabaseTransactionBase db,
   ) async {
     final row = (await db.query('''
-      SELECT COALESCE(SUM($_columnWrongTries), 0)::int,
-        COUNT(DISTINCT $_columnEmailHash)
-          FILTER (WHERE $_columnWrongTries >= $maxTries)
-      FROM $_tableSignIn
-      WHERE $columnCreatedAt > CURRENT_TIMESTAMP - $_window
+      SELECT COALESCE(SUM(tries), 0)::int,
+        COUNT(*) FILTER (WHERE tries >= $_unusualTries)
+      FROM (
+        SELECT SUM($_columnWrongTries) AS tries FROM $_tableSignIn
+        WHERE $columnCreatedAt > CURRENT_TIMESTAMP - $_window
+        GROUP BY $_columnEmailHash
+      ) addresses
       ''')).single;
     final addresses = row[1]! as int;
     return (
       wrongTries: row[0]! as int,
-      addressesTriedOut: addresses,
+      addresses: addresses,
       isUnusual: addresses >= _unusualAddresses,
     );
   }

@@ -20,7 +20,7 @@ class SystemDao(final DatabaseTransaction db, final ConfigFileRoot config) {
     final count = await db.tables.signIn.count(db);
     return SystemStatusSignIn(
       wrongTries: count.wrongTries,
-      addressesTriedOut: count.addressesTriedOut,
+      addressesWithWrongTries: count.addresses,
       isUnusual: count.isUnusual,
     );
   }

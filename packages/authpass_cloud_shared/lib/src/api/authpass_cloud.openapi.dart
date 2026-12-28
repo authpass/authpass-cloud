@@ -177,7 +177,7 @@ class SystemStatusSentEmail implements OpenApiContent {
 class SystemStatusSignIn implements OpenApiContent {
   const SystemStatusSignIn({
     required this.wrongTries,
-    required this.addressesTriedOut,
+    required this.addressesWithWrongTries,
     required this.isUnusual,
   });
 
@@ -187,9 +187,9 @@ class SystemStatusSignIn implements OpenApiContent {
   @JsonKey(name: 'wrongTries', includeIfNull: false)
   final int wrongTries;
 
-  /// For how many addresses a code was tried until it ended.
-  @JsonKey(name: 'addressesTriedOut', includeIfNull: false)
-  final int addressesTriedOut;
+  /// For how many addresses there were three or more wrong codes.
+  @JsonKey(name: 'addressesWithWrongTries', includeIfNull: false)
+  final int addressesWithWrongTries;
 
   /// Whether so many of them look like somebody is guessing.
   @JsonKey(name: 'isUnusual', includeIfNull: false)

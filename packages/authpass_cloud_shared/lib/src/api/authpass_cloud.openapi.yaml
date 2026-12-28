@@ -1009,13 +1009,13 @@ components:
       description: Codes for signing in, of the last 24 hours.
       properties:
         wrongTries: { type: integer }
-        addressesTriedOut:
-          description: For how many addresses a code was tried until it ended.
+        addressesWithWrongTries:
+          description: For how many addresses there were three or more wrong codes.
           type: integer
         isUnusual:
           description: Whether so many of them look like somebody is guessing.
           type: boolean
-      required: [wrongTries, addressesTriedOut, isUnusual]
+      required: [wrongTries, addressesWithWrongTries, isUnusual]
     SystemStatusUser:
       properties:
         emailConfirmed:

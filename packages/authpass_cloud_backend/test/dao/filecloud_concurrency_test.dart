@@ -125,7 +125,7 @@ void main() {
     final (uploader, other) = await db.run((db) async {
       final fileCloud = db.tables.fileCloud;
       Future<UserEntity> createUser(String email) async =>
-          (await db.tables.user.insertUser(db, email)).user;
+          (await db.tables.user.findOrInsertUser(db, email)).user;
       final uploader = await createUser('uploader@example.com');
       final other = await createUser('other@example.com');
       final details = await fileCloud.getFile(db, fileToken: file.fileToken);

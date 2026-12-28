@@ -95,14 +95,14 @@ Map<String, dynamic> _$SystemStatusSentEmailToJson(
 SystemStatusSignIn _$SystemStatusSignInFromJson(Map<String, dynamic> json) =>
     SystemStatusSignIn(
       wrongTries: (json['wrongTries'] as num).toInt(),
-      addressesTriedOut: (json['addressesTriedOut'] as num).toInt(),
+      addressesWithWrongTries: (json['addressesWithWrongTries'] as num).toInt(),
       isUnusual: json['isUnusual'] as bool,
     );
 
 Map<String, dynamic> _$SystemStatusSignInToJson(SystemStatusSignIn instance) =>
     <String, dynamic>{
       'wrongTries': instance.wrongTries,
-      'addressesTriedOut': instance.addressesTriedOut,
+      'addressesWithWrongTries': instance.addressesWithWrongTries,
       'isUnusual': instance.isUnusual,
     };
 
