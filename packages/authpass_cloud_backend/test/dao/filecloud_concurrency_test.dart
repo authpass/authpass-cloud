@@ -227,6 +227,51 @@ void main() {
       expect(await value('SELECT deleted_at FROM filecloud_attachment'), null);
     });
 
+    Future<void> touch(DatabaseTransaction db) =>
+        db.tables.fileCloud.touchAttachment(
+          db,
+          userEntity: user,
+          fileId: details.fileId,
+          attachmentIds: [attachment],
+        );
+
+    test('found by an older app while it is deleted', () async {
+      await db.run((db) async {
+        await report(db, file, inUse: false);
+        await db.execute('DELETE FROM filecloud_attachment_touch');
+        await save(db, 'with the attachment');
+      });
+      late List<String> deleted;
+      await runDuring(touch, () async {
+        deleted = await secondDb.run(
+          (db) => db.tables.fileCloud.deleteAttachments(db, user, [attachment]),
+        );
+      });
+      expect(deleted, isEmpty);
+    });
+
+    test('found by an older app while it is removed for good', () async {
+      await db.run((db) async {
+        await db.tables.fileCloud.unlinkAttachment(
+          db,
+          userEntity: user,
+          fileId: details.fileId,
+          attachmentIds: [attachment],
+        );
+        await db.execute(
+          "UPDATE filecloud_attachment SET deleted_at = now() - interval '31 days'",
+        );
+      });
+      late int removed;
+      await runDuring(touch, () async {
+        removed = await secondDb.run(
+          (db) => db.tables.fileCloud.cleanupAttachments(db),
+        );
+      });
+      expect(removed, 0);
+      expect(await value('SELECT COUNT(*) FROM filecloud_attachment'), 1);
+    });
+
     test('used by a vault while it is removed for good', () async {
       await db.run((db) => report(db, file, inUse: false));
       await db.run(

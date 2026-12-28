@@ -297,6 +297,9 @@ void main() {
         ..fileToken = other.fileToken
         ..versionToken = other.versionToken;
       expect(await device.storedNames(), isEmpty);
+      // Like after "save as", when the other vault still misses it.
+      expect(await device.storedNames(remembered: [id]), isEmpty);
+      expect((await device.list()).single.name, 'Passport.pdf');
     });
   });
 

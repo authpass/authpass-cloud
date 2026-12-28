@@ -280,15 +280,15 @@ class FileCloudTable({required final CryptoService cryptoService})
     required List<String> attachmentIds,
   }) async {
     final now = clock.now().toUtc();
-    // First, like [_lockAttachments], or two requests could wait for each other.
+    final existing = await _lockAttachments(db, attachmentIds);
     await db.execute(
       '''
       UPDATE $tableAttachment SET $_columnUnsaved = FALSE
       WHERE $columnId = ANY(@attachmentIds) AND $_columnUnsaved
       ''',
-      values: {'attachmentIds': _validIds(attachmentIds)},
+      values: {'attachmentIds': existing},
     );
-    for (final attachmentId in _validIds(attachmentIds)) {
+    for (final attachmentId in existing) {
       await db.execute(
         '''
         INSERT INTO $tableAttachmentTouch ($_columnAttachmentId,
@@ -318,7 +318,7 @@ class FileCloudTable({required final CryptoService cryptoService})
     required List<String> attachmentIds,
   }) async {
     final now = clock.now().toUtc();
-    for (final attachmentId in attachmentIds) {
+    for (final attachmentId in await _lockAttachments(db, attachmentIds)) {
       // Unlinking must not count as a touch, so an existing touch date is kept.
       // Without one, the attachment was last known to be used when created.
       await db.execute(
@@ -390,28 +390,26 @@ class FileCloudTable({required final CryptoService cryptoService})
   /// deletes one while a file starts to use it. The statements afterwards see
   /// what others have changed until then. Returns those which exist.
   ///
-  /// Only [forRemoval] also waits for those who add a row which refers to one
-  /// of them. Older versions of AuthPass do that without this lock.
+  /// Whatever changes existing attachments or their use has to do this first,
+  /// and always in the same order, or two requests could wait for each other.
   Future<List<String>> _lockAttachments(
     DatabaseTransactionBase db,
-    Iterable<String> attachmentIds, {
-    bool forRemoval = false,
-  }) async {
+    Iterable<String> attachmentIds,
+  ) async {
     final result = await db.query(
       '''
       SELECT $columnId::text FROM $tableAttachment
       WHERE $columnId = ANY(@attachmentIds)
-      ORDER BY $columnId FOR ${forRemoval ? 'UPDATE' : 'NO KEY UPDATE'}
+      ORDER BY $columnId FOR NO KEY UPDATE
       ''',
       values: {'attachmentIds': _validIds(attachmentIds)},
     );
     return result.map((row) => row[0] as String).toList();
   }
 
-  /// The ids come from vaults, so they can be anything. Always in the same
-  /// order, so that two requests don't wait for each other.
+  /// The ids come from vaults, so they can be anything.
   static List<String> _validIds(Iterable<String> ids) =>
-      ids.where(_uuidPattern.hasMatch).toSet().sorted();
+      ids.where(_uuidPattern.hasMatch).toSet().toList();
 
   static final _uuidPattern = RegExp(
     r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
@@ -491,8 +489,8 @@ class FileCloudTable({required final CryptoService cryptoService})
   /// the vault, which can be the only one to know them after an attachment was
   /// removed from its entry.
   ///
-  /// Removes the names of the attachments which are [known] to the version
-  /// [contentId] of the file, unless it is outdated. Returns the names of the
+  /// Removes the names of the attachments of the file which are [known] to its
+  /// version [contentId], unless it is outdated. Returns the names of the
   /// others which [user] has added to the file.
   Future<List<AttachmentName>> handOverAttachmentNames(
     DatabaseTransactionBase db,
@@ -506,6 +504,11 @@ class FileCloudTable({required final CryptoService cryptoService})
       UPDATE $tableAttachment SET $_columnName = ''
       WHERE $columnId = ANY(@known) AND $columnUserId = @userId
         AND $_columnName <> ''
+        AND EXISTS (
+          SELECT 1 FROM $tableAttachmentTouch t
+          WHERE t.$_columnAttachmentId = $tableAttachment.$columnId
+            AND t.$_columnFileId = @fileId
+        )
         AND EXISTS (
           SELECT 1 FROM $tableFile
           WHERE $columnId = @fileId
@@ -648,6 +651,7 @@ class FileCloudTable({required final CryptoService cryptoService})
     UserEntity user,
     List<String> attachmentIds,
   ) async {
+    final existing = await _lockAttachments(db, attachmentIds);
     final result = await db.query(
       '''
       UPDATE $tableAttachment
@@ -655,7 +659,7 @@ class FileCloudTable({required final CryptoService cryptoService})
       WHERE $columnId = ANY(@attachmentIds) AND $columnUserId = @userId
       RETURNING $columnId::text
       ''',
-      values: {'attachmentIds': _validIds(attachmentIds), 'userId': user.id},
+      values: {'attachmentIds': existing, 'userId': user.id},
     );
     return result.map((row) => row[0] as String).toList();
   }
@@ -683,7 +687,6 @@ class FileCloudTable({required final CryptoService cryptoService})
     final locked = await _lockAttachments(
       db,
       candidates.map((row) => row[0] as String),
-      forRemoval: true,
     );
     // Somebody might have started to use one until it was locked.
     final confirmed = await db.query(
