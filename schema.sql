@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict HQAXr16bPw2LNe5OboEmd3ver6FfL6HagNwR2OoT8S9D0Pu0wdRiW3w7yzlXKAR
+\restrict kWzynFmAxI7Wg0xw5oTcrBy9rrR6fm8Jfl2gkcR1N0liGk53IguTNLlBf6pNSZ8
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg12+5)
 -- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg12+5)
@@ -65,7 +65,8 @@ CREATE TABLE public.auth_token (
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     user_agent character varying NOT NULL,
     last_used_at timestamp with time zone,
-    ended_at timestamp with time zone
+    ended_at timestamp with time zone,
+    with_code boolean DEFAULT false NOT NULL
 );
 
 
@@ -273,6 +274,38 @@ CREATE TABLE public.sent_email (
 ALTER TABLE public.sent_email OWNER TO authpass;
 
 --
+-- Name: sign_in; Type: TABLE; Schema: public; Owner: authpass
+--
+
+CREATE TABLE public.sign_in (
+    secret_hash character varying NOT NULL,
+    link_id character varying NOT NULL,
+    email_hash character varying NOT NULL,
+    email_address character varying,
+    code character varying,
+    wrong_tries integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    ended_at timestamp with time zone
+);
+
+
+ALTER TABLE public.sign_in OWNER TO authpass;
+
+--
+-- Name: sign_in_wrong_tries; Type: TABLE; Schema: public; Owner: authpass
+--
+
+CREATE TABLE public.sign_in_wrong_tries (
+    email_hash character varying NOT NULL,
+    wrong_tries integer NOT NULL,
+    last_at timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE public.sign_in_wrong_tries OWNER TO authpass;
+
+--
 -- Name: user; Type: TABLE; Schema: public; Owner: authpass
 --
 
@@ -468,6 +501,22 @@ ALTER TABLE ONLY public.filecloud_token
 
 
 --
+-- Name: sign_in sign_in_pkey; Type: CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.sign_in
+    ADD CONSTRAINT sign_in_pkey PRIMARY KEY (secret_hash);
+
+
+--
+-- Name: sign_in_wrong_tries sign_in_wrong_tries_pkey; Type: CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.sign_in_wrong_tries
+    ADD CONSTRAINT sign_in_wrong_tries_pkey PRIMARY KEY (email_hash);
+
+
+--
 -- Name: user_email_confirm user_email_confirm_token_key; Type: CONSTRAINT; Schema: public; Owner: authpass
 --
 
@@ -577,6 +626,13 @@ CREATE INDEX sent_email_recipient_hash_created_at_idx ON public.sent_email USING
 --
 
 CREATE INDEX sent_email_sender_hash_created_at_idx ON public.sent_email USING btree (sender_hash, created_at);
+
+
+--
+-- Name: sign_in_created_at_idx; Type: INDEX; Schema: public; Owner: authpass
+--
+
+CREATE INDEX sign_in_created_at_idx ON public.sign_in USING btree (created_at);
 
 
 --
@@ -750,5 +806,5 @@ ALTER TABLE ONLY public.website_image
 -- PostgreSQL database dump complete
 --
 
-\unrestrict HQAXr16bPw2LNe5OboEmd3ver6FfL6HagNwR2OoT8S9D0Pu0wdRiW3w7yzlXKAR
+\unrestrict kWzynFmAxI7Wg0xw5oTcrBy9rrR6fm8Jfl2gkcR1N0liGk53IguTNLlBf6pNSZ8
 
