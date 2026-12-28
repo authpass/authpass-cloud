@@ -147,12 +147,16 @@ class Server extends BackendServer {
             .run((db) => db.tables.sentEmail.cleanup(db))
             .timeout(_cleanupTimeout);
         // The scheduler also enforces this deadline, but swallows timeouts.
-        await databaseAccess
-            .run((db) async {
-              _logger.fine('Running fileCloud cleanup.');
-              await db.tables.fileCloud.cleanup(db, timeout: _cleanupTimeout);
-            })
-            .timeout(_cleanupTimeout);
+        await () async {
+          _logger.fine('Running fileCloud cleanup.');
+          await databaseAccess.run(
+            (db) => db.tables.fileCloud.cleanup(db, timeout: _cleanupTimeout),
+          );
+          // On its own, as it locks in another order.
+          await databaseAccess.run(
+            (db) => db.tables.fileCloud.cleanupAttachments(db),
+          );
+        }().timeout(_cleanupTimeout);
       } finally {
         await databaseAccess.dispose();
       }

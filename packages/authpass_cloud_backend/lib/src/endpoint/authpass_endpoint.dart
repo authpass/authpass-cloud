@@ -666,6 +666,7 @@ class AuthPassCloudImpl(
   @override
   Future<FilecloudAttachmentPostResponse> filecloudAttachmentPost(
     Uint8List body, {
+    bool? unsaved,
     required String fileToken,
   }) async {
     final token = await _requireAuthToken();
@@ -673,6 +674,7 @@ class AuthPassCloudImpl(
       token.user,
       bytes: body,
       fileToken: fileToken,
+      unsaved: unsaved ?? false,
     );
     return FilecloudAttachmentPostResponse.response200(
       FilecloudAttachmentPostResponseBody200(attachmentToken: attachment),
@@ -714,6 +716,68 @@ class AuthPassCloudImpl(
       attachmentIds: body.attachmentTokens,
     );
     return FilecloudAttachmentUnlinkPostResponse.response200();
+  }
+
+  @override
+  Future<FilecloudAttachmentUsagePostResponse> filecloudAttachmentUsagePost(
+    AttachmentUsage body,
+  ) async {
+    final token = await _requireAuthToken();
+    final report = await repository.fileCloud.reportAttachmentUsage(
+      token.user,
+      body,
+    );
+    return FilecloudAttachmentUsagePostResponse.response200(
+      FilecloudAttachmentUsagePostResponseBody200(
+        missingTokens: report.missing,
+        storedNames: report.names,
+      ),
+    );
+  }
+
+  @override
+  Future<FilecloudAttachmentListPostResponse> filecloudAttachmentListPost(
+    FilecloudAttachmentListPostSchema body,
+  ) async {
+    final token = await _requireAuthToken();
+    return FilecloudAttachmentListPostResponse.response200(
+      FilecloudAttachmentListPostResponseBody200(
+        attachments: await repository.fileCloud.listAttachments(
+          token.user,
+          fileTokens: body.fileTokens,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<FilecloudAttachmentDeletePostResponse> filecloudAttachmentDeletePost(
+    AttachmentTokens body,
+  ) async {
+    final token = await _requireAuthToken();
+    return FilecloudAttachmentDeletePostResponse.response200(
+      AttachmentTokens(
+        attachmentTokens: await repository.fileCloud.deleteAttachments(
+          token.user,
+          body.attachmentTokens,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<FilecloudAttachmentRestorePostResponse> filecloudAttachmentRestorePost(
+    AttachmentTokens body,
+  ) async {
+    final token = await _requireAuthToken();
+    return FilecloudAttachmentRestorePostResponse.response200(
+      AttachmentTokens(
+        attachmentTokens: await repository.fileCloud.restoreAttachments(
+          token.user,
+          body.attachmentTokens,
+        ),
+      ),
+    );
   }
 
   @override
