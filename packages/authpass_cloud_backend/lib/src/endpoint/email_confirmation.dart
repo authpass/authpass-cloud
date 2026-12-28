@@ -175,13 +175,13 @@ String endDevicePage(
 ${language.pick(en: '''
 <p>$name is signed in to your account. If you sign it out, it needs a new sign-in to get there again.</p>
 <p>What it already has stays on it. The vaults there are encrypted.</p>''', de: '''
-<p>$name ist bei deinem Konto angemeldet. Wenn du es abmeldest, muss es sich neu anmelden, um wieder hineinzukommen.</p>
-<p>Was es schon hat, bleibt dort. Die Tresore darauf sind verschlüsselt.</p>''')}
+<p>$name ist bei deinem Konto angemeldet. Wenn du das Gerät abmeldest, muss es sich neu anmelden, um wieder hineinzukommen.</p>
+<p>Was das Gerät schon hat, bleibt dort. Die Tresore darauf sind verschlüsselt.</p>''')}
 <form action="?" method="POST">
 <input type="hidden" name="token" value="${_escape.convert(token)}">
 <button class="danger">${language.pick(en: 'Sign it out', de: 'Abmelden')}</button>
 </form>
-<p class="quiet">${language.pick(en: 'It is yours? Close this page, and nothing happens.', de: 'Es ist deines? Dann schließe diese Seite, und nichts passiert.')}</p>''',
+<p class="quiet">${language.pick(en: 'It is yours? Close this page, and nothing happens.', de: 'Das Gerät gehört dir? Dann schließe diese Seite, und nichts passiert.')}</p>''',
   );
 }
 

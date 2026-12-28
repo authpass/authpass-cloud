@@ -107,7 +107,7 @@ abstract class EmailServiceImpl extends EmailService {
             language.pick(
               en: '$device asked to sign in to your AuthPass Cloud account.',
               de:
-                  '$device möchte sich bei deinem Konto von AuthPass Cloud '
+                  '$device möchte sich bei deinem AuthPass-Cloud-Konto '
                   'anmelden.',
             ),
           ],
@@ -119,7 +119,7 @@ abstract class EmailServiceImpl extends EmailService {
         button: language.pick(en: 'Sign in here', de: 'Hier anmelden'),
         url: url,
         codeIntro: language.pick(
-          en: 'You read it somewhere else? Type this code there:',
+          en: 'You read it somewhere else? Type this code on the other device:',
           de:
               'Du liest es woanders? Dann gib diesen Code auf dem anderen '
               'Gerät ein:',
@@ -132,8 +132,8 @@ abstract class EmailServiceImpl extends EmailService {
             'Not you? Ignore this email, and nobody gets in.',
           ],
           de: [
-            'Link und Code gelten einmal, für 10 Minuten. Gib den Code nie '
-                'weiter. Niemand von AuthPass fragt dich danach.',
+            'Link und Code funktionieren nur einmal, 10 Minuten lang. Gib '
+                'den Code nie weiter. Niemand von AuthPass fragt dich danach.',
             'Das warst nicht du? Dann ignoriere diese E-Mail, und niemand '
                 'kommt hinein.',
           ],
@@ -155,7 +155,7 @@ abstract class EmailServiceImpl extends EmailService {
         language: language,
         subject: language.pick(
           en: 'New device in your AuthPass Cloud account',
-          de: 'Neues Gerät in deinem Konto von AuthPass Cloud',
+          de: 'Neues Gerät in deinem AuthPass-Cloud-Konto',
         ),
         intro: language.pick(
           en: [
@@ -164,7 +164,7 @@ abstract class EmailServiceImpl extends EmailService {
             'Not you? Sign it out on this page:',
           ],
           de: [
-            '$device ist jetzt bei deinem Konto von AuthPass Cloud angemeldet.',
+            '$device ist jetzt bei deinem AuthPass-Cloud-Konto angemeldet.',
             'Das warst du? Dann ist nichts zu tun.',
             'Das warst nicht du? Dann melde das Gerät auf dieser Seite ab:',
           ],
@@ -178,7 +178,7 @@ abstract class EmailServiceImpl extends EmailService {
                 'also change the password of your mailbox.',
           ],
           de: [
-            'Der Link gilt einmal, innerhalb von drei Tagen.',
+            'Der Link funktioniert nur einmal, drei Tage lang.',
             'Wenn du es nicht warst, kann vielleicht jemand deine E-Mails '
                 'lesen. Ändere dann auch das Passwort deines Postfachs.',
           ],

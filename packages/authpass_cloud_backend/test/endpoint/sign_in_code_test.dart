@@ -168,7 +168,7 @@ void main() {
     }
 
     await signIn('für diese Adresse ein Konto');
-    await signIn('sich bei deinem Konto');
+    await signIn('sich bei deinem AuthPass-Cloud-Konto');
     final newDevice = server.emails.sent.last;
     expect(newDevice.email.subject, startsWith('Neues Gerät'));
 
@@ -188,6 +188,22 @@ void main() {
       }, headers: headers);
       expect(page.body, contains(title));
     }
+  });
+
+  _signInTest('emails of older apps are all in English', (server) async {
+    await server.signInWithLink();
+    await server.postJson('/user/register', {'email': _address});
+    await server.postForm(
+      '/email/confirm',
+      {'token': server.emails.sent.last.token},
+      headers: {'accept-language': 'de-AT'},
+    );
+    await server.background();
+    expect(server.emails.sent, hasLength(3));
+    for (final sent in server.emails.sent) {
+      expect(sent.email.html, contains('<html lang="en">'));
+    }
+    expect(server.emails.sent.last.email.subject, startsWith('New device'));
   });
 
   _signInTest('only devices which used a code are noted as such', (
