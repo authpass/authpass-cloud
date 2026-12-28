@@ -311,14 +311,15 @@ void main() {
       expect((await server.use(mac)).status, 200);
     });
 
-    serverTest('added during an update is a hash once it is used', (
+    serverTest('added during an update works, and is a hash later', (
       server,
     ) async {
       final phone = await server.signIn();
       final hashes = await stored(server);
       await store(server, phone);
       expect((await server.use(phone)).status, 200);
-      await server.background();
+      // Every hour, see [Server.runCleanup].
+      await server.db.run((db) => db.tables.user.hashStoredTokens(db));
       expect(await stored(server), hashes);
       expect((await server.use(phone)).status, 200);
     });
