@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict jH1g5m9TEXAexS64f0eobBsPGxha2XJnmld7JWuymTEhbpgCVThJ5AnevreAXmF
+\restrict gLhood9ps4Hyx3xVjiKjuXZqIhJ0Wp9kBNW3x0Kd9UreEXqWOqVnoJmYp18shon
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg12+5)
 -- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg12+5)
@@ -63,7 +63,9 @@ CREATE TABLE public.auth_token (
     token character varying NOT NULL,
     status public.authtokenstatus NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    user_agent character varying NOT NULL
+    user_agent character varying NOT NULL,
+    last_used_at timestamp with time zone,
+    ended_at timestamp with time zone
 );
 
 
@@ -242,6 +244,19 @@ CREATE TABLE public.filecloud_token (
 ALTER TABLE public.filecloud_token OWNER TO authpass;
 
 --
+-- Name: sent_email; Type: TABLE; Schema: public; Owner: authpass
+--
+
+CREATE TABLE public.sent_email (
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    recipient_hash character varying NOT NULL,
+    sender_hash character varying
+);
+
+
+ALTER TABLE public.sent_email OWNER TO authpass;
+
+--
 -- Name: user; Type: TABLE; Schema: public; Owner: authpass
 --
 
@@ -279,7 +294,8 @@ CREATE TABLE public.user_email_confirm (
     token character varying NOT NULL,
     auth_token_id uuid,
     confirmed_at timestamp without time zone,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    purpose character varying DEFAULT 'signIn'::character varying NOT NULL
 );
 
 
@@ -484,6 +500,13 @@ ALTER TABLE ONLY public.website
 
 
 --
+-- Name: auth_token_user_id_idx; Type: INDEX; Schema: public; Owner: authpass
+--
+
+CREATE INDEX auth_token_user_id_idx ON public.auth_token USING btree (user_id);
+
+
+--
 -- Name: filecloud_log_created_at_idx; Type: INDEX; Schema: public; Owner: authpass
 --
 
@@ -495,6 +518,27 @@ CREATE INDEX filecloud_log_created_at_idx ON public.filecloud_log USING btree (c
 --
 
 CREATE INDEX mailbox_address ON public.email_mailbox USING btree (address);
+
+
+--
+-- Name: sent_email_created_at_idx; Type: INDEX; Schema: public; Owner: authpass
+--
+
+CREATE INDEX sent_email_created_at_idx ON public.sent_email USING btree (created_at);
+
+
+--
+-- Name: sent_email_recipient_hash_created_at_idx; Type: INDEX; Schema: public; Owner: authpass
+--
+
+CREATE INDEX sent_email_recipient_hash_created_at_idx ON public.sent_email USING btree (recipient_hash, created_at);
+
+
+--
+-- Name: sent_email_sender_hash_created_at_idx; Type: INDEX; Schema: public; Owner: authpass
+--
+
+CREATE INDEX sent_email_sender_hash_created_at_idx ON public.sent_email USING btree (sender_hash, created_at);
 
 
 --
@@ -652,5 +696,5 @@ ALTER TABLE ONLY public.website_image
 -- PostgreSQL database dump complete
 --
 
-\unrestrict jH1g5m9TEXAexS64f0eobBsPGxha2XJnmld7JWuymTEhbpgCVThJ5AnevreAXmF
+\unrestrict gLhood9ps4Hyx3xVjiKjuXZqIhJ0Wp9kBNW3x0Kd9UreEXqWOqVnoJmYp18shon
 
