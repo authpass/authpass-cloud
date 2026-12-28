@@ -1,5 +1,6 @@
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/db_update_util.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/sign_in_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/util/device_name.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
@@ -18,10 +19,9 @@ class UserRepository(final DatabaseTransaction db) {
     String email,
     String userAgent,
   ) async {
-    final userEmail = await db.tables.user.findUserByEmail(db, email);
-    if (userEmail == null) {
-      return await db.tables.user.insertUser(db, email, userAgent);
-    }
+    final userEmail =
+        await db.tables.user.findUserByEmail(db, email) ??
+        await db.tables.user.insertUser(db, email);
     final authToken = await db.tables.user.insertAuthToken(
       db,
       userEmail.user,
@@ -93,17 +93,77 @@ class UserRepository(final DatabaseTransaction db) {
       return (state, null);
     }
     await db.tables.user.activateAuthToken(db, authToken.id);
-    if (emailConfirm.email.confirmedAt == null) {
-      return (state, null);
+    await db.tables.signIn.forgetWrongTries(
+      db,
+      emailConfirm.email.emailAddress,
+    );
+    return (state, await _createEndToken(emailConfirm.email, authToken));
+  }
+
+  /// Creates the link to sign out [authToken] again, for the email about a new
+  /// device. Returns null if the [email] was new until now.
+  Future<EmailConfirmEntity?> _createEndToken(
+    EmailEntity email,
+    AuthTokenEntity authToken,
+  ) async => email.confirmedAt == null
+      ? null
+      : await db.tables.user.insertEmailConfirmToken(
+          db,
+          email,
+          purpose: EmailTokenPurpose.endDevice,
+          authToken: authToken,
+        );
+
+  /// Whether somebody proved already that they can read the mail of [email].
+  Future<bool> hasAccount(String email) async =>
+      (await db.tables.user.findUserByEmail(db, email))?.confirmedAt != null;
+
+  /// Starts to wait for a code. With the [secret] of a request to the same
+  /// address which still waits, that one goes on with its code. Any other one is
+  /// over then.
+  Future<SignInRequestEntity> startSignIn(
+    String email, {
+    required String? secret,
+  }) async {
+    final renewed = secret == null
+        ? null
+        : await db.tables.signIn.renewOrEnd(db, secret, email);
+    return renewed ?? await db.tables.signIn.insert(db, email);
+  }
+
+  /// Signs in a device with the [code], which has to be checked before. Creates
+  /// the account if there is none. If the account isn't new, also returns a link
+  /// to end that again. Returns null if the code was used meanwhile.
+  Future<({AuthTokenEntity authToken, EmailConfirmEntity? endToken})?>
+  signInWithCode({
+    required String secret,
+    required String code,
+    required String userAgent,
+  }) async {
+    final address = await db.tables.signIn.use(db, secret: secret, code: code);
+    if (address == null) {
+      return null;
     }
+    await db.tables.signIn.lockEmail(db, address);
+    final found = await db.tables.user.findUserByEmail(db, address);
+    if (found != null) {
+      // Somebody can delete the account at the same time.
+      await db.tables.user.lockUser(db, found.user);
+    }
+    final email =
+        await db.tables.user.findUserByEmail(db, address) ??
+        await db.tables.user.insertUser(db, address);
+    await db.tables.user.confirmEmail(db, email, clock.now().toUtc());
+    final authToken = await db.tables.user.insertAuthToken(
+      db,
+      email.user,
+      userAgent,
+      withCode: true,
+    );
+    await db.tables.signIn.forgetWrongTries(db, address);
     return (
-      state,
-      await db.tables.user.insertEmailConfirmToken(
-        db,
-        emailConfirm.email,
-        purpose: EmailTokenPurpose.endDevice,
-        authToken: authToken,
-      ),
+      authToken: authToken,
+      endToken: await _createEndToken(email, authToken),
     );
   }
 

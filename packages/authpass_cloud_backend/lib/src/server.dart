@@ -149,6 +149,9 @@ class Server extends BackendServer {
             .run((db) => db.tables.sentEmail.cleanup(db))
             .timeout(_cleanupTimeout);
         await databaseAccess
+            .run((db) => db.tables.signIn.cleanup(db))
+            .timeout(_cleanupTimeout);
+        await databaseAccess
             .run((db) => db.tables.user.hashStoredTokens(db))
             .timeout(_cleanupTimeout);
         // The scheduler also enforces this deadline, but swallows timeouts.

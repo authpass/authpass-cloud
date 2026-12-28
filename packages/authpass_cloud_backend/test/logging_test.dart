@@ -754,8 +754,9 @@ class _User extends Fake implements UserTable {
   Future<AuthTokenEntity> insertAuthToken(
     DatabaseTransactionBase db,
     UserEntity user,
-    String userAgent,
-  ) async {
+    String userAgent, {
+    bool withCode = false,
+  }) async {
     return AuthTokenEntity(
       id: 'private-auth-id',
       token: 'private-auth',

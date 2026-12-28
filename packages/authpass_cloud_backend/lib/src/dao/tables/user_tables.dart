@@ -49,6 +49,10 @@ class UserTable({required final CryptoService cryptoService})
   static const _columnUserAgent = 'user_agent';
   static const _columnLastUsedAt = 'last_used_at';
   static const _columnEndedAt = 'ended_at';
+
+  /// Whether the device typed a code from the email, or got it through the link.
+  /// Until there were codes, anybody could open the link for it.
+  static const _columnWithCode = 'with_code';
   // sha-256 hash of email address used when deleting.
   static const _columnDeletedBy = 'deleted_by';
 
@@ -136,6 +140,14 @@ class UserTable({required final CryptoService cryptoService})
     await hashStoredTokens(db);
   }
 
+  Future<void> migrate25(DatabaseTransactionBase db) async {
+    // The default stays, as the previous version still runs during an update.
+    await db.execute('''
+    ALTER TABLE $_tableAuthToken
+      ADD COLUMN $_columnWithCode BOOLEAN NOT NULL DEFAULT FALSE;
+    ''');
+  }
+
   /// The version before migration 24 still runs during an update, and can add a
   /// key as it is.
   Future<void> hashStoredTokens(DatabaseTransactionBase db) => db.execute('''
@@ -172,12 +184,16 @@ class UserTable({required final CryptoService cryptoService})
     );
   }
 
-  /// Makes a key. Only what this returns has it, as the table has its hash.
+  /// Makes a key. Only what this returns has it, as the table has its hash. It
+  /// works right away if the device proved itself [withCode], otherwise once the
+  /// link was used.
   Future<AuthTokenEntity> insertAuthToken(
     DatabaseTransactionBase db,
     UserEntity user,
-    String userAgent,
-  ) async {
+    String userAgent, {
+    bool withCode = false,
+  }) async {
+    final status = withCode ? AuthTokenStatus.active : AuthTokenStatus.created;
     final tokenUuid = cryptoService.createSecureUuid();
     final authToken = cryptoService.createSecureToken(
       type: TokenType.emailConfirm,
@@ -186,13 +202,14 @@ class UserTable({required final CryptoService cryptoService})
       columnId: tokenUuid,
       columnUserId: user.id,
       _columnToken: hashOfAuthToken(authToken),
-      _columnStatus: AuthTokenStatus.created.name,
+      _columnStatus: status.name,
       _columnUserAgent: userAgent,
+      _columnWithCode: withCode,
     });
     return AuthTokenEntity(
       id: tokenUuid,
       token: authToken,
-      status: AuthTokenStatus.created,
+      status: status,
       user: user,
       userAgent: userAgent,
     );
@@ -438,10 +455,10 @@ class UserTable({required final CryptoService cryptoService})
         });
   }
 
-  Future<EmailConfirmEntity> insertUser(
+  /// Creates an account. Nobody proved yet that the address is theirs.
+  Future<EmailEntity> insertUser(
     DatabaseTransactionBase db,
     String email,
-    String userAgent,
   ) async {
     email = _normalizeEmail(email);
     final userUuid = cryptoService.createSecureUuid();
@@ -452,19 +469,12 @@ class UserTable({required final CryptoService cryptoService})
       columnUserId: userUuid,
       _columnEmailAddress: email,
     });
-    final user = UserEntity(id: userUuid);
-    final authToken = await insertAuthToken(db, user, userAgent);
     _logger.fine('Inserted new user.');
-    return insertEmailConfirmToken(
-      db,
-      EmailEntity(
-        id: emailUuid,
-        emailAddress: email,
-        user: user,
-        confirmedAt: null,
-      ),
-      purpose: EmailTokenPurpose.signIn,
-      authToken: authToken,
+    return EmailEntity(
+      id: emailUuid,
+      emailAddress: email,
+      user: UserEntity(id: userUuid),
+      confirmedAt: null,
     );
   }
 

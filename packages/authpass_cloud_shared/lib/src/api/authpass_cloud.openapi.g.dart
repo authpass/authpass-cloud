@@ -92,6 +92,20 @@ Map<String, dynamic> _$SystemStatusSentEmailToJson(
   'withoutSender': instance.withoutSender,
 };
 
+SystemStatusSignIn _$SystemStatusSignInFromJson(Map<String, dynamic> json) =>
+    SystemStatusSignIn(
+      wrongTries: (json['wrongTries'] as num).toInt(),
+      addressesTriedOut: (json['addressesTriedOut'] as num).toInt(),
+      isUnusual: json['isUnusual'] as bool,
+    );
+
+Map<String, dynamic> _$SystemStatusSignInToJson(SystemStatusSignIn instance) =>
+    <String, dynamic>{
+      'wrongTries': instance.wrongTries,
+      'addressesTriedOut': instance.addressesTriedOut,
+      'isUnusual': instance.isUnusual,
+    };
+
 SystemStatus _$SystemStatusFromJson(Map<String, dynamic> json) => SystemStatus(
   user: SystemStatusUser.fromJson(json['user'] as Map<String, dynamic>),
   website: SystemStatusWebsite.fromJson(
@@ -106,6 +120,7 @@ SystemStatus _$SystemStatusFromJson(Map<String, dynamic> json) => SystemStatus(
   sentEmail: SystemStatusSentEmail.fromJson(
     json['sentEmail'] as Map<String, dynamic>,
   ),
+  signIn: SystemStatusSignIn.fromJson(json['signIn'] as Map<String, dynamic>),
   queryTime: (json['queryTime'] as num).toInt(),
 );
 
@@ -116,8 +131,69 @@ Map<String, dynamic> _$SystemStatusToJson(SystemStatus instance) =>
       'mailbox': instance.mailbox,
       'fileCloud': instance.fileCloud,
       'sentEmail': instance.sentEmail,
+      'signIn': instance.signIn,
       'queryTime': instance.queryTime,
     };
+
+SignInRequest _$SignInRequestFromJson(Map<String, dynamic> json) =>
+    SignInRequest(
+      email: json['email'] as String,
+      secret: json['secret'] as String?,
+    );
+
+Map<String, dynamic> _$SignInRequestToJson(SignInRequest instance) =>
+    <String, dynamic>{'email': instance.email, 'secret': ?instance.secret};
+
+SignInStarted _$SignInStartedFromJson(Map<String, dynamic> json) =>
+    SignInStarted(
+      secret: json['secret'] as String,
+      linkId: json['linkId'] as String,
+      codeLength: (json['codeLength'] as num).toInt(),
+      expiresInSeconds: (json['expiresInSeconds'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$SignInStartedToJson(SignInStarted instance) =>
+    <String, dynamic>{
+      'secret': instance.secret,
+      'linkId': instance.linkId,
+      'codeLength': instance.codeLength,
+      'expiresInSeconds': instance.expiresInSeconds,
+    };
+
+SignInCode _$SignInCodeFromJson(Map<String, dynamic> json) =>
+    SignInCode(secret: json['secret'] as String, code: json['code'] as String);
+
+Map<String, dynamic> _$SignInCodeToJson(SignInCode instance) =>
+    <String, dynamic>{'secret': instance.secret, 'code': instance.code};
+
+SignInDone _$SignInDoneFromJson(Map<String, dynamic> json) => SignInDone(
+  authToken: json['authToken'] as String,
+  isNewAccount: json['isNewAccount'] as bool,
+);
+
+Map<String, dynamic> _$SignInDoneToJson(SignInDone instance) =>
+    <String, dynamic>{
+      'authToken': instance.authToken,
+      'isNewAccount': instance.isNewAccount,
+    };
+
+SignInRefused _$SignInRefusedFromJson(Map<String, dynamic> json) =>
+    SignInRefused(
+      reason: $enumDecode(_$SignInRefusedReasonEnumMap, json['reason']),
+      triesLeft: (json['triesLeft'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$SignInRefusedToJson(SignInRefused instance) =>
+    <String, dynamic>{
+      'reason': _$SignInRefusedReasonEnumMap[instance.reason]!,
+      'triesLeft': instance.triesLeft,
+    };
+
+const _$SignInRefusedReasonEnumMap = {
+  SignInRefusedReason.wrongCode: 'wrongCode',
+  SignInRefusedReason.expired: 'expired',
+  SignInRefusedReason.ended: 'ended',
+};
 
 UserEmail _$UserEmailFromJson(Map<String, dynamic> json) => UserEmail(
   address: json['address'] as String,

@@ -12,4 +12,7 @@ class ProdEnv extends Env {
 
   @override
   final Uri baseUri = Uri.parse('https://cloud.authpass.app');
+
+  @override
+  final Uri signInUri = Uri.parse('https://in.authpass.app');
 }

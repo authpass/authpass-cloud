@@ -6,10 +6,12 @@ import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/email_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/filecloud_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/system_dao.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/sign_in_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/user_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/website_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
+import 'package:authpass_cloud_backend/src/endpoint/sign_in_link.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:authpass_cloud_backend/src/util/device_name.dart';
@@ -96,6 +98,104 @@ class AuthPassCloudImpl(
         userUuid: emailConfirm.email.user.id,
         authToken: ArgumentError.checkNotNull(authToken.token),
         status: RegisterResponseStatus.created,
+      ),
+    );
+  }
+
+  @override
+  Future<UserSigninPostResponse> userSigninPost(SignInRequest body) async {
+    final email = body.email.trim();
+    if (!isEmailAddress(email)) {
+      return UserSigninPostResponse.response400();
+    }
+    final senderHash = _senderHash();
+    final nextAt = await serviceProvider.inOwnTransaction(
+      (db) => _countEmail(db, _env, email, senderHash),
+    );
+    if (nextAt != null) {
+      return UserSigninPostResponse.response429(
+        EmailLimitReached(nextAt: nextAt),
+      );
+    }
+    final signIn = await repository.user.startSignIn(
+      email,
+      secret: body.secret,
+    );
+    final hasAccount = await repository.user.hasAccount(email);
+    Future<void> send() => serviceProvider.emailService.sendSignInCode(
+      email,
+      SignInLink.resolve(
+        _env.signInUri,
+        id: signIn.linkId,
+        code: signIn.code,
+      ).toString(),
+      code: signIn.code,
+      device: deviceName(_userAgent),
+      isNew: !hasAccount,
+    );
+    if (!_isOwnAddress(email)) {
+      await send();
+    } else if (hasAccount) {
+      // Not even the time it takes may tell whether there is one.
+      serviceProvider.background.run('Email for signing in', send);
+    }
+    _logger.fine('Code for signing in requested.');
+    return UserSigninPostResponse.response200(
+      SignInStarted(
+        secret: signIn.secret,
+        linkId: signIn.linkId,
+        codeLength: signIn.code.length,
+        expiresInSeconds: SignInTable.lifetime.inSeconds,
+      ),
+    );
+  }
+
+  /// Mail to these arrives in AuthPass itself. Whoever isn't signed in yet can't
+  /// read it, so nobody can create an account with one.
+  bool _isOwnAddress(String email) => email.toLowerCase().endsWith(
+    '@${_env.config.mailbox.defaultHost.toLowerCase()}',
+  );
+
+  String get _userAgent =>
+      request.headerParameter(HttpHeaders.userAgentHeader).firstOrNull ??
+      'unknown';
+
+  @override
+  Future<UserSigninCodePostResponse> userSigninCodePost(SignInCode body) async {
+    final code = body.code.replaceAll(RegExp(r'\s'), '');
+    // Refusing it must not undo the count.
+    final (:state, :triesLeft) = await serviceProvider.inOwnTransaction(
+      (db) => db.tables.signIn.check(db, secret: body.secret, code: code),
+    );
+    final signedIn = state != SignInState.right
+        ? null
+        : await repository.user.signInWithCode(
+            secret: body.secret,
+            code: code,
+            userAgent: _userAgent,
+          );
+    if (signedIn == null) {
+      final reason = switch (state) {
+        SignInState.wrongCode => SignInRefusedReason.wrongCode,
+        SignInState.expired => SignInRefusedReason.expired,
+        // It was right, but another request was faster.
+        SignInState.right || SignInState.ended => SignInRefusedReason.ended,
+      };
+      _logger.warning('Code refused (${reason.name}).');
+      return UserSigninCodePostResponse.response403(
+        SignInRefused(
+          reason: reason,
+          triesLeft: reason == SignInRefusedReason.wrongCode ? triesLeft : 0,
+        ),
+      );
+    }
+    if (signedIn.endToken case final endToken?) {
+      _reportNewDevice(endToken, device: deviceName(_userAgent));
+    }
+    return UserSigninCodePostResponse.response200(
+      SignInDone(
+        authToken: ArgumentError.checkNotNull(signedIn.authToken.token),
+        isNewAccount: signedIn.endToken == null,
       ),
     );
   }

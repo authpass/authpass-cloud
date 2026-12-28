@@ -22,11 +22,12 @@ void serverTest(
   String description,
   Future<void> Function(TestServer server) callback, {
   EmailLimitConfig? limits,
+  String mailHost = 'localhost',
 }) {
   test(description, () async {
     final db = await TestUtils.setUpDatabase();
     try {
-      final server = TestServer(db, limits: limits);
+      final server = TestServer(db, limits: limits, mailHost: mailHost);
       await callback(server);
       await server.background();
     } finally {
@@ -36,8 +37,8 @@ void serverTest(
 }
 
 class TestServer {
-  TestServer(this.db, {EmailLimitConfig? limits})
-    : _env = TestEnv(db.config, limits: limits);
+  TestServer(this.db, {EmailLimitConfig? limits, String mailHost = 'localhost'})
+    : _env = TestEnv(db.config, limits: limits, mailHost: mailHost);
 
   final DatabaseAccess db;
   final emails = RecordingEmailService();
@@ -141,6 +142,12 @@ class SentEmail {
       Uri.parse(RegExp(r'https?://\S+').firstMatch(email.text)![0]!);
 
   String get token => link.queryParameters['token']!;
+
+  /// The code as the email shows it, without spaces.
+  String get code => RegExp(
+    r'^\d{3} \d{3}(?: \d{4})?$',
+    multiLine: true,
+  ).firstMatch(email.text)![0]!.replaceAll(' ', '');
 }
 
 class RecordingEmailService extends EmailServiceImpl {
@@ -172,10 +179,13 @@ class RecordingEmailService extends EmailServiceImpl {
 }
 
 class TestEnv extends Env {
-  TestEnv(this.database, {this.limits});
+  TestEnv(this.database, {this.limits, this.mailHost = 'localhost'});
 
   final DatabaseConfig database;
   final EmailLimitConfig? limits;
+
+  /// Where the addresses of AuthPass Cloud itself are.
+  final String mailHost;
 
   @override
   bool get debug => true;
@@ -184,8 +194,11 @@ class TestEnv extends Env {
   final baseUri = Uri.parse('https://cloud.example.com');
 
   @override
+  final signInUri = Uri.parse('https://in.example.com');
+
+  @override
   late final config = ConfigFileRoot(
-    mailbox: MailboxConfig(defaultHost: 'localhost'),
+    mailbox: MailboxConfig(defaultHost: mailHost),
     http: const HttpConfig(
       host: 'localhost',
       port: 8080,
