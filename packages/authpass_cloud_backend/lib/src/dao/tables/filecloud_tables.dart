@@ -252,7 +252,7 @@ class FileCloudTable({required final CryptoService cryptoService})
       columnUserId: userEntity.id,
       columnCreatedAt: now,
       _columnUpdatedAt: now,
-      // Only older attachments have a name. The server has no use for it.
+      // Only older attachments have a name, see [handOverAttachmentNames].
       // TODO: drop the column.
       _columnName: '',
       _columnBytes: CustomBind(
@@ -487,6 +487,62 @@ class FileCloudTable({required final CryptoService cryptoService})
     return all.whereNot(existing.contains).toList();
   }
 
+  /// Older versions of AuthPass sent the names of attachments. They belong into
+  /// the vault, which can be the only one to know them after an attachment was
+  /// removed from its entry.
+  ///
+  /// Removes the names of the attachments which are [known] to the version
+  /// [contentId] of the file, unless it is outdated. Returns the names of the
+  /// others which [user] has added to the file.
+  Future<List<AttachmentName>> handOverAttachmentNames(
+    DatabaseTransactionBase db,
+    UserEntity user, {
+    required String fileId,
+    required String contentId,
+    required List<String> known,
+  }) async {
+    await db.execute(
+      '''
+      UPDATE $tableAttachment SET $_columnName = ''
+      WHERE $columnId = ANY(@known) AND $columnUserId = @userId
+        AND $_columnName <> ''
+        AND EXISTS (
+          SELECT 1 FROM $tableFile
+          WHERE $columnId = @fileId
+            AND $_columnLastContentId::text = @contentId
+        )
+      ''',
+      values: {
+        'known': _validIds(known),
+        'userId': user.id,
+        'fileId': fileId,
+        'contentId': contentId,
+      },
+    );
+    final result = await db.query(
+      '''
+      SELECT a.$columnId::text, a.$_columnName FROM $tableAttachment a
+      WHERE a.$columnUserId = @userId AND a.$_columnName <> ''
+        AND a.$columnId <> ALL(@known)
+        AND EXISTS (
+          SELECT 1 FROM $tableAttachmentTouch t
+          WHERE t.$_columnAttachmentId = a.$columnId
+            AND t.$_columnFileId = @fileId
+        )
+      ORDER BY a.$columnId
+      ''',
+      values: {'known': _validIds(known), 'userId': user.id, 'fileId': fileId},
+    );
+    return [
+      for (final row in result) ...[
+        AttachmentName(
+          attachmentToken: row[0] as String,
+          name: row[1] as String,
+        ),
+      ],
+    ];
+  }
+
   /// The attachments [user] has added, without those which are not saved yet.
   Future<List<AttachmentInfo>> listAttachments(
     DatabaseTransactionBase db,
@@ -524,7 +580,8 @@ class FileCloudTable({required final CryptoService cryptoService})
           SELECT MAX(at.$_columnTouchAt) FROM $tableAttachmentTouch at
           WHERE at.$_columnAttachmentId = a.$columnId
         ),
-        a.$columnCreatedAt < @minAge AND $_attachmentIsFree
+        a.$columnCreatedAt < @minAge AND $_attachmentIsFree,
+        NULLIF(a.$_columnName, '')
       FROM $tableAttachment a
       WHERE a.$columnUserId = @userId AND NOT a.$_columnUnsaved
       ORDER BY a.$_columnLength DESC, a.$columnId
@@ -536,6 +593,7 @@ class FileCloudTable({required final CryptoService cryptoService})
       final deletedAt = row[3] as DateTime?;
       return AttachmentInfo(
         attachmentToken: id,
+        name: row[6] as String?,
         createdAt: row[1] as DateTime,
         size: row[2] as int,
         deletedUntil: deletedAt?.add(attachmentRetention),

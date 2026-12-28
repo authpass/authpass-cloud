@@ -61,19 +61,48 @@ class _Device(final AuthPassCloudImpl endpoint) {
     List<String> earlier = const [],
     List<String> remembered = const [],
     String? file,
-  }) async =>
-      (await endpoint
-              .filecloudAttachmentUsagePost(
-                AttachmentUsage(
-                  file: FileId(fileToken: file ?? fileToken),
-                  versionToken: versionToken,
-                  inUse: inUse,
-                  earlierVersions: earlier,
-                  remembered: remembered,
-                ),
-              )
-              .requireSuccess())
-          .missingTokens;
+  }) async => (await report(
+    inUse: inUse,
+    earlier: earlier,
+    remembered: remembered,
+    file: file,
+  )).missingTokens;
+
+  /// Stores the name like older versions of the server did.
+  Future<void> storeName(String id, String name) => endpoint.db.execute(
+    'UPDATE filecloud_attachment SET name = @name WHERE id = @id',
+    values: {'id': id, 'name': name},
+  );
+
+  /// The names the vault gets, by the id of the attachment.
+  Future<Map<String, String>> storedNames({
+    List<String> inUse = const [],
+    List<String> earlier = const [],
+    List<String> remembered = const [],
+  }) async => {
+    for (final stored in (await report(
+      inUse: inUse,
+      earlier: earlier,
+      remembered: remembered,
+    )).storedNames) ...{stored.attachmentToken: stored.name},
+  };
+
+  Future<FilecloudAttachmentUsagePostResponseBody200> report({
+    List<String> inUse = const [],
+    List<String> earlier = const [],
+    List<String> remembered = const [],
+    String? file,
+  }) => endpoint
+      .filecloudAttachmentUsagePost(
+        AttachmentUsage(
+          file: FileId(fileToken: file ?? fileToken),
+          versionToken: versionToken,
+          inUse: inUse,
+          earlierVersions: earlier,
+          remembered: remembered,
+        ),
+      )
+      .requireSuccess();
 
   Future<void> save({
     List<String> inUse = const [],
@@ -219,6 +248,55 @@ void main() {
       expect(usage((await device.list()).single), AttachmentFileUsage.inUse);
       expect(await device.delete(["'; not an id", unknown]), isEmpty);
       expect(await device.restore(["'; not an id", unknown]), isEmpty);
+    });
+  });
+
+  group('a name from before', () {
+    deviceTest('moves into the vault', (device) async {
+      final id = await device.attach();
+      await device.storeName(id, 'Passport.pdf');
+      expect(await device.storedNames(), {id: 'Passport.pdf'});
+      expect((await device.list()).single.name, 'Passport.pdf');
+
+      // saving failed, or it was an older app.
+      await device.saveSilently();
+      expect(await device.storedNames(), {id: 'Passport.pdf'});
+
+      await device.saveSilently();
+      expect(await device.storedNames(remembered: [id]), isEmpty);
+      expect((await device.list()).single.name, isNull);
+      expect(await device.storedNames(), isEmpty);
+    });
+    deviceTest('goes away if the vault has the attachment', (device) async {
+      final used = await device.attach();
+      final earlier = await device.attach();
+      await device.storeName(used, 'Used.pdf');
+      await device.storeName(earlier, 'Earlier.pdf');
+      expect(
+        await device.storedNames(inUse: [used], earlier: [earlier]),
+        isEmpty,
+      );
+      expect((await device.list()).map((info) => info.name), [null, null]);
+    });
+    deviceTest('stays if only an offline copy knows it', (device) async {
+      final id = await device.attach();
+      await device.storeName(id, 'Passport.pdf');
+      final outdated = device.versionToken;
+      await device.saveSilently();
+      device.versionToken = outdated;
+      await device.tell(inUse: [id]);
+      expect((await device.list()).single.name, 'Passport.pdf');
+    });
+    deviceTest('is not for other vaults', (device) async {
+      final id = await device.attach();
+      await device.storeName(id, 'Passport.pdf');
+      final other = await device.endpoint
+          .filecloudFilePost(utf8.encode('other'), fileName: 'Other.kdbx')
+          .requireSuccess();
+      device
+        ..fileToken = other.fileToken
+        ..versionToken = other.versionToken;
+      expect(await device.storedNames(), isEmpty);
     });
   });
 
@@ -413,6 +491,19 @@ void main() {
       device.login(other);
       expect((await device.list()).single.deletable, true);
       expect(await device.delete([id]), [id]);
+    });
+    deviceTest('only gives old names to who added it', (device) async {
+      final id = await device.attach();
+      await device.storeName(id, 'Passport.pdf');
+      final own = device.fileToken;
+      device.fileToken = await share(device);
+      await EndpointTestUtil.createUserConfirmed(device.endpoint);
+      expect(await device.storedNames(), isEmpty);
+      expect(await device.storedNames(remembered: [id]), isEmpty);
+      device
+        ..fileToken = own
+        ..login(device.user);
+      expect((await device.list()).single.name, 'Passport.pdf');
     });
     deviceTest('is not described by those who can only read', (device) async {
       final token = await share(device, readOnly: true);

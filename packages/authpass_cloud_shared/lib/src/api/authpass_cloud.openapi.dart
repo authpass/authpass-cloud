@@ -560,6 +560,26 @@ class AttachmentUsage implements OpenApiContent {
   String toString() => toJson().toString();
 }
 
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AttachmentName implements OpenApiContent {
+  const AttachmentName({required this.attachmentToken, required this.name});
+
+  factory AttachmentName.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AttachmentNameFromJson(jsonMap);
+
+  @JsonKey(name: 'attachmentToken', includeIfNull: false)
+  final String attachmentToken;
+
+  @JsonKey(name: 'name', includeIfNull: false)
+  final String name;
+
+  Map<String, dynamic> toJson() => _$AttachmentNameToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
 enum AttachmentFileUsage {
   @JsonValue('inUse')
   inUse,
@@ -615,6 +635,7 @@ class AttachmentFile implements OpenApiContent {
 class AttachmentInfo implements OpenApiContent {
   const AttachmentInfo({
     required this.attachmentToken,
+    this.name,
     required this.createdAt,
     required this.size,
     this.seenAt,
@@ -628,6 +649,10 @@ class AttachmentInfo implements OpenApiContent {
 
   @JsonKey(name: 'attachmentToken', includeIfNull: false)
   final String attachmentToken;
+
+  /// Only for older attachments, until a file remembers it.
+  @JsonKey(name: 'name', includeIfNull: false)
+  final String? name;
 
   @JsonKey(name: 'createdAt', includeIfNull: false)
   final DateTime createdAt;
@@ -3215,12 +3240,17 @@ sealed class FilecloudAttachmentUnlinkPostResponse extends OpenApiResponse
 @ApiUuidJsonConverter()
 class FilecloudAttachmentUsagePostResponseBody200 implements OpenApiContent {
   const FilecloudAttachmentUsagePostResponseBody200({
+    required this.storedNames,
     required this.missingTokens,
   });
 
   factory FilecloudAttachmentUsagePostResponseBody200.fromJson(
     Map<String, dynamic> jsonMap,
   ) => _$FilecloudAttachmentUsagePostResponseBody200FromJson(jsonMap);
+
+  /// Other attachments the user has added to the file, if their names are still stored here. They are removed once a version of the file remembers them.
+  @JsonKey(name: 'storedNames', includeIfNull: false)
+  final List<AttachmentName> storedNames;
 
   /// The given attachments which do not exist.
   @JsonKey(name: 'missingTokens', includeIfNull: false)
@@ -3862,7 +3892,7 @@ abstract class AuthPassCloud implements ApiEndpoint {
   );
 
   /// Tells which attachments a version of a file contains.
-  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes. Also removes the names of the given attachments of the user if they are still stored here, as the current version has them.
   /// post: /filecloud/attachment/usage
   Future<FilecloudAttachmentUsagePostResponse> filecloudAttachmentUsagePost(
     AttachmentUsage body,
@@ -4141,7 +4171,7 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   );
 
   /// Tells which attachments a version of a file contains.
-  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes. Also removes the names of the given attachments of the user if they are still stored here, as the current version has them.
   /// post: /filecloud/attachment/usage
   ///
   Future<FilecloudAttachmentUsagePostResponse> filecloudAttachmentUsagePost(
@@ -5094,7 +5124,7 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   }
 
   /// Tells which attachments a version of a file contains.
-  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes. Also removes the names of the given attachments of the user if they are still stored here, as the current version has them.
   /// post: /filecloud/attachment/usage
   ///
   @override
@@ -5862,7 +5892,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   }
 
   /// Tells which attachments a version of a file contains.
-  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes. Also removes the names of the given attachments of the user if they are still stored here, as the current version has them.
   /// post: /filecloud/attachment/usage
   ///
   OpenApiClientRequest filecloudAttachmentUsagePost() {

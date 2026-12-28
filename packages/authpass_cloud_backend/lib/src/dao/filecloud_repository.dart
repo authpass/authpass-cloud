@@ -13,6 +13,8 @@ import 'package:openapi_base/openapi_base.dart';
 
 final _logger = Logger('authpass.filecloud_repository');
 
+typedef AttachmentReport = ({List<String> missing, List<AttachmentName> names});
+
 class FileCloudRepository({
   required final DatabaseTransaction db,
   required final CryptoService cryptoService,
@@ -159,8 +161,9 @@ class FileCloudRepository({
     );
   }
 
-  /// Returns those of the given attachments which don't exist.
-  Future<List<String>> reportAttachmentUsage(
+  /// Returns those of the given attachments which don't exist, and the names
+  /// which the file should remember.
+  Future<AttachmentReport> reportAttachmentUsage(
     UserEntity user,
     AttachmentUsage usage,
   ) async {
@@ -171,7 +174,7 @@ class FileCloudRepository({
       fileToken: usage.file.fileToken,
       forWriting: true,
     );
-    return await db.tables.fileCloud.reportAttachmentUsage(
+    final missing = await db.tables.fileCloud.reportAttachmentUsage(
       db,
       userEntity: user,
       fileId: file.fileId,
@@ -180,6 +183,14 @@ class FileCloudRepository({
       earlierVersions: usage.earlierVersions,
       remembered: usage.remembered,
     );
+    final names = await db.tables.fileCloud.handOverAttachmentNames(
+      db,
+      user,
+      fileId: file.fileId,
+      contentId: usage.versionToken,
+      known: [...usage.inUse, ...usage.earlierVersions, ...usage.remembered],
+    );
+    return (missing: missing, names: names);
   }
 
   Future<List<AttachmentInfo>> listAttachments(

@@ -694,7 +694,9 @@ paths:
       summary: Tells which attachments a version of a file contains.
       description: >-
         Brings back deleted attachments which the current version uses. Only the
-        first call for a version counts, as its content never changes.
+        first call for a version counts, as its content never changes. Also
+        removes the names of the given attachments of the user if they are still
+        stored here, as the current version has them.
       requestBody:
         required: true
         content:
@@ -708,8 +710,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [missingTokens]
+                required: [missingTokens, storedNames]
                 properties:
+                  storedNames:
+                    description: >-
+                      Other attachments the user has added to the file, if their
+                      names are still stored here. They are removed once a
+                      version of the file remembers them.
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AttachmentName'
                   missingTokens:
                     description: The given attachments which do not exist.
                     type: array
@@ -1031,11 +1041,23 @@ components:
           type: array
           items:
             type: string
+    AttachmentName:
+      type: object
+      required: [attachmentToken, name]
+      properties:
+        attachmentToken:
+          type: string
+        name:
+          type: string
     AttachmentInfo:
       type: object
       required: [attachmentToken, createdAt, size, deletable, files]
       properties:
         attachmentToken:
+          type: string
+        name:
+          description: >-
+            Only for older attachments, until a file remembers it.
           type: string
         createdAt:
           type: string

@@ -589,12 +589,15 @@ class AuthPassCloudImpl(
     AttachmentUsage body,
   ) async {
     final token = await _requireAuthToken();
-    final missing = await repository.fileCloud.reportAttachmentUsage(
+    final report = await repository.fileCloud.reportAttachmentUsage(
       token.user,
       body,
     );
     return FilecloudAttachmentUsagePostResponse.response200(
-      FilecloudAttachmentUsagePostResponseBody200(missingTokens: missing),
+      FilecloudAttachmentUsagePostResponseBody200(
+        missingTokens: report.missing,
+        storedNames: report.names,
+      ),
     );
   }
 

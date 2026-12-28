@@ -284,6 +284,18 @@ Map<String, dynamic> _$AttachmentUsageToJson(AttachmentUsage instance) =>
       'remembered': instance.remembered,
     };
 
+AttachmentName _$AttachmentNameFromJson(Map<String, dynamic> json) =>
+    AttachmentName(
+      attachmentToken: json['attachmentToken'] as String,
+      name: json['name'] as String,
+    );
+
+Map<String, dynamic> _$AttachmentNameToJson(AttachmentName instance) =>
+    <String, dynamic>{
+      'attachmentToken': instance.attachmentToken,
+      'name': instance.name,
+    };
+
 AttachmentFile _$AttachmentFileFromJson(Map<String, dynamic> json) =>
     AttachmentFile(
       fileToken: json['fileToken'] as String?,
@@ -308,6 +320,7 @@ const _$AttachmentFileUsageEnumMap = {
 AttachmentInfo _$AttachmentInfoFromJson(Map<String, dynamic> json) =>
     AttachmentInfo(
       attachmentToken: json['attachmentToken'] as String,
+      name: json['name'] as String?,
       createdAt: DateTime.parse(json['createdAt'] as String),
       size: (json['size'] as num).toInt(),
       seenAt: json['seenAt'] == null
@@ -325,6 +338,7 @@ AttachmentInfo _$AttachmentInfoFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$AttachmentInfoToJson(AttachmentInfo instance) =>
     <String, dynamic>{
       'attachmentToken': instance.attachmentToken,
+      'name': ?instance.name,
       'createdAt': instance.createdAt.toIso8601String(),
       'size': instance.size,
       'seenAt': ?instance.seenAt?.toIso8601String(),
@@ -593,6 +607,9 @@ FilecloudAttachmentUsagePostResponseBody200
 _$FilecloudAttachmentUsagePostResponseBody200FromJson(
   Map<String, dynamic> json,
 ) => FilecloudAttachmentUsagePostResponseBody200(
+  storedNames: (json['storedNames'] as List<dynamic>)
+      .map((e) => AttachmentName.fromJson(e as Map<String, dynamic>))
+      .toList(),
   missingTokens: (json['missingTokens'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),
@@ -600,7 +617,10 @@ _$FilecloudAttachmentUsagePostResponseBody200FromJson(
 
 Map<String, dynamic> _$FilecloudAttachmentUsagePostResponseBody200ToJson(
   FilecloudAttachmentUsagePostResponseBody200 instance,
-) => <String, dynamic>{'missingTokens': instance.missingTokens};
+) => <String, dynamic>{
+  'storedNames': instance.storedNames,
+  'missingTokens': instance.missingTokens,
+};
 
 FilecloudAttachmentListPostResponseBody200
 _$FilecloudAttachmentListPostResponseBody200FromJson(
