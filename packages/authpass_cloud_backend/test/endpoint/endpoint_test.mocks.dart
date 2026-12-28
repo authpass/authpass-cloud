@@ -164,6 +164,61 @@ class MockEmailService extends _i1.Mock implements _i6.EmailService {
   ) as _i3.Future<void>);
 
   @override
+  _i3.Future<void> sendNewAddressCode(
+    String? recipient, {
+    required String? code,
+    required String? device,
+    required _i7.Language? language,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendNewAddressCode,
+      [recipient],
+      {#code: code, #device: device, #language: language},
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> sendChangeAddressCode(
+    String? recipient, {
+    required String? code,
+    required String? device,
+    required _i7.Language? language,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendChangeAddressCode,
+      [recipient],
+      {#code: code, #device: device, #language: language},
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> sendEmailChangeWaits(
+    String? recipient,
+    String? url, {
+    required String? newAddress,
+    required DateTime? changesAt,
+    required String? device,
+    required _i7.Language? language,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendEmailChangeWaits,
+      [recipient, url],
+      {
+        #newAddress: newAddress,
+        #changesAt: changesAt,
+        #device: device,
+        #language: language,
+      },
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
+
+  @override
   _i3.Future<void> sendEmailConfirmationForUserDeleteToken(
     String? recipient,
     String? url,

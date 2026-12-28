@@ -2,26 +2,30 @@ import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/util/language.dart';
 
-/// An email with one button, and maybe a code, as plain text and as HTML. It
-/// loads nothing.
+/// An email with a button, a code or both, as plain text and as HTML. It loads
+/// nothing.
 class EmailText({
   required final String subject,
 
   /// Before the button.
   required final List<String> intro,
-  required final String button,
-  required final String url,
+
+  /// What the button says, and where it leads. Null without a button.
+  final String? button,
+  final String? url,
 
   /// Below the button, before the [code].
   final String? codeIntro,
 
-  /// Digits to type instead of using the button.
+  /// Digits to type in AuthPass.
   final String? code,
 
   /// At the end.
   required final List<String> outro,
   final Language language = Language.en,
 }) {
+  this : assert((button == null) == (url == null));
+
   String get _hello => language.pick(en: 'Hello,', de: 'Hallo,');
   String get _team =>
       language.pick(en: 'Your AuthPass team', de: 'Dein AuthPass-Team');
@@ -44,7 +48,7 @@ class EmailText({
   String get text => [
     _hello,
     ...intro,
-    url,
+    ?url,
     ?codeIntro,
     ?_codeInGroups,
     ...outro,
@@ -53,10 +57,27 @@ class EmailText({
     '',
   ].join('\n\n');
 
+  /// The button, and its address for the end of the email.
+  (String, String) get _buttonHtml {
+    final (button, url) = (this.button, this.url);
+    if (button == null || url == null) {
+      return ('', '');
+    }
+    final link = _escape.convert(url);
+    return (
+      '''
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr><td bgcolor="#4b52ae" style="padding:14px 24px;border-radius:12px"><a href="$link" style="color:#ffffff;font-weight:bold;text-decoration:none">${_escape.convert(button)}</a></td></tr></table>
+''',
+      '''
+<p style="margin:0;font-size:13px">$_ifButtonFails<br><a href="$link" style="word-break:break-all">$link</a></p>
+''',
+    );
+  }
+
   String get html {
     String paragraph(String text) =>
         '<p style="margin:0 0 16px">${_escape.convert(text)}</p>';
-    final link = _escape.convert(url);
+    final (buttonHtml, linkHtml) = _buttonHtml;
     final belowButton = [
       if (codeIntro case final codeIntro?) ...[paragraph(codeIntro)],
       if (_codeInGroups case final code?) ...[
@@ -77,11 +98,9 @@ class EmailText({
 <div style="max-width:480px;margin:0 auto">
 ${paragraph(_hello)}
 ${intro.map(paragraph).join('\n')}
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr><td bgcolor="#4b52ae" style="padding:14px 24px;border-radius:12px"><a href="$link" style="color:#ffffff;font-weight:bold;text-decoration:none">${_escape.convert(button)}</a></td></tr></table>
-$belowButton
+$buttonHtml$belowButton
 ${paragraph(_team)}
-<p style="margin:0;font-size:13px">$_ifButtonFails<br><a href="$link" style="word-break:break-all">$link</a></p>
-</div>
+$linkHtml</div>
 </body>
 </html>
 ''';

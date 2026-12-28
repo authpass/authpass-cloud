@@ -1,8 +1,10 @@
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/db_update_util.dart';
+import 'package:authpass_cloud_backend/src/dao/email_change_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/sign_in_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/util/device_name.dart';
+import 'package:authpass_cloud_backend/src/util/email_address.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 
@@ -19,6 +21,7 @@ class UserRepository(final DatabaseTransaction db) {
     String email,
     String userAgent,
   ) async {
+    await EmailChangeRepository(db).finishDue(address: email);
     final userEmail = await db.tables.user.findOrInsertUser(db, email);
     final authToken = await db.tables.user.insertAuthToken(
       db,
@@ -60,6 +63,18 @@ class UserRepository(final DatabaseTransaction db) {
         token,
       );
       if (emailConfirm?.authToken?.status != AuthTokenStatus.active) {
+        return EmailTokenState.used;
+      }
+    }
+    if (state == EmailTokenState.valid &&
+        purpose == EmailTokenPurpose.stopEmailChange) {
+      // Somebody can have stopped it in AuthPass.
+      final emailConfirm = await db.tables.user.findEmailConfirmToken(
+        db,
+        token,
+      );
+      if (await db.tables.emailChange.find(db, emailConfirm!.email.user) ==
+          null) {
         return EmailTokenState.used;
       }
     }
@@ -126,7 +141,9 @@ class UserRepository(final DatabaseTransaction db) {
     final renewed = secret == null
         ? null
         : await db.tables.signIn.renewOrEnd(db, secret, email);
-    return renewed ?? await db.tables.signIn.insert(db, email);
+    final request = renewed ?? await db.tables.signIn.insert(db, email);
+    await EmailChangeRepository(db).finishDue(address: email);
+    return request;
   }
 
   /// Signs in a device with the [code], which has to be checked before. Creates
@@ -145,6 +162,7 @@ class UserRepository(final DatabaseTransaction db) {
       return null;
     }
     await db.tables.signIn.lockEmail(db, address);
+    await EmailChangeRepository(db).finishDue(address: address);
     final found = await db.tables.user.findUserByEmail(db, address);
     if (found != null) {
       // Somebody can delete the account at the same time.
@@ -178,8 +196,30 @@ class UserRepository(final DatabaseTransaction db) {
     );
     if (emailConfirm?.authToken case final authToken?) {
       await db.tables.user.endAuthToken(db, authToken.id);
+      await db.tables.emailChange.stop(
+        db,
+        authToken.user,
+        deviceIds: {authToken.id},
+      );
     }
     return state;
+  }
+
+  /// Keeps the address of the account whose address got the link, if the [token]
+  /// is valid.
+  Future<EmailTokenState> stopEmailChangeForEmailToken(String token) async {
+    final (state, emailConfirm) = await _useToken(
+      token,
+      EmailTokenPurpose.stopEmailChange,
+    );
+    if (emailConfirm == null) {
+      return state;
+    }
+    final isStopped = await db.tables.emailChange.stop(
+      db,
+      emailConfirm.email.user,
+    );
+    return isStopped ? state : EmailTokenState.used;
   }
 
   Future<List<UserDevice>> findDevices(AuthTokenEntity current) async {
@@ -221,6 +261,12 @@ class UserRepository(final DatabaseTransaction db) {
       // Also those which somebody signed out before.
       await db.tables.user.markLost(db, current.user, ids);
     }
+    // Whoever signs out another device doesn't want what it asked for.
+    await db.tables.emailChange.stop(
+      db,
+      current.user,
+      deviceIds: {...ids}..remove(current.id),
+    );
     return true;
   }
 
@@ -233,8 +279,15 @@ class UserRepository(final DatabaseTransaction db) {
     if (emailConfirm == null) {
       return state;
     }
-    final email = emailConfirm.email;
+    await deleteAccount(emailConfirm.email);
+    return state;
+  }
+
+  /// Deletes the account of [email] with everything in it. Lock it before.
+  Future<void> deleteAccount(EmailEntity email) async {
     _logger.info('Deleting account.');
+    await db.tables.emailChange.stop(db, email.user);
+    await db.tables.signIn.deleteAllForUser(db, email.user);
     final ret = DbUpdateTracker.merge([
       await db.tables.fileCloud.deleteAllForUser(db, email.user),
       await db.tables.email.deleteAllForUser(db, email.user),
@@ -245,7 +298,6 @@ class UserRepository(final DatabaseTransaction db) {
       (total, result) => total + result.affectedRowCount,
     );
     _logger.info('Account deleted ($rows rows affected).');
-    return state;
   }
 
   /// Returns what the [token] belongs to only if it was valid until now.
@@ -267,6 +319,11 @@ class UserRepository(final DatabaseTransaction db) {
     final emailConfirm = await db.tables.user.findEmailConfirmToken(db, token);
     return (state, emailConfirm!);
   }
+
+  /// The address of the account. Only accounts with one have devices which are
+  /// signed in.
+  Future<String> findAddress(UserEntity user) async =>
+      (await db.tables.user.findEmailOfUser(db, user))!.emailAddress;
 
   /// Finds the key of a device which was signed out.
   Future<AuthTokenEntity?> findEndedAuthToken(String authToken) async {
@@ -297,9 +354,24 @@ class UserRepository(final DatabaseTransaction db) {
   }
 
   Future<UserInfo> findUserInfo({required AuthTokenEntity authToken}) async {
+    final change = await db.tables.emailChange.find(db, authToken.user);
+    final isCurrentDevice = change?.authTokenId == authToken.id;
     return UserInfo(
       id: ApiUuid.parse(authToken.user.id),
       emails: await db.tables.user.findEmailsByUser(db, authToken.user),
+      emailChange: change == null
+          ? null
+          : EmailChange(
+              address: isCurrentDevice
+                  ? change.address
+                  : shortenAddress(change.address),
+              requestedAt: change.requestedAt,
+              changesAt: change.changesAt,
+              system: EmailChangeSystem.values.byName(
+                deviceSystem(change.userAgent).name,
+              ),
+              isCurrentDevice: isCurrentDevice,
+            ),
     );
   }
 }

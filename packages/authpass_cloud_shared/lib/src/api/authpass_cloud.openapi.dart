@@ -402,10 +402,83 @@ class UserEmail implements OpenApiContent {
   String toString() => toJson().toString();
 }
 
+enum EmailChangeSystem {
+  @JsonValue('android')
+  android,
+  @JsonValue('ios')
+  ios,
+  @JsonValue('macos')
+  macos,
+  @JsonValue('windows')
+  windows,
+  @JsonValue('linux')
+  linux,
+  @JsonValue('web')
+  web,
+  @JsonValue('unknown')
+  unknown,
+}
+
+extension EmailChangeSystemExt on EmailChangeSystem {
+  static final Map<String, EmailChangeSystem> _names = {
+    'android': EmailChangeSystem.android,
+    'ios': EmailChangeSystem.ios,
+    'macos': EmailChangeSystem.macos,
+    'windows': EmailChangeSystem.windows,
+    'linux': EmailChangeSystem.linux,
+    'web': EmailChangeSystem.web,
+    'unknown': EmailChangeSystem.unknown,
+  };
+  static EmailChangeSystem fromName(String name) =>
+      _names[name] ??
+      _throwStateError('Invalid enum name: $name for EmailChangeSystem');
+  String get name => toString().substring(18);
+}
+
+/// The address of the account is going to change.
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class EmailChange implements OpenApiContent {
+  const EmailChange({
+    required this.address,
+    required this.requestedAt,
+    required this.changesAt,
+    required this.system,
+    required this.isCurrentDevice,
+  });
+
+  factory EmailChange.fromJson(Map<String, dynamic> jsonMap) =>
+      _$EmailChangeFromJson(jsonMap);
+
+  /// The new one. Only the device which asked gets all of it, others something like a…@example.org.
+  @JsonKey(name: 'address', includeIfNull: false)
+  final String address;
+
+  @JsonKey(name: 'requestedAt', includeIfNull: false)
+  final DateTime requestedAt;
+
+  /// Until then it can be stopped.
+  @JsonKey(name: 'changesAt', includeIfNull: false)
+  final DateTime changesAt;
+
+  /// What the device which asked says about itself.
+  @JsonKey(name: 'system', includeIfNull: false)
+  final EmailChangeSystem system;
+
+  /// Whether it was the device which asks now.
+  @JsonKey(name: 'isCurrentDevice', includeIfNull: false)
+  final bool isCurrentDevice;
+
+  Map<String, dynamic> toJson() => _$EmailChangeToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class UserInfo implements OpenApiContent {
-  const UserInfo({this.id, required this.emails});
+  const UserInfo({this.id, required this.emails, this.emailChange});
 
   factory UserInfo.fromJson(Map<String, dynamic> jsonMap) =>
       _$UserInfoFromJson(jsonMap);
@@ -418,7 +491,227 @@ class UserInfo implements OpenApiContent {
   @JsonKey(name: 'emails', includeIfNull: false)
   final List<UserEmail> emails;
 
+  /// The address of the account is going to change.
+  @JsonKey(name: 'emailChange', includeIfNull: false)
+  final EmailChange? emailChange;
+
   Map<String, dynamic> toJson() => _$UserInfoToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+enum AccountCodeRequestPurpose {
+  @JsonValue('changeEmail')
+  changeEmail,
+}
+
+extension AccountCodeRequestPurposeExt on AccountCodeRequestPurpose {
+  static final Map<String, AccountCodeRequestPurpose> _names = {
+    'changeEmail': AccountCodeRequestPurpose.changeEmail,
+  };
+  static AccountCodeRequestPurpose fromName(String name) =>
+      _names[name] ??
+      _throwStateError(
+        'Invalid enum name: $name for AccountCodeRequestPurpose',
+      );
+  String get name => toString().substring(26);
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AccountCodeRequest implements OpenApiContent {
+  const AccountCodeRequest({required this.purpose, this.secret});
+
+  factory AccountCodeRequest.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AccountCodeRequestFromJson(jsonMap);
+
+  /// What the code confirms. The email says it, and the code works for nothing else.
+  @JsonKey(name: 'purpose', includeIfNull: false)
+  final AccountCodeRequestPurpose purpose;
+
+  /// From an earlier request of this device. If that one still waits for its code, the same code is sent again. Otherwise it ends.
+  @JsonKey(name: 'secret', includeIfNull: false)
+  final String? secret;
+
+  Map<String, dynamic> toJson() => _$AccountCodeRequestToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AccountCodeSent implements OpenApiContent {
+  const AccountCodeSent({
+    required this.secret,
+    required this.codeLength,
+    required this.expiresInSeconds,
+  });
+
+  factory AccountCodeSent.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AccountCodeSentFromJson(jsonMap);
+
+  /// The code only works together with it. It must stay on the device.
+  @JsonKey(name: 'secret', includeIfNull: false)
+  final String secret;
+
+  @JsonKey(name: 'codeLength', includeIfNull: false)
+  final int codeLength;
+
+  @JsonKey(name: 'expiresInSeconds', includeIfNull: false)
+  final int expiresInSeconds;
+
+  Map<String, dynamic> toJson() => _$AccountCodeSentToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class EmailChangeRequest implements OpenApiContent {
+  const EmailChangeRequest({required this.email, this.secret});
+
+  factory EmailChangeRequest.fromJson(Map<String, dynamic> jsonMap) =>
+      _$EmailChangeRequestFromJson(jsonMap);
+
+  /// The new address.
+  @JsonKey(name: 'email', includeIfNull: false)
+  final String email;
+
+  /// Like the one of AccountCodeRequest, for the same new address.
+  @JsonKey(name: 'secret', includeIfNull: false)
+  final String? secret;
+
+  Map<String, dynamic> toJson() => _$EmailChangeRequestToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+enum EmailAddressRefusedReason {
+  @JsonValue('ownAddress')
+  ownAddress,
+  @JsonValue('currentAddress')
+  currentAddress,
+}
+
+extension EmailAddressRefusedReasonExt on EmailAddressRefusedReason {
+  static final Map<String, EmailAddressRefusedReason> _names = {
+    'ownAddress': EmailAddressRefusedReason.ownAddress,
+    'currentAddress': EmailAddressRefusedReason.currentAddress,
+  };
+  static EmailAddressRefusedReason fromName(String name) =>
+      _names[name] ??
+      _throwStateError(
+        'Invalid enum name: $name for EmailAddressRefusedReason',
+      );
+  String get name => toString().substring(26);
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class EmailAddressRefused implements OpenApiContent {
+  const EmailAddressRefused({required this.reason});
+
+  factory EmailAddressRefused.fromJson(Map<String, dynamic> jsonMap) =>
+      _$EmailAddressRefusedFromJson(jsonMap);
+
+  /// ownAddress means that its mail arrives in AuthPass Cloud itself. currentAddress is what the account has already.
+  @JsonKey(name: 'reason', includeIfNull: false)
+  final EmailAddressRefusedReason reason;
+
+  Map<String, dynamic> toJson() => _$EmailAddressRefusedToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class EmailChangeCodes implements OpenApiContent {
+  const EmailChangeCodes({
+    required this.secret,
+    required this.code,
+    this.currentSecret,
+    this.currentCode,
+  });
+
+  factory EmailChangeCodes.fromJson(Map<String, dynamic> jsonMap) =>
+      _$EmailChangeCodesFromJson(jsonMap);
+
+  /// From the request which sent the code to the new address.
+  @JsonKey(name: 'secret', includeIfNull: false)
+  final String secret;
+
+  @JsonKey(name: 'code', includeIfNull: false)
+  final String code;
+
+  /// From the request which sent a code to the current address. Without it and its code, the change waits. Only a device which signed in with a code can ask for that.
+  @JsonKey(name: 'currentSecret', includeIfNull: false)
+  final String? currentSecret;
+
+  @JsonKey(name: 'currentCode', includeIfNull: false)
+  final String? currentCode;
+
+  Map<String, dynamic> toJson() => _$EmailChangeCodesToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+enum EmailChangeRefusedReason {
+  @JsonValue('wrongCode')
+  wrongCode,
+  @JsonValue('expired')
+  expired,
+  @JsonValue('ended')
+  ended,
+  @JsonValue('deviceWithoutCode')
+  deviceWithoutCode,
+  @JsonValue('addressInUse')
+  addressInUse,
+}
+
+extension EmailChangeRefusedReasonExt on EmailChangeRefusedReason {
+  static final Map<String, EmailChangeRefusedReason> _names = {
+    'wrongCode': EmailChangeRefusedReason.wrongCode,
+    'expired': EmailChangeRefusedReason.expired,
+    'ended': EmailChangeRefusedReason.ended,
+    'deviceWithoutCode': EmailChangeRefusedReason.deviceWithoutCode,
+    'addressInUse': EmailChangeRefusedReason.addressInUse,
+  };
+  static EmailChangeRefusedReason fromName(String name) =>
+      _names[name] ??
+      _throwStateError('Invalid enum name: $name for EmailChangeRefusedReason');
+  String get name => toString().substring(25);
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class EmailChangeRefused implements OpenApiContent {
+  const EmailChangeRefused({
+    required this.reason,
+    required this.isCurrentAddress,
+    required this.triesLeft,
+  });
+
+  factory EmailChangeRefused.fromJson(Map<String, dynamic> jsonMap) =>
+      _$EmailChangeRefusedFromJson(jsonMap);
+
+  /// wrongCode, expired and ended are about one of the codes, like for signing in. deviceWithoutCode means that this device needs both codes, as it signed in with a link. addressInUse means that the new address has an account of its own.
+  @JsonKey(name: 'reason', includeIfNull: false)
+  final EmailChangeRefusedReason reason;
+
+  /// Whether it is about the code from the current address, and not the one from the new address.
+  @JsonKey(name: 'isCurrentAddress', includeIfNull: false)
+  final bool isCurrentAddress;
+
+  @JsonKey(name: 'triesLeft', includeIfNull: false)
+  final int triesLeft;
+
+  Map<String, dynamic> toJson() => _$EmailChangeRefusedToJson(this);
 
   @override
   String toString() => toJson().toString();
@@ -1253,6 +1546,594 @@ sealed class UserGetResponse extends OpenApiResponse
       throw StateError('Expected success response, but got $this');
     }
   }
+}
+
+class UserCodePostResponse200 extends UserCodePostResponse
+    implements OpenApiResponseBodyJson {
+  /// The email is on its way.
+  UserCodePostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final AccountCodeSent body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserCodePostResponse429 extends UserCodePostResponse
+    implements OpenApiResponseBodyJson {
+  /// No email can be sent at the moment. An earlier request goes on.
+  UserCodePostResponse429.response429(this.body)
+    : status = 429,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final EmailLimitReached body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserCodePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<AccountCodeSent> {
+  UserCodePostResponse();
+
+  /// The email is on its way.
+  factory UserCodePostResponse.response200(AccountCodeSent body) =>
+      UserCodePostResponse200.response200(body);
+
+  /// No email can be sent at the moment. An earlier request goes on.
+  factory UserCodePostResponse.response429(EmailLimitReached body) =>
+      UserCodePostResponse429.response429(body);
+
+  R map<R>({
+    required ResponseMap<UserCodePostResponse200, R> on200,
+    required ResponseMap<UserCodePostResponse429, R> on429,
+    ResponseMap<UserCodePostResponse, R>? onElse,
+  }) {
+    if (this is UserCodePostResponse200) {
+      return on200((this as UserCodePostResponse200));
+    } else if (this is UserCodePostResponse429) {
+      return on429((this as UserCodePostResponse429));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The email is on its way.
+  @override
+  AccountCodeSent requireSuccess() {
+    if (this is UserCodePostResponse200) {
+      return (this as UserCodePostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserEmailChangePostResponse200 extends UserEmailChangePostResponse
+    implements OpenApiResponseBodyJson {
+  /// The email is on its way.
+  UserEmailChangePostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final AccountCodeSent body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserEmailChangePostResponse400 extends UserEmailChangePostResponse {
+  /// This is not an email address.
+  UserEmailChangePostResponse400.response400() : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+class UserEmailChangePostResponse403 extends UserEmailChangePostResponse
+    implements OpenApiResponseBodyJson {
+  /// The account can't have this address.
+  UserEmailChangePostResponse403.response403(this.body)
+    : status = 403,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final EmailAddressRefused body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserEmailChangePostResponse429 extends UserEmailChangePostResponse
+    implements OpenApiResponseBodyJson {
+  /// No email can be sent at the moment. An earlier request goes on.
+  UserEmailChangePostResponse429.response429(this.body)
+    : status = 429,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final EmailLimitReached body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserEmailChangePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<AccountCodeSent> {
+  UserEmailChangePostResponse();
+
+  /// The email is on its way.
+  factory UserEmailChangePostResponse.response200(AccountCodeSent body) =>
+      UserEmailChangePostResponse200.response200(body);
+
+  /// This is not an email address.
+  factory UserEmailChangePostResponse.response400() =>
+      UserEmailChangePostResponse400.response400();
+
+  /// The account can't have this address.
+  factory UserEmailChangePostResponse.response403(EmailAddressRefused body) =>
+      UserEmailChangePostResponse403.response403(body);
+
+  /// No email can be sent at the moment. An earlier request goes on.
+  factory UserEmailChangePostResponse.response429(EmailLimitReached body) =>
+      UserEmailChangePostResponse429.response429(body);
+
+  R map<R>({
+    required ResponseMap<UserEmailChangePostResponse200, R> on200,
+    required ResponseMap<UserEmailChangePostResponse400, R> on400,
+    required ResponseMap<UserEmailChangePostResponse403, R> on403,
+    required ResponseMap<UserEmailChangePostResponse429, R> on429,
+    ResponseMap<UserEmailChangePostResponse, R>? onElse,
+  }) {
+    if (this is UserEmailChangePostResponse200) {
+      return on200((this as UserEmailChangePostResponse200));
+    } else if (this is UserEmailChangePostResponse400) {
+      return on400((this as UserEmailChangePostResponse400));
+    } else if (this is UserEmailChangePostResponse403) {
+      return on403((this as UserEmailChangePostResponse403));
+    } else if (this is UserEmailChangePostResponse429) {
+      return on429((this as UserEmailChangePostResponse429));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The email is on its way.
+  @override
+  AccountCodeSent requireSuccess() {
+    if (this is UserEmailChangePostResponse200) {
+      return (this as UserEmailChangePostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserEmailChangeConfirmPostResponse200
+    extends UserEmailChangeConfirmPostResponse
+    implements OpenApiResponseBodyJson {
+  /// The address changed, or emailChange says when it will.
+  UserEmailChangeConfirmPostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final UserInfo body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserEmailChangeConfirmPostResponse403
+    extends UserEmailChangeConfirmPostResponse
+    implements OpenApiResponseBodyJson {
+  /// The address doesn't change.
+  UserEmailChangeConfirmPostResponse403.response403(this.body)
+    : status = 403,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final EmailChangeRefused body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserEmailChangeConfirmPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<UserInfo> {
+  UserEmailChangeConfirmPostResponse();
+
+  /// The address changed, or emailChange says when it will.
+  factory UserEmailChangeConfirmPostResponse.response200(UserInfo body) =>
+      UserEmailChangeConfirmPostResponse200.response200(body);
+
+  /// The address doesn't change.
+  factory UserEmailChangeConfirmPostResponse.response403(
+    EmailChangeRefused body,
+  ) => UserEmailChangeConfirmPostResponse403.response403(body);
+
+  R map<R>({
+    required ResponseMap<UserEmailChangeConfirmPostResponse200, R> on200,
+    required ResponseMap<UserEmailChangeConfirmPostResponse403, R> on403,
+    ResponseMap<UserEmailChangeConfirmPostResponse, R>? onElse,
+  }) {
+    if (this is UserEmailChangeConfirmPostResponse200) {
+      return on200((this as UserEmailChangeConfirmPostResponse200));
+    } else if (this is UserEmailChangeConfirmPostResponse403) {
+      return on403((this as UserEmailChangeConfirmPostResponse403));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The address changed, or emailChange says when it will.
+  @override
+  UserInfo requireSuccess() {
+    if (this is UserEmailChangeConfirmPostResponse200) {
+      return (this as UserEmailChangeConfirmPostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserEmailChangeCancelPostResponse200
+    extends UserEmailChangeCancelPostResponse {
+  /// The address stays.
+  UserEmailChangeCancelPostResponse200.response200() : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserEmailChangeCancelPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<void> {
+  UserEmailChangeCancelPostResponse();
+
+  /// The address stays.
+  factory UserEmailChangeCancelPostResponse.response200() =>
+      UserEmailChangeCancelPostResponse200.response200();
+
+  R map<R>({
+    required ResponseMap<UserEmailChangeCancelPostResponse200, R> on200,
+    ResponseMap<UserEmailChangeCancelPostResponse, R>? onElse,
+  }) {
+    if (this is UserEmailChangeCancelPostResponse200) {
+      return on200((this as UserEmailChangeCancelPostResponse200));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The address stays.
+  @override
+  void requireSuccess() {
+    if (this is UserEmailChangeCancelPostResponse200) {
+      return;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserEmailChangeStopGetResponse200 extends UserEmailChangeStopGetResponse
+    implements OpenApiResponseBodyString {
+  /// OK
+  UserEmailChangeStopGetResponse200.response200(this.body) : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+class UserEmailChangeStopGetResponse400 extends UserEmailChangeStopGetResponse
+    implements OpenApiResponseBodyString {
+  /// Invalid token.
+  UserEmailChangeStopGetResponse400.response400(this.body) : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserEmailChangeStopGetResponse extends OpenApiResponse
+    implements HasSuccessResponse<String> {
+  UserEmailChangeStopGetResponse();
+
+  /// OK
+  factory UserEmailChangeStopGetResponse.response200(String body) =>
+      UserEmailChangeStopGetResponse200.response200(body);
+
+  /// Invalid token.
+  factory UserEmailChangeStopGetResponse.response400(String body) =>
+      UserEmailChangeStopGetResponse400.response400(body);
+
+  R map<R>({
+    required ResponseMap<UserEmailChangeStopGetResponse200, R> on200,
+    required ResponseMap<UserEmailChangeStopGetResponse400, R> on400,
+    ResponseMap<UserEmailChangeStopGetResponse, R>? onElse,
+  }) {
+    if (this is UserEmailChangeStopGetResponse200) {
+      return on200((this as UserEmailChangeStopGetResponse200));
+    } else if (this is UserEmailChangeStopGetResponse400) {
+      return on400((this as UserEmailChangeStopGetResponse400));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  OK
+  @override
+  String requireSuccess() {
+    if (this is UserEmailChangeStopGetResponse200) {
+      return (this as UserEmailChangeStopGetResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserEmailChangeStopPostResponse200 extends UserEmailChangeStopPostResponse
+    implements OpenApiResponseBodyString {
+  /// OK
+  UserEmailChangeStopPostResponse200.response200(this.body) : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+class UserEmailChangeStopPostResponse400 extends UserEmailChangeStopPostResponse
+    implements OpenApiResponseBodyString {
+  /// Invalid token.
+  UserEmailChangeStopPostResponse400.response400(this.body) : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserEmailChangeStopPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<String> {
+  UserEmailChangeStopPostResponse();
+
+  /// OK
+  factory UserEmailChangeStopPostResponse.response200(String body) =>
+      UserEmailChangeStopPostResponse200.response200(body);
+
+  /// Invalid token.
+  factory UserEmailChangeStopPostResponse.response400(String body) =>
+      UserEmailChangeStopPostResponse400.response400(body);
+
+  R map<R>({
+    required ResponseMap<UserEmailChangeStopPostResponse200, R> on200,
+    required ResponseMap<UserEmailChangeStopPostResponse400, R> on400,
+    ResponseMap<UserEmailChangeStopPostResponse, R>? onElse,
+  }) {
+    if (this is UserEmailChangeStopPostResponse200) {
+      return on200((this as UserEmailChangeStopPostResponse200));
+    } else if (this is UserEmailChangeStopPostResponse400) {
+      return on400((this as UserEmailChangeStopPostResponse400));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  OK
+  @override
+  String requireSuccess() {
+    if (this is UserEmailChangeStopPostResponse200) {
+      return (this as UserEmailChangeStopPostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class UserEmailChangeStopPostSchema implements OpenApiContent {
+  const UserEmailChangeStopPostSchema({required this.token});
+
+  factory UserEmailChangeStopPostSchema.fromJson(
+    Map<String, dynamic> jsonMap,
+  ) => _$UserEmailChangeStopPostSchemaFromJson(jsonMap);
+
+  @JsonKey(name: 'token', includeIfNull: false)
+  final String token;
+
+  Map<String, dynamic> toJson() => _$UserEmailChangeStopPostSchemaToJson(this);
+
+  @override
+  String toString() => toJson().toString();
 }
 
 class UserDeviceGetResponse200 extends UserDeviceGetResponse
@@ -4763,6 +5644,38 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// get: /user
   Future<UserGetResponse> userGet();
 
+  /// Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
+  /// post: /user/code
+  Future<UserCodePostResponse> userCodePost(AccountCodeRequest body);
+
+  /// Sends a code to the new address, which has to prove itself before anything happens. Also sends it again.
+  /// post: /user/email/change
+  Future<UserEmailChangePostResponse> userEmailChangePost(
+    EmailChangeRequest body,
+  );
+
+  /// Changes the address right away with the codes from both addresses. With only the one from the new address, it changes after some days, unless somebody stops it.
+  /// post: /user/email/change/confirm
+  Future<UserEmailChangeConfirmPostResponse> userEmailChangeConfirmPost(
+    EmailChangeCodes body,
+  );
+
+  /// Keeps the address, if it was going to change. Every device of the account can do that.
+  /// post: /user/email/change/cancel
+  Future<UserEmailChangeCancelPostResponse> userEmailChangeCancelPost();
+
+  /// Asks whether to keep the address. The email about the change leads here.
+  /// get: /user/email/change/stop
+  Future<UserEmailChangeStopGetResponse> userEmailChangeStopGet({
+    required String token,
+  });
+
+  /// Confirm with the button of the page
+  /// post: /user/email/change/stop
+  Future<UserEmailChangeStopPostResponse> userEmailChangeStopPost(
+    UserEmailChangeStopPostSchema body,
+  );
+
   /// The devices which are signed in, the one used last first.
   /// get: /user/device
   Future<UserDeviceGetResponse> userDeviceGet();
@@ -5036,6 +5949,45 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// get: /user
   ///
   Future<UserGetResponse> userGet();
+
+  /// Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
+  /// post: /user/code
+  ///
+  Future<UserCodePostResponse> userCodePost(AccountCodeRequest body);
+
+  /// Sends a code to the new address, which has to prove itself before anything happens. Also sends it again.
+  /// post: /user/email/change
+  ///
+  Future<UserEmailChangePostResponse> userEmailChangePost(
+    EmailChangeRequest body,
+  );
+
+  /// Changes the address right away with the codes from both addresses. With only the one from the new address, it changes after some days, unless somebody stops it.
+  /// post: /user/email/change/confirm
+  ///
+  Future<UserEmailChangeConfirmPostResponse> userEmailChangeConfirmPost(
+    EmailChangeCodes body,
+  );
+
+  /// Keeps the address, if it was going to change. Every device of the account can do that.
+  /// post: /user/email/change/cancel
+  ///
+  Future<UserEmailChangeCancelPostResponse> userEmailChangeCancelPost();
+
+  /// Asks whether to keep the address. The email about the change leads here.
+  /// get: /user/email/change/stop
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  Future<UserEmailChangeStopGetResponse> userEmailChangeStopGet({
+    required String token,
+  });
+
+  /// Confirm with the button of the page
+  /// post: /user/email/change/stop
+  ///
+  Future<UserEmailChangeStopPostResponse> userEmailChangeStopPost(
+    UserEmailChangeStopPostSchema body,
+  );
 
   /// The devices which are signed in, the one used last first.
   /// get: /user/device
@@ -5406,6 +6358,168 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
       '200': (OpenApiClientResponse response) async =>
           UserGetResponse200.response200(
             UserInfo.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
+  /// post: /user/code
+  ///
+  @override
+  Future<UserCodePostResponse> userCodePost(AccountCodeRequest body) async {
+    final request = OpenApiClientRequest('post', '/user/code', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserCodePostResponse200.response200(
+            AccountCodeSent.fromJson(await response.responseBodyJson()),
+          ),
+      '429': (OpenApiClientResponse response) async =>
+          UserCodePostResponse429.response429(
+            EmailLimitReached.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Sends a code to the new address, which has to prove itself before anything happens. Also sends it again.
+  /// post: /user/email/change
+  ///
+  @override
+  Future<UserEmailChangePostResponse> userEmailChangePost(
+    EmailChangeRequest body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/email/change', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserEmailChangePostResponse200.response200(
+            AccountCodeSent.fromJson(await response.responseBodyJson()),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserEmailChangePostResponse400.response400(),
+      '403': (OpenApiClientResponse response) async =>
+          UserEmailChangePostResponse403.response403(
+            EmailAddressRefused.fromJson(await response.responseBodyJson()),
+          ),
+      '429': (OpenApiClientResponse response) async =>
+          UserEmailChangePostResponse429.response429(
+            EmailLimitReached.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Changes the address right away with the codes from both addresses. With only the one from the new address, it changes after some days, unless somebody stops it.
+  /// post: /user/email/change/confirm
+  ///
+  @override
+  Future<UserEmailChangeConfirmPostResponse> userEmailChangeConfirmPost(
+    EmailChangeCodes body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/email/change/confirm', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserEmailChangeConfirmPostResponse200.response200(
+            UserInfo.fromJson(await response.responseBodyJson()),
+          ),
+      '403': (OpenApiClientResponse response) async =>
+          UserEmailChangeConfirmPostResponse403.response403(
+            EmailChangeRefused.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Keeps the address, if it was going to change. Every device of the account can do that.
+  /// post: /user/email/change/cancel
+  ///
+  @override
+  Future<UserEmailChangeCancelPostResponse> userEmailChangeCancelPost() async {
+    final request = OpenApiClientRequest('post', '/user/email/change/cancel', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserEmailChangeCancelPostResponse200.response200(),
+    });
+  }
+
+  /// Asks whether to keep the address. The email about the change leads here.
+  /// get: /user/email/change/stop
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  @override
+  Future<UserEmailChangeStopGetResponse> userEmailChangeStopGet({
+    required String token,
+  }) async {
+    final request = OpenApiClientRequest('get', '/user/email/change/stop', []);
+    request.addQueryParameter('token', encodeString(token));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserEmailChangeStopGetResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserEmailChangeStopGetResponse400.response400(
+            await response.responseBodyString(),
+          ),
+    });
+  }
+
+  /// Confirm with the button of the page
+  /// post: /user/email/change/stop
+  ///
+  @override
+  Future<UserEmailChangeStopPostResponse> userEmailChangeStopPost(
+    UserEmailChangeStopPostSchema body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/email/change/stop', []);
+    request.setHeader('content-type', 'application/x-www-form-urlencoded');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserEmailChangeStopPostResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserEmailChangeStopPostResponse400.response400(
+            await response.responseBodyString(),
           ),
     });
   }
@@ -6653,6 +7767,92 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     return request;
   }
 
+  /// Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
+  /// post: /user/code
+  ///
+  OpenApiClientRequest userCodePost() {
+    final request = OpenApiClientRequest('post', '/user/code', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Sends a code to the new address, which has to prove itself before anything happens. Also sends it again.
+  /// post: /user/email/change
+  ///
+  OpenApiClientRequest userEmailChangePost() {
+    final request = OpenApiClientRequest('post', '/user/email/change', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Changes the address right away with the codes from both addresses. With only the one from the new address, it changes after some days, unless somebody stops it.
+  /// post: /user/email/change/confirm
+  ///
+  OpenApiClientRequest userEmailChangeConfirmPost() {
+    final request = OpenApiClientRequest('post', '/user/email/change/confirm', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Keeps the address, if it was going to change. Every device of the account can do that.
+  /// post: /user/email/change/cancel
+  ///
+  OpenApiClientRequest userEmailChangeCancelPost() {
+    final request = OpenApiClientRequest('post', '/user/email/change/cancel', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Asks whether to keep the address. The email about the change leads here.
+  /// get: /user/email/change/stop
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  OpenApiClientRequest userEmailChangeStopGet({required String token}) {
+    final request = OpenApiClientRequest('get', '/user/email/change/stop', []);
+    request.addQueryParameter('token', encodeString(token));
+    return request;
+  }
+
+  /// Confirm with the button of the page
+  /// post: /user/email/change/stop
+  ///
+  OpenApiClientRequest userEmailChangeStopPost() {
+    final request = OpenApiClientRequest('post', '/user/email/change/stop', []);
+    return request;
+  }
+
   /// The devices which are signed in, the one used last first.
   /// get: /user/device
   ///
@@ -7457,6 +8657,114 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         ),
       ],
     );
+    addRoute(
+      '/user/code',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userCodePost(
+            AccountCodeRequest.fromJson(await request.readJsonBody()),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/user/email/change',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userEmailChangePost(
+            EmailChangeRequest.fromJson(await request.readJsonBody()),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/user/email/change/confirm',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userEmailChangeConfirmPost(
+            EmailChangeCodes.fromJson(await request.readJsonBody()),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/user/email/change/cancel',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userEmailChangeCancelPost(),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute('/user/email/change/stop', 'get', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userEmailChangeStopGet(
+          token: paramRequired(
+            name: 'token',
+            value: request.queryParameter('token'),
+            decode: (value) => paramToString(value),
+          ),
+        ),
+      );
+    }, security: []);
+    addRoute('/user/email/change/stop', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userEmailChangeStopPost(
+          UserEmailChangeStopPostSchema.fromJson(
+            await request.readUrlEncodedBodyFlat(),
+          ),
+        ),
+      );
+    }, security: []);
     addRoute(
       '/user/device',
       'get',

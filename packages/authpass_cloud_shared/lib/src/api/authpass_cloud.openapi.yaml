@@ -43,6 +43,140 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserInfo' }
+  /user/code:
+    post:
+      summary: Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCodeRequest'
+      responses:
+        '200':
+          description: The email is on its way.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountCodeSent'
+        '429':
+          description: No email can be sent at the moment. An earlier request goes on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailLimitReached'
+  /user/email/change:
+    post:
+      summary: Sends a code to the new address, which has to prove itself before anything happens. Also sends it again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeRequest'
+      responses:
+        '200':
+          description: The email is on its way.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountCodeSent'
+        '400':
+          description: This is not an email address.
+        '403':
+          description: The account can't have this address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailAddressRefused'
+        '429':
+          description: No email can be sent at the moment. An earlier request goes on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailLimitReached'
+  /user/email/change/confirm:
+    post:
+      summary: >-
+        Changes the address right away with the codes from both addresses. With only the one from the new address, it
+        changes after some days, unless somebody stops it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeCodes'
+      responses:
+        '200':
+          description: The address changed, or emailChange says when it will.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '403':
+          description: The address doesn't change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailChangeRefused'
+  /user/email/change/cancel:
+    post:
+      summary: Keeps the address, if it was going to change. Every device of the account can do that.
+      responses:
+        '200':
+          description: The address stays.
+  /user/email/change/stop:
+    get:
+      summary: Asks whether to keep the address. The email about the change leads here.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Unique token which was sent to email address.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Invalid token.
+          content:
+            text/html:
+              schema:
+                type: string
+    post:
+      summary: Confirm with the button of the page
+      security: []
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+              required:
+                - token
+      responses:
+        '200':
+          description: OK
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Invalid token.
+          content:
+            text/html:
+              schema:
+                type: string
   /user/device:
     get:
       summary: The devices which are signed in, the one used last first.
@@ -1115,6 +1249,112 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UserEmail'
+        emailChange:
+          $ref: '#/components/schemas/EmailChange'
+    EmailChange:
+      description: The address of the account is going to change.
+      required: [address, requestedAt, changesAt, system, isCurrentDevice]
+      properties:
+        address:
+          description: The new one. Only the device which asked gets all of it, others something like a…@example.org.
+          type: string
+        requestedAt:
+          type: string
+          format: date-time
+        changesAt:
+          description: Until then it can be stopped.
+          type: string
+          format: date-time
+        system:
+          description: What the device which asked says about itself.
+          type: string
+          enum:
+            - android
+            - ios
+            - macos
+            - windows
+            - linux
+            - web
+            - unknown
+        isCurrentDevice:
+          description: Whether it was the device which asks now.
+          type: boolean
+    AccountCodeRequest:
+      required: [purpose]
+      properties:
+        purpose:
+          description: What the code confirms. The email says it, and the code works for nothing else.
+          type: string
+          enum:
+            - changeEmail
+        secret:
+          description: >-
+            From an earlier request of this device. If that one still waits for its code, the same code is sent again.
+            Otherwise it ends.
+          type: string
+    AccountCodeSent:
+      required: [secret, codeLength, expiresInSeconds]
+      properties:
+        secret:
+          description: The code only works together with it. It must stay on the device.
+          type: string
+        codeLength:
+          type: integer
+        expiresInSeconds:
+          type: integer
+    EmailChangeRequest:
+      required: [email]
+      properties:
+        email:
+          description: The new address.
+          type: string
+        secret:
+          description: Like the one of AccountCodeRequest, for the same new address.
+          type: string
+    EmailAddressRefused:
+      required: [reason]
+      properties:
+        reason:
+          description: ownAddress means that its mail arrives in AuthPass Cloud itself. currentAddress is what the account has already.
+          type: string
+          enum:
+            - ownAddress
+            - currentAddress
+    EmailChangeCodes:
+      required: [secret, code]
+      properties:
+        secret:
+          description: From the request which sent the code to the new address.
+          type: string
+        code:
+          type: string
+        currentSecret:
+          description: >-
+            From the request which sent a code to the current address. Without it and its code, the change waits. Only a
+            device which signed in with a code can ask for that.
+          type: string
+        currentCode:
+          type: string
+    EmailChangeRefused:
+      required: [reason, isCurrentAddress, triesLeft]
+      properties:
+        reason:
+          description: >-
+            wrongCode, expired and ended are about one of the codes, like for signing in. deviceWithoutCode means that
+            this device needs both codes, as it signed in with a link. addressInUse means that the new address has an
+            account of its own.
+          type: string
+          enum:
+            - wrongCode
+            - expired
+            - ended
+            - deviceWithoutCode
+            - addressInUse
+        isCurrentAddress:
+          description: Whether it is about the code from the current address, and not the one from the new address.
+          type: boolean
+        triesLeft:
+          type: integer
     UserDeviceList:
       required: [devices]
       properties:

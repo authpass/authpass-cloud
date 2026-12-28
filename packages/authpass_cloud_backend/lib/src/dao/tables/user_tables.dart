@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/dao/db_update_util.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/email_change_tables.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
@@ -22,6 +23,10 @@ enum EmailTokenPurpose(final Duration lifetime) {
   /// Ends the sign-in of the device which the email was about. Nobody waits for
   /// that email, so it has more time.
   endDevice(Duration(days: 3)),
+
+  /// Keeps the address of the account, while it is going to change. Longer than
+  /// [EmailChangeTable.waitingTime], as the server only looks once an hour.
+  stopEmailChange(Duration(days: 4)),
 }
 
 enum EmailTokenState { valid, used, expired, unknown }
@@ -32,7 +37,7 @@ class UserTable({required final CryptoService cryptoService})
     extends TableBase
     with TableConstants {
   static const tableUser = '"user"';
-  static const _tableAuthToken = 'auth_token';
+  static const tableAuthToken = 'auth_token';
   static const _columnStatus = 'status';
   static const _tableEmail = 'user_email';
   static const columnUserId = 'user_id';
@@ -46,7 +51,7 @@ class UserTable({required final CryptoService cryptoService})
   static const _columnEmailAddress = 'email_address';
   static const _columnConfirmedAt = 'confirmed_at';
   static const _typeStatus = 'AuthTokenStatus';
-  static const _columnUserAgent = 'user_agent';
+  static const columnUserAgent = 'user_agent';
   static const _columnLastUsedAt = 'last_used_at';
   static const _columnEndedAt = 'ended_at';
 
@@ -61,7 +66,7 @@ class UserTable({required final CryptoService cryptoService})
   @override
   List<String> get tables => [
     tableUser,
-    _tableAuthToken,
+    tableAuthToken,
     _tableEmail,
     _tableEmailConfirm,
   ];
@@ -77,7 +82,7 @@ class UserTable({required final CryptoService cryptoService})
     );
     CREATE TYPE $_typeStatus AS ENUM 
       (${AuthTokenStatus.values.map((e) => "'${e.name}'").join(',')});
-    CREATE TABLE $_tableAuthToken (
+    CREATE TABLE $tableAuthToken (
       $columnId uuid primary key,
       $columnUserId uuid not null references $tableUser ($columnId),
       $_columnToken varchar not null,
@@ -98,7 +103,7 @@ class UserTable({required final CryptoService cryptoService})
     CREATE TABLE $_tableEmailConfirm (
       $_columnEmailId uuid not null references $_tableEmail ($columnId),
       $_columnToken varchar not null unique,
-      $_columnAuthTokenId uuid references $_tableAuthToken ($columnId),
+      $_columnAuthTokenId uuid references $tableAuthToken ($columnId),
       $_columnConfirmedAt $typeTimestamp default null,
       $specColumnCreatedAt
     );
@@ -107,8 +112,8 @@ class UserTable({required final CryptoService cryptoService})
 
   Future<void> migrate8(DatabaseTransactionBase db) async {
     await db.execute('''
-    ALTER TABLE $_tableAuthToken ADD $_columnUserAgent VARCHAR NOT NULL DEFAULT 'unknown';
-    ALTER TABLE $_tableAuthToken ALTER $_columnUserAgent DROP DEFAULT;
+    ALTER TABLE $tableAuthToken ADD $columnUserAgent VARCHAR NOT NULL DEFAULT 'unknown';
+    ALTER TABLE $tableAuthToken ALTER $columnUserAgent DROP DEFAULT;
     ''');
   }
 
@@ -129,30 +134,30 @@ class UserTable({required final CryptoService cryptoService})
 
   Future<void> migrate21(DatabaseTransactionBase db) async {
     await db.execute('''
-    ALTER TABLE $_tableAuthToken
+    ALTER TABLE $tableAuthToken
       ADD COLUMN $_columnLastUsedAt TIMESTAMP WITH TIME ZONE NULL,
       ADD COLUMN $_columnEndedAt TIMESTAMP WITH TIME ZONE NULL;
-    CREATE INDEX ON $_tableAuthToken ($columnUserId);
+    CREATE INDEX ON $tableAuthToken ($columnUserId);
     ''');
   }
 
   Future<void> migrate24(DatabaseTransactionBase db) async {
     // Whoever signs out several devices meanwhile locks them in another order.
-    await db.execute('LOCK TABLE $_tableAuthToken IN SHARE ROW EXCLUSIVE MODE');
+    await db.execute('LOCK TABLE $tableAuthToken IN SHARE ROW EXCLUSIVE MODE');
     await hashStoredTokens(db);
   }
 
   Future<void> migrate25(DatabaseTransactionBase db) async {
     // The default stays, as the previous version still runs during an update.
     await db.execute('''
-    ALTER TABLE $_tableAuthToken
+    ALTER TABLE $tableAuthToken
       ADD COLUMN $_columnWithCode BOOLEAN NOT NULL DEFAULT FALSE;
     ''');
   }
 
   Future<void> migrate26(DatabaseTransactionBase db) async {
     await db.execute('''
-    ALTER TABLE $_tableAuthToken
+    ALTER TABLE $tableAuthToken
       ADD COLUMN $_columnIsLost BOOLEAN NOT NULL DEFAULT FALSE;
     ''');
   }
@@ -160,7 +165,7 @@ class UserTable({required final CryptoService cryptoService})
   /// The version before migration 24 still runs during an update, and can add a
   /// key as it is.
   Future<void> hashStoredTokens(DatabaseTransactionBase db) => db.execute('''
-    UPDATE $_tableAuthToken SET $_columnToken = $_hashOfStoredToken
+    UPDATE $tableAuthToken SET $_columnToken = $_hashOfStoredToken
       WHERE $_columnToken NOT LIKE '$_hashPrefix%'
     ''');
 
@@ -207,12 +212,12 @@ class UserTable({required final CryptoService cryptoService})
     final authToken = cryptoService.createSecureToken(
       type: TokenType.emailConfirm,
     );
-    await db.executeInsert(_tableAuthToken, {
+    await db.executeInsert(tableAuthToken, {
       columnId: tokenUuid,
       columnUserId: user.id,
       _columnToken: hashOfAuthToken(authToken),
       _columnStatus: status.name,
-      _columnUserAgent: userAgent,
+      columnUserAgent: userAgent,
       _columnWithCode: withCode,
     });
     return AuthTokenEntity(
@@ -293,7 +298,7 @@ class UserTable({required final CryptoService cryptoService})
   ) => db
       .query(
         '''
-        SELECT a.$_columnUserAgent FROM $_tableAuthToken a
+        SELECT a.$columnUserAgent FROM $tableAuthToken a
         INNER JOIN $_tableEmailConfirm c ON c.$_columnAuthTokenId = a.$columnId
         WHERE c.$_columnToken = @token
         ''',
@@ -308,9 +313,14 @@ class UserTable({required final CryptoService cryptoService})
 
   /// Until the end of the transaction, whoever else wants to lock or delete the
   /// user has to wait.
-  Future<void> lockUser(DatabaseTransactionBase db, UserEntity user) async {
+  Future<void> lockUser(
+    DatabaseTransactionBase db,
+    UserEntity user, {
+    bool forDeleting = false,
+  }) async {
     await db.query(
-      'SELECT 1 FROM $tableUser WHERE $columnId = @id $_lockForChanging',
+      'SELECT 1 FROM $tableUser WHERE $columnId = @id '
+      '${forDeleting ? _lockForDeleting : _lockForChanging}',
       values: {'id': user.id},
     );
   }
@@ -402,8 +412,8 @@ class UserTable({required final CryptoService cryptoService})
     return db
         .query('''
           SELECT $columnId, $columnUserId, $_columnStatus::text, $_isUseDue,
-            $_columnUserAgent, $_columnWithCode, $_columnIsLost
-          FROM $_tableAuthToken WHERE $where
+            $columnUserAgent, $_columnWithCode, $_columnIsLost
+          FROM $tableAuthToken WHERE $where
           ''', values: values)
         .singleOrNull((row) {
           return AuthTokenEntity(
@@ -520,7 +530,7 @@ class UserTable({required final CryptoService cryptoService})
   Future<void> activateAuthToken(DatabaseTransactionBase db, String id) async {
     await db.execute(
       '''
-      UPDATE $_tableAuthToken SET $_columnStatus = @active
+      UPDATE $tableAuthToken SET $_columnStatus = @active
       WHERE $columnId = @id AND $_columnStatus = @created
       ''',
       values: {
@@ -547,9 +557,9 @@ class UserTable({required final CryptoService cryptoService})
     required String? userAgent,
   }) => db.execute(
     '''
-      UPDATE $_tableAuthToken SET
+      UPDATE $tableAuthToken SET
         $_columnLastUsedAt = CURRENT_TIMESTAMP,
-        $_columnUserAgent = COALESCE(@userAgent, $_columnUserAgent)
+        $columnUserAgent = COALESCE(@userAgent, $columnUserAgent)
       WHERE $columnId = @id AND $_isUseDue
       ''',
     values: {'id': id, 'userAgent': userAgent},
@@ -562,10 +572,10 @@ class UserTable({required final CryptoService cryptoService})
   ) async {
     final result = await db.query(
       '''
-      SELECT $columnId, $_columnUserAgent,
+      SELECT $columnId, $columnUserAgent,
         $columnCreatedAt AT TIME ZONE current_setting('TimeZone'),
         $_columnLastUsedAt, $_columnWithCode
-      FROM $_tableAuthToken
+      FROM $tableAuthToken
       WHERE $columnUserId = @userId AND $_columnStatus = @active
       ORDER BY $_columnLastUsedAt DESC NULLS LAST, $columnCreatedAt DESC
       ''',
@@ -593,7 +603,7 @@ class UserTable({required final CryptoService cryptoService})
     bool isLost = false,
   }) => db.execute(
     '''
-        UPDATE $_tableAuthToken SET
+        UPDATE $tableAuthToken SET
           $_columnStatus = @disabled, $_columnEndedAt = CURRENT_TIMESTAMP,
           $_columnIsLost = @isLost
         WHERE $columnId = @id AND $_columnStatus <> @disabled
@@ -614,7 +624,7 @@ class UserTable({required final CryptoService cryptoService})
     for (final id in ids) {
       await db.execute(
         '''
-        UPDATE $_tableAuthToken SET $_columnIsLost = TRUE
+        UPDATE $tableAuthToken SET $_columnIsLost = TRUE
         WHERE $columnId = @id AND $columnUserId = @userId
           AND $_columnStatus = @disabled
         ''',
@@ -641,10 +651,10 @@ class UserTable({required final CryptoService cryptoService})
     DateTime? countFrom,
   }) => db.execute(
     '''
-    UPDATE $_tableAuthToken SET
+    UPDATE $tableAuthToken SET
       $_columnStatus = @disabled, $_columnEndedAt = CURRENT_TIMESTAMP
     WHERE $columnId IN (
-      SELECT $columnId FROM $_tableAuthToken
+      SELECT $columnId FROM $tableAuthToken
       WHERE $_columnStatus = @active AND GREATEST(
         $_columnLastUsedAt,
         $columnCreatedAt AT TIME ZONE current_setting('TimeZone'),
@@ -672,6 +682,61 @@ class UserTable({required final CryptoService cryptoService})
         where: {columnId: email.id},
       );
     }
+  }
+
+  /// The address with which somebody signs in to the account of [user].
+  Future<EmailEntity?> findEmailOfUser(
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) => db
+      .query(
+        '''
+        SELECT $columnId, $_columnEmailAddress, $_columnConfirmedAt
+        FROM $_tableEmail
+        WHERE $columnUserId = @userId AND $_columnConfirmedAt IS NOT NULL
+        ORDER BY $columnCreatedAt LIMIT 1
+        ''',
+        values: {'userId': user.id},
+      )
+      .singleOrNull(
+        (row) => EmailEntity(
+          id: row[0] as String,
+          emailAddress: row[1] as String,
+          user: user,
+          confirmedAt: row[2] as DateTime?,
+        ),
+      );
+
+  /// Replaces the address of [email] with [address], whose mail somebody can
+  /// read. What was sent to the one before doesn't work any more.
+  Future<void> changeEmailAddress(
+    DatabaseTransactionBase db,
+    EmailEntity email,
+    String address,
+  ) async {
+    await db.executeUpdate(
+      _tableEmail,
+      set: {
+        _columnEmailAddress: _normalizeEmail(address),
+        _columnConfirmedAt: clock.now().toUtc(),
+      },
+      where: {columnId: email.id},
+    );
+    final values = {
+      'emailId': email.id,
+      'stop': EmailTokenPurpose.stopEmailChange.name,
+    };
+    await db.execute('''
+      DELETE FROM $_tableEmailConfirm
+      WHERE $_columnEmailId = @emailId AND $_columnConfirmedAt IS NULL
+        AND $_columnPurpose <> @stop
+      ''', values: values);
+    // Its page can still say that it is too late.
+    await db.execute('''
+      UPDATE $_tableEmailConfirm SET $_columnConfirmedAt = LOCALTIMESTAMP
+      WHERE $_columnEmailId = @emailId AND $_columnConfirmedAt IS NULL
+        AND $_columnPurpose = @stop
+      ''', values: values);
   }
 
   Future<SystemStatusUser> countUsers(DatabaseTransactionBase db) async {
@@ -731,9 +796,9 @@ class UserTable({required final CryptoService cryptoService})
       ),
     );
     await ret.track(
-      _tableAuthToken,
+      tableAuthToken,
       () async => db.query(
-        'DELETE FROM $_tableAuthToken WHERE $columnUserId = @userId',
+        'DELETE FROM $tableAuthToken WHERE $columnUserId = @userId',
         values: {'userId': user.id},
       ),
     );

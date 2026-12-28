@@ -225,21 +225,74 @@ String endDeviceError(EmailTokenState state, Language language) {
             'AuthPass ab, oder schreib uns im Forum.',
       ),
     ),
-    EmailTokenState.unknown || EmailTokenState.valid => language.pick(
-      en: (
-        'This link does not work',
-        'Please check that you opened the whole link. '
-            'If that does not help, write to us in the forum.',
-      ),
-      de: (
-        'Dieser Link funktioniert nicht',
-        'Bitte prüfe, ob du den ganzen Link geöffnet hast. '
-            'Wenn das nicht hilft, schreib uns im Forum.',
-      ),
-    ),
+    EmailTokenState.unknown || EmailTokenState.valid => _unknownLink(language),
   };
   return _errorPage(title, text, language);
 }
+
+String stopEmailChangePage(String token, {required Language language}) => page(
+  language: language,
+  title: language.pick(
+    en: 'Keep the address of your account?',
+    de: 'Adresse deines Kontos behalten?',
+  ),
+  body:
+      '''
+${language.pick(en: '''
+<p>Somebody asked to change it. If you stop that, you go on signing in with the address you have now.</p>''', de: '''
+<p>Jemand möchte sie ändern. Wenn du das stoppst, meldest du dich weiter mit deiner jetzigen Adresse an.</p>''')}
+<form action="?" method="POST">
+<input type="hidden" name="token" value="${_escape.convert(token)}">
+<button>${language.pick(en: 'Stop it', de: 'Stoppen')}</button>
+</form>
+<p class="quiet">${language.pick(en: 'You want the new address? Close this page, and it changes as planned.', de: 'Du willst die neue Adresse? Dann schließe diese Seite, und sie ändert sich wie geplant.')}</p>''',
+);
+
+String stopEmailChangeSuccessPage(Language language) => page(
+  language: language,
+  title: language.pick(en: 'The address stays', de: 'Die Adresse bleibt'),
+  body: language.pick(
+    en: '''
+<p>Somebody who is signed in to your account asked to change it. If you don’t know that device, sign it out now, in the settings of AuthPass Cloud.</p>''',
+    de: '''
+<p>Jemand, der bei deinem Konto angemeldet ist, wollte sie ändern. Wenn du das Gerät nicht kennst, melde es jetzt ab, in den Einstellungen von AuthPass Cloud.</p>''',
+  ),
+);
+
+/// Explains why the link for keeping the address doesn't work.
+String stopEmailChangeError(EmailTokenState state, Language language) {
+  assert(state != EmailTokenState.valid);
+  final (title, text) = switch (state) {
+    EmailTokenState.used || EmailTokenState.expired => language.pick(
+      en: (
+        'There is nothing to stop any more',
+        'The address changed already, or somebody stopped it. If you can’t '
+            'sign in with your address any more, write to us in the forum.',
+      ),
+      de: (
+        'Es gibt nichts mehr zu stoppen',
+        'Die Adresse wurde schon geändert, oder jemand hat es gestoppt. Wenn '
+            'du dich mit deiner Adresse nicht mehr anmelden kannst, schreib '
+            'uns im Forum.',
+      ),
+    ),
+    EmailTokenState.unknown || EmailTokenState.valid => _unknownLink(language),
+  };
+  return _errorPage(title, text, language);
+}
+
+(String, String) _unknownLink(Language language) => language.pick(
+  en: (
+    'This link does not work',
+    'Please check that you opened the whole link. '
+        'If that does not help, write to us in the forum.',
+  ),
+  de: (
+    'Dieser Link funktioniert nicht',
+    'Bitte prüfe, ob du den ganzen Link geöffnet hast. '
+        'Wenn das nicht hilft, schreib uns im Forum.',
+  ),
+);
 
 String _errorPage(String title, String text, Language language) => page(
   language: language,
@@ -257,9 +310,14 @@ String emailTokenError(
   EmailTokenPurpose purpose,
 ) {
   assert(state != EmailTokenState.valid);
-  assert(purpose != EmailTokenPurpose.endDevice);
+  assert(
+    purpose == EmailTokenPurpose.signIn ||
+        purpose == EmailTokenPurpose.deleteAccount,
+  );
   final askAgain = switch (purpose) {
-    EmailTokenPurpose.signIn || EmailTokenPurpose.endDevice =>
+    EmailTokenPurpose.signIn ||
+    EmailTokenPurpose.endDevice ||
+    EmailTokenPurpose.stopEmailChange =>
       'go back to AuthPass and ask for a new email',
     EmailTokenPurpose.deleteAccount =>
       '<a href="${AuthPassCloudUrlResolve().userDeleteGet().resolveUri(env.baseUri)}">ask for a new email</a>',
@@ -279,7 +337,7 @@ String emailTokenError(
       'If you deleted your account with it, everything is done. '
           'Otherwise check that you opened the whole link, or $askAgain.',
     ),
-    (_, EmailTokenPurpose.signIn || EmailTokenPurpose.endDevice) => (
+    (_, _) => (
       'This link does not work',
       'Please check that you opened the whole link. '
           'If that does not help, $askAgain.',
