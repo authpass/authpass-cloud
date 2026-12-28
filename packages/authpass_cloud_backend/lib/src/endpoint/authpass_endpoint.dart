@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:authpass_cloud_backend/src/dao/account_deletion_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/email_change_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/email_repository.dart';
@@ -29,6 +30,7 @@ import 'package:smtpd/smtpd.dart';
 final _logger = Logger('authpass.endpoint');
 
 abstract class RepositoryProvider {
+  AccountDeletionRepository get accountDeletion;
   EmailChangeRepository get emailChange;
   UserRepository get user;
   EmailRepository get email;
@@ -186,6 +188,7 @@ class AuthPassCloudImpl(
             secret: body.secret,
             code: code,
             userAgent: _userAgent,
+            asksAboutDeleted: body.asksAboutDeleted ?? false,
             mayCreateAccount: (email) => !_isOwnAddress(email),
           );
     if (signedIn == null) {
@@ -209,7 +212,8 @@ class AuthPassCloudImpl(
     return UserSigninCodePostResponse.response200(
       SignInDone(
         authToken: ArgumentError.checkNotNull(signedIn.authToken.token),
-        isNewAccount: signedIn.endToken == null,
+        isNewAccount: signedIn.endToken == null && signedIn.deleted == null,
+        deletedAccount: signedIn.deleted,
       ),
     );
   }
@@ -228,8 +232,12 @@ class AuthPassCloudImpl(
       );
     }
     final userAgent = await repository.user.findUserAgentOfEmailToken(token);
+    final device = deviceName(userAgent ?? '');
+    final deleted = await repository.user.findDeletedAccountOfEmailToken(token);
     return EmailConfirmGetResponse.response200(
-      emailConfirmationPage(token, device: deviceName(userAgent ?? '')),
+      deleted == null
+          ? emailConfirmationPage(token, device: device)
+          : takeBackPage(token, device: device, account: deleted),
     );
   }
 
@@ -296,10 +304,18 @@ class AuthPassCloudImpl(
       email,
       purpose: switch (body.purpose) {
         AccountCodeRequestPurpose.changeEmail => CodePurpose.changeAddress,
+        AccountCodeRequestPurpose.deleteAccount => CodePurpose.deleteAccount,
       },
       secret: body.secret,
     );
-    await serviceProvider.emailService.sendChangeAddressCode(
+    final emailService = serviceProvider.emailService;
+    final send = switch (body.purpose) {
+      AccountCodeRequestPurpose.changeEmail =>
+        emailService.sendChangeAddressCode,
+      AccountCodeRequestPurpose.deleteAccount =>
+        emailService.sendDeleteAccountCode,
+    };
+    await send(
       email,
       code: request.code,
       device: deviceName(token.userAgent, _language),
@@ -494,6 +510,168 @@ class AuthPassCloudImpl(
     return UserEmailChangeStopPostResponse.response200(
       stopEmailChangeSuccessPage(_language),
     );
+  }
+
+  @override
+  Future<UserAccountDeletePostResponse> userAccountDeletePost(
+    AccountDeletionRequest body,
+  ) async {
+    final token = await _requireAuthToken();
+    UserAccountDeletePostResponse refuse(
+      AccountDeletionRefusedReason reason, {
+      int triesLeft = 0,
+    }) {
+      _logger.warning('Deletion refused (${reason.name}).');
+      return UserAccountDeletePostResponse.response403(
+        AccountDeletionRefused(reason: reason, triesLeft: triesLeft),
+      );
+    }
+
+    final code = switch ((body.secret, body.code)) {
+      (null, null) => null,
+      (final secret, final code) => (
+        secret: secret ?? '',
+        code: _withoutSpaces(code ?? ''),
+      ),
+    };
+    if (code == null && !token.withCode) {
+      return refuse(AccountDeletionRefusedReason.deviceWithoutCode);
+    }
+    if (code != null) {
+      // Refusing it must not undo the count.
+      final (:state, :triesLeft) = await serviceProvider.inOwnTransaction(
+        (db) => db.tables.signIn.check(
+          db,
+          secret: code.secret,
+          code: code.code,
+          purpose: CodePurpose.deleteAccount,
+          user: token.user,
+        ),
+      );
+      if (state != SignInState.right) {
+        return refuse(switch (state) {
+          SignInState.wrongCode => AccountDeletionRefusedReason.wrongCode,
+          SignInState.expired => AccountDeletionRefusedReason.expired,
+          SignInState.ended ||
+          SignInState.right => AccountDeletionRefusedReason.ended,
+        }, triesLeft: triesLeft);
+      }
+    }
+    if (code == null &&
+        !await repository.accountDeletion.isPlanned(token.user)) {
+      final email = await repository.user.findAddress(token.user);
+      final nextAt = await serviceProvider.inOwnTransaction(
+        (db) => _countEmail(db, _env, email, _senderHash()),
+      );
+      if (nextAt != null) {
+        return UserAccountDeletePostResponse.response429(
+          EmailLimitReached(nextAt: nextAt),
+        );
+      }
+    }
+    final started = await repository.accountDeletion.start(
+      token,
+      code: code,
+      language: _language,
+    );
+    if (started == null) {
+      return refuse(AccountDeletionRefusedReason.ended);
+    }
+    final deletion = started.deletion;
+    if (started.stopToken case final stopToken?) {
+      // If this fails, nothing waits.
+      await serviceProvider.emailService.sendDeletionWaits(
+        stopToken.email.emailAddress,
+        AuthPassCloudUrlResolve()
+            .userAccountDeleteStopGet(token: stopToken.token)
+            .resolveUri(_env.baseUri)
+            .toString(),
+        closesAt: deletion.closesAt,
+        device: deviceName(token.userAgent, _language),
+        language: _language,
+      );
+    }
+    return UserAccountDeletePostResponse.response200(
+      AccountDeletionStarted(
+        isClosed: deletion.isClosed,
+        closesAt: deletion.closesAt,
+        erasedAt: deletion.erasesAt,
+      ),
+    );
+  }
+
+  @override
+  Future<UserAccountDeleteCancelPostResponse>
+  userAccountDeleteCancelPost() async {
+    final token = await _requireAuthToken();
+    if (!await repository.accountDeletion.stop(token.user)) {
+      // It closed meanwhile, and with it this sign-in.
+      throw UnauthorizedException('The account is closed.');
+    }
+    return UserAccountDeleteCancelPostResponse.response200();
+  }
+
+  @override
+  Future<UserAccountDeleteStopGetResponse> userAccountDeleteStopGet({
+    required String token,
+  }) async {
+    final state = await repository.user.findEmailTokenState(
+      token,
+      EmailTokenPurpose.stopDeletion,
+    );
+    if (state != EmailTokenState.valid) {
+      return UserAccountDeleteStopGetResponse.response400(
+        stopDeletionError(state, _language),
+      );
+    }
+    return UserAccountDeleteStopGetResponse.response200(
+      stopDeletionPage(token, language: _language),
+    );
+  }
+
+  @override
+  Future<UserAccountDeleteStopPostResponse> userAccountDeleteStopPost(
+    UserAccountDeleteStopPostSchema body,
+  ) async {
+    final state = await repository.user.stopDeletionForEmailToken(body.token);
+    if (state != EmailTokenState.valid) {
+      return UserAccountDeleteStopPostResponse.response400(
+        stopDeletionError(state, _language),
+      );
+    }
+    return UserAccountDeleteStopPostResponse.response200(
+      stopDeletionSuccessPage(_language),
+    );
+  }
+
+  /// The key of a device which signed in to a closed account.
+  Future<AuthTokenEntity?> _authTokenForClosedAccount() async {
+    final bearerToken = _authTokenString();
+    return bearerToken == null
+        ? null
+        : await repository.user.findAuthTokenForClosedAccount(bearerToken);
+  }
+
+  @override
+  Future<UserAccountRestorePostResponse> userAccountRestorePost() async {
+    final token = await _authTokenForClosedAccount();
+    final endToken = token == null
+        ? null
+        : await repository.accountDeletion.restore(token);
+    if (endToken == null) {
+      return UserAccountRestorePostResponse.response401();
+    }
+    _reportNewDevice(endToken, userAgent: _userAgent, language: _language);
+    return UserAccountRestorePostResponse.response200();
+  }
+
+  @override
+  Future<UserAccountErasePostResponse> userAccountErasePost() async {
+    final token = await _authTokenForClosedAccount();
+    if (token == null || !await repository.accountDeletion.erase(token)) {
+      return UserAccountErasePostResponse.response401();
+    }
+    return UserAccountErasePostResponse.response200();
   }
 
   @override
@@ -1172,13 +1350,17 @@ class AuthPassCloudImpl(
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
     UserDeleteConfirmPostSchema body,
   ) async {
-    final state = await repository.user.deleteAccountForEmailToken(body.token);
+    final (state, erasedAt) = await repository.user.deleteAccountForEmailToken(
+      body.token,
+    );
     if (state != EmailTokenState.valid) {
       return UserDeleteConfirmPostResponse.response400(
         emailTokenError(_env, state, EmailTokenPurpose.deleteAccount),
       );
     }
-    return UserDeleteConfirmPostResponse.response200(deleteUserSuccessPage());
+    return UserDeleteConfirmPostResponse.response200(
+      deleteUserSuccessPage(erasedAt),
+    );
   }
 
   @override

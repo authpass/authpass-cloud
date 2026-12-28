@@ -27,6 +27,10 @@ enum EmailTokenPurpose(final Duration lifetime) {
   /// Keeps the address of the account, while it is going to change. Longer than
   /// [EmailChangeTable.waitingTime], as the server only looks once an hour.
   stopEmailChange(Duration(days: 4)),
+
+  /// Keeps the account, while it is going to be closed. Also a day longer than
+  /// that takes.
+  stopDeletion(Duration(days: 4)),
 }
 
 enum EmailTokenState { valid, used, expired, unknown }
@@ -200,14 +204,17 @@ class UserTable({required final CryptoService cryptoService})
 
   /// Makes a key. Only what this returns has it, as the table has its hash. It
   /// works right away if the device proved itself [withCode], otherwise once the
-  /// link was used.
+  /// link was used. For a closed account it waits until somebody took that back.
   Future<AuthTokenEntity> insertAuthToken(
     DatabaseTransactionBase db,
     UserEntity user,
     String userAgent, {
     bool withCode = false,
+    bool isAccountClosed = false,
   }) async {
-    final status = withCode ? AuthTokenStatus.active : AuthTokenStatus.created;
+    final status = withCode && !isAccountClosed
+        ? AuthTokenStatus.active
+        : AuthTokenStatus.created;
     final tokenUuid = cryptoService.createSecureUuid();
     final authToken = cryptoService.createSecureToken(
       type: TokenType.emailConfirm,
@@ -722,22 +729,44 @@ class UserTable({required final CryptoService cryptoService})
       },
       where: {columnId: email.id},
     );
+    await endEmailTokens(db, email);
+  }
+
+  /// The links which were sent to [email] don't work any more.
+  Future<void> endEmailTokens(
+    DatabaseTransactionBase db,
+    EmailEntity email,
+  ) async {
     final values = {
       'emailId': email.id,
-      'stop': EmailTokenPurpose.stopEmailChange.name,
+      'stop': [
+        EmailTokenPurpose.stopEmailChange.name,
+        EmailTokenPurpose.stopDeletion.name,
+      ],
     };
     await db.execute('''
       DELETE FROM $_tableEmailConfirm
       WHERE $_columnEmailId = @emailId AND $_columnConfirmedAt IS NULL
-        AND $_columnPurpose <> @stop
+        AND $_columnPurpose <> ALL(@stop::text[])
       ''', values: values);
-    // Its page can still say that it is too late.
+    // The pages of these can still say that it is too late.
     await db.execute('''
       UPDATE $_tableEmailConfirm SET $_columnConfirmedAt = LOCALTIMESTAMP
       WHERE $_columnEmailId = @emailId AND $_columnConfirmedAt IS NULL
-        AND $_columnPurpose = @stop
+        AND $_columnPurpose = ANY(@stop::text[])
       ''', values: values);
   }
+
+  /// Signs out all devices of [user], also those which are not signed in yet.
+  Future<void> endAllAuthTokens(DatabaseTransactionBase db, UserEntity user) =>
+      db.execute(
+        '''
+        UPDATE $tableAuthToken SET
+          $_columnStatus = @disabled, $_columnEndedAt = CURRENT_TIMESTAMP
+        WHERE $columnUserId = @userId AND $_columnStatus <> @disabled
+        ''',
+        values: {'userId': user.id, 'disabled': AuthTokenStatus.disabled.name},
+      );
 
   Future<SystemStatusUser> countUsers(DatabaseTransactionBase db) async {
     final confirmed = await db
@@ -833,7 +862,12 @@ class AuthTokenEntity({
 
   /// Whether it was reported as lost when it was signed out.
   final bool isLost = false,
-});
+}) {
+  /// Whether the right code was typed there, but the account is closed. Then the
+  /// key can only take the account back or erase it.
+  bool get waitsForClosedAccount =>
+      withCode && status == AuthTokenStatus.created;
+}
 
 /// A device which is signed in. Its [id] is the one of its [AuthTokenEntity].
 class DeviceEntity({

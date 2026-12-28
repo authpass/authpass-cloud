@@ -219,6 +219,54 @@ class MockEmailService extends _i1.Mock implements _i6.EmailService {
   ) as _i3.Future<void>);
 
   @override
+  _i3.Future<void> sendDeleteAccountCode(
+    String? recipient, {
+    required String? code,
+    required String? device,
+    required _i7.Language? language,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendDeleteAccountCode,
+      [recipient],
+      {#code: code, #device: device, #language: language},
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> sendDeletionWaits(
+    String? recipient,
+    String? url, {
+    required DateTime? closesAt,
+    required String? device,
+    required _i7.Language? language,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendDeletionWaits,
+      [recipient, url],
+      {#closesAt: closesAt, #device: device, #language: language},
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> sendAccountClosed(
+    String? recipient, {
+    required DateTime? erasesAt,
+    required _i7.Language? language,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendAccountClosed,
+      [recipient],
+      {#erasesAt: erasesAt, #language: language},
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
+
+  @override
   _i3.Future<void> sendEmailConfirmationForUserDeleteToken(
     String? recipient,
     String? url,

@@ -160,21 +160,48 @@ Map<String, dynamic> _$SignInStartedToJson(SignInStarted instance) =>
       'expiresInSeconds': instance.expiresInSeconds,
     };
 
-SignInCode _$SignInCodeFromJson(Map<String, dynamic> json) =>
-    SignInCode(secret: json['secret'] as String, code: json['code'] as String);
+SignInCode _$SignInCodeFromJson(Map<String, dynamic> json) => SignInCode(
+  secret: json['secret'] as String,
+  code: json['code'] as String,
+  asksAboutDeleted: json['asksAboutDeleted'] as bool?,
+);
 
 Map<String, dynamic> _$SignInCodeToJson(SignInCode instance) =>
-    <String, dynamic>{'secret': instance.secret, 'code': instance.code};
+    <String, dynamic>{
+      'secret': instance.secret,
+      'code': instance.code,
+      'asksAboutDeleted': ?instance.asksAboutDeleted,
+    };
+
+DeletedAccount _$DeletedAccountFromJson(Map<String, dynamic> json) =>
+    DeletedAccount(
+      deletedAt: DateTime.parse(json['deletedAt'] as String),
+      erasedAt: DateTime.parse(json['erasedAt'] as String),
+      vaultCount: (json['vaultCount'] as num).toInt(),
+      mailboxCount: (json['mailboxCount'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$DeletedAccountToJson(DeletedAccount instance) =>
+    <String, dynamic>{
+      'deletedAt': instance.deletedAt.toIso8601String(),
+      'erasedAt': instance.erasedAt.toIso8601String(),
+      'vaultCount': instance.vaultCount,
+      'mailboxCount': instance.mailboxCount,
+    };
 
 SignInDone _$SignInDoneFromJson(Map<String, dynamic> json) => SignInDone(
   authToken: json['authToken'] as String,
   isNewAccount: json['isNewAccount'] as bool,
+  deletedAccount: json['deletedAccount'] == null
+      ? null
+      : DeletedAccount.fromJson(json['deletedAccount'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$SignInDoneToJson(SignInDone instance) =>
     <String, dynamic>{
       'authToken': instance.authToken,
       'isNewAccount': instance.isNewAccount,
+      'deletedAccount': ?instance.deletedAccount,
     };
 
 SignInRefused _$SignInRefusedFromJson(Map<String, dynamic> json) =>
@@ -232,6 +259,32 @@ const _$EmailChangeSystemEnumMap = {
   EmailChangeSystem.unknown: 'unknown',
 };
 
+AccountDeletion _$AccountDeletionFromJson(Map<String, dynamic> json) =>
+    AccountDeletion(
+      requestedAt: DateTime.parse(json['requestedAt'] as String),
+      closesAt: DateTime.parse(json['closesAt'] as String),
+      system: $enumDecode(_$AccountDeletionSystemEnumMap, json['system']),
+      isCurrentDevice: json['isCurrentDevice'] as bool,
+    );
+
+Map<String, dynamic> _$AccountDeletionToJson(AccountDeletion instance) =>
+    <String, dynamic>{
+      'requestedAt': instance.requestedAt.toIso8601String(),
+      'closesAt': instance.closesAt.toIso8601String(),
+      'system': _$AccountDeletionSystemEnumMap[instance.system]!,
+      'isCurrentDevice': instance.isCurrentDevice,
+    };
+
+const _$AccountDeletionSystemEnumMap = {
+  AccountDeletionSystem.android: 'android',
+  AccountDeletionSystem.ios: 'ios',
+  AccountDeletionSystem.macos: 'macos',
+  AccountDeletionSystem.windows: 'windows',
+  AccountDeletionSystem.linux: 'linux',
+  AccountDeletionSystem.web: 'web',
+  AccountDeletionSystem.unknown: 'unknown',
+};
+
 UserInfo _$UserInfoFromJson(Map<String, dynamic> json) => UserInfo(
   id: _$JsonConverterFromJson<String, ApiUuid>(
     json['id'],
@@ -243,6 +296,9 @@ UserInfo _$UserInfoFromJson(Map<String, dynamic> json) => UserInfo(
   emailChange: json['emailChange'] == null
       ? null
       : EmailChange.fromJson(json['emailChange'] as Map<String, dynamic>),
+  deletion: json['deletion'] == null
+      ? null
+      : AccountDeletion.fromJson(json['deletion'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$UserInfoToJson(UserInfo instance) => <String, dynamic>{
@@ -252,6 +308,7 @@ Map<String, dynamic> _$UserInfoToJson(UserInfo instance) => <String, dynamic>{
   ),
   'emails': instance.emails,
   'emailChange': ?instance.emailChange,
+  'deletion': ?instance.deletion,
 };
 
 Value? _$JsonConverterFromJson<Json, Value>(
@@ -263,6 +320,54 @@ Json? _$JsonConverterToJson<Json, Value>(
   Value? value,
   Json? Function(Value value) toJson,
 ) => value == null ? null : toJson(value);
+
+AccountDeletionRequest _$AccountDeletionRequestFromJson(
+  Map<String, dynamic> json,
+) => AccountDeletionRequest(
+  secret: json['secret'] as String?,
+  code: json['code'] as String?,
+);
+
+Map<String, dynamic> _$AccountDeletionRequestToJson(
+  AccountDeletionRequest instance,
+) => <String, dynamic>{'secret': ?instance.secret, 'code': ?instance.code};
+
+AccountDeletionStarted _$AccountDeletionStartedFromJson(
+  Map<String, dynamic> json,
+) => AccountDeletionStarted(
+  isClosed: json['isClosed'] as bool,
+  closesAt: DateTime.parse(json['closesAt'] as String),
+  erasedAt: DateTime.parse(json['erasedAt'] as String),
+);
+
+Map<String, dynamic> _$AccountDeletionStartedToJson(
+  AccountDeletionStarted instance,
+) => <String, dynamic>{
+  'isClosed': instance.isClosed,
+  'closesAt': instance.closesAt.toIso8601String(),
+  'erasedAt': instance.erasedAt.toIso8601String(),
+};
+
+AccountDeletionRefused _$AccountDeletionRefusedFromJson(
+  Map<String, dynamic> json,
+) => AccountDeletionRefused(
+  reason: $enumDecode(_$AccountDeletionRefusedReasonEnumMap, json['reason']),
+  triesLeft: (json['triesLeft'] as num).toInt(),
+);
+
+Map<String, dynamic> _$AccountDeletionRefusedToJson(
+  AccountDeletionRefused instance,
+) => <String, dynamic>{
+  'reason': _$AccountDeletionRefusedReasonEnumMap[instance.reason]!,
+  'triesLeft': instance.triesLeft,
+};
+
+const _$AccountDeletionRefusedReasonEnumMap = {
+  AccountDeletionRefusedReason.wrongCode: 'wrongCode',
+  AccountDeletionRefusedReason.expired: 'expired',
+  AccountDeletionRefusedReason.ended: 'ended',
+  AccountDeletionRefusedReason.deviceWithoutCode: 'deviceWithoutCode',
+};
 
 AccountCodeRequest _$AccountCodeRequestFromJson(Map<String, dynamic> json) =>
     AccountCodeRequest(
@@ -278,6 +383,7 @@ Map<String, dynamic> _$AccountCodeRequestToJson(AccountCodeRequest instance) =>
 
 const _$AccountCodeRequestPurposeEnumMap = {
   AccountCodeRequestPurpose.changeEmail: 'changeEmail',
+  AccountCodeRequestPurpose.deleteAccount: 'deleteAccount',
 };
 
 AccountCodeSent _$AccountCodeSentFromJson(Map<String, dynamic> json) =>
@@ -675,6 +781,14 @@ Map<String, dynamic> _$FileTokenInfoToJson(FileTokenInfo instance) =>
       'label': instance.label,
       'readOnly': instance.readOnly,
     };
+
+UserAccountDeleteStopPostSchema _$UserAccountDeleteStopPostSchemaFromJson(
+  Map<String, dynamic> json,
+) => UserAccountDeleteStopPostSchema(token: json['token'] as String);
+
+Map<String, dynamic> _$UserAccountDeleteStopPostSchemaToJson(
+  UserAccountDeleteStopPostSchema instance,
+) => <String, dynamic>{'token': instance.token};
 
 UserEmailChangeStopPostSchema _$UserEmailChangeStopPostSchemaFromJson(
   Map<String, dynamic> json,

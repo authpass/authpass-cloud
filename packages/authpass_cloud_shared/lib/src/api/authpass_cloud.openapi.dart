@@ -303,7 +303,11 @@ class SignInStarted implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SignInCode implements OpenApiContent {
-  const SignInCode({required this.secret, required this.code});
+  const SignInCode({
+    required this.secret,
+    required this.code,
+    this.asksAboutDeleted,
+  });
 
   factory SignInCode.fromJson(Map<String, dynamic> jsonMap) =>
       _$SignInCodeFromJson(jsonMap);
@@ -314,7 +318,43 @@ class SignInCode implements OpenApiContent {
   @JsonKey(name: 'code', includeIfNull: false)
   final String code;
 
+  /// Whether the app asks before it takes back a deleted account. Without it, signing in takes the account back.
+  @JsonKey(name: 'asksAboutDeleted', includeIfNull: false)
+  final bool? asksAboutDeleted;
+
   Map<String, dynamic> toJson() => _$SignInCodeToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+/// What is left of an account until it is erased.
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class DeletedAccount implements OpenApiContent {
+  const DeletedAccount({
+    required this.deletedAt,
+    required this.erasedAt,
+    required this.vaultCount,
+    required this.mailboxCount,
+  });
+
+  factory DeletedAccount.fromJson(Map<String, dynamic> jsonMap) =>
+      _$DeletedAccountFromJson(jsonMap);
+
+  @JsonKey(name: 'deletedAt', includeIfNull: false)
+  final DateTime deletedAt;
+
+  @JsonKey(name: 'erasedAt', includeIfNull: false)
+  final DateTime erasedAt;
+
+  @JsonKey(name: 'vaultCount', includeIfNull: false)
+  final int vaultCount;
+
+  @JsonKey(name: 'mailboxCount', includeIfNull: false)
+  final int mailboxCount;
+
+  Map<String, dynamic> toJson() => _$DeletedAccountToJson(this);
 
   @override
   String toString() => toJson().toString();
@@ -323,7 +363,11 @@ class SignInCode implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SignInDone implements OpenApiContent {
-  const SignInDone({required this.authToken, required this.isNewAccount});
+  const SignInDone({
+    required this.authToken,
+    required this.isNewAccount,
+    this.deletedAccount,
+  });
 
   factory SignInDone.fromJson(Map<String, dynamic> jsonMap) =>
       _$SignInDoneFromJson(jsonMap);
@@ -333,6 +377,10 @@ class SignInDone implements OpenApiContent {
 
   @JsonKey(name: 'isNewAccount', includeIfNull: false)
   final bool isNewAccount;
+
+  /// What is left of an account until it is erased.
+  @JsonKey(name: 'deletedAccount', includeIfNull: false)
+  final DeletedAccount? deletedAccount;
 
   Map<String, dynamic> toJson() => _$SignInDoneToJson(this);
 
@@ -475,10 +523,83 @@ class EmailChange implements OpenApiContent {
   String toString() => toJson().toString();
 }
 
+enum AccountDeletionSystem {
+  @JsonValue('android')
+  android,
+  @JsonValue('ios')
+  ios,
+  @JsonValue('macos')
+  macos,
+  @JsonValue('windows')
+  windows,
+  @JsonValue('linux')
+  linux,
+  @JsonValue('web')
+  web,
+  @JsonValue('unknown')
+  unknown,
+}
+
+extension AccountDeletionSystemExt on AccountDeletionSystem {
+  static final Map<String, AccountDeletionSystem> _names = {
+    'android': AccountDeletionSystem.android,
+    'ios': AccountDeletionSystem.ios,
+    'macos': AccountDeletionSystem.macos,
+    'windows': AccountDeletionSystem.windows,
+    'linux': AccountDeletionSystem.linux,
+    'web': AccountDeletionSystem.web,
+    'unknown': AccountDeletionSystem.unknown,
+  };
+  static AccountDeletionSystem fromName(String name) =>
+      _names[name] ??
+      _throwStateError('Invalid enum name: $name for AccountDeletionSystem');
+  String get name => toString().substring(22);
+}
+
+/// The account is going to be closed.
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AccountDeletion implements OpenApiContent {
+  const AccountDeletion({
+    required this.requestedAt,
+    required this.closesAt,
+    required this.system,
+    required this.isCurrentDevice,
+  });
+
+  factory AccountDeletion.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AccountDeletionFromJson(jsonMap);
+
+  @JsonKey(name: 'requestedAt', includeIfNull: false)
+  final DateTime requestedAt;
+
+  /// Until then it can be stopped.
+  @JsonKey(name: 'closesAt', includeIfNull: false)
+  final DateTime closesAt;
+
+  /// What the device which asked says about itself.
+  @JsonKey(name: 'system', includeIfNull: false)
+  final AccountDeletionSystem system;
+
+  /// Whether it was the device which asks now.
+  @JsonKey(name: 'isCurrentDevice', includeIfNull: false)
+  final bool isCurrentDevice;
+
+  Map<String, dynamic> toJson() => _$AccountDeletionToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class UserInfo implements OpenApiContent {
-  const UserInfo({this.id, required this.emails, this.emailChange});
+  const UserInfo({
+    this.id,
+    required this.emails,
+    this.emailChange,
+    this.deletion,
+  });
 
   factory UserInfo.fromJson(Map<String, dynamic> jsonMap) =>
       _$UserInfoFromJson(jsonMap);
@@ -495,7 +616,108 @@ class UserInfo implements OpenApiContent {
   @JsonKey(name: 'emailChange', includeIfNull: false)
   final EmailChange? emailChange;
 
+  /// The account is going to be closed.
+  @JsonKey(name: 'deletion', includeIfNull: false)
+  final AccountDeletion? deletion;
+
   Map<String, dynamic> toJson() => _$UserInfoToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AccountDeletionRequest implements OpenApiContent {
+  const AccountDeletionRequest({this.secret, this.code});
+
+  factory AccountDeletionRequest.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AccountDeletionRequestFromJson(jsonMap);
+
+  /// From the request which sent a code for deleteAccount. Without it and its code, the deletion waits. Only a device which signed in with a code can ask for that.
+  @JsonKey(name: 'secret', includeIfNull: false)
+  final String? secret;
+
+  @JsonKey(name: 'code', includeIfNull: false)
+  final String? code;
+
+  Map<String, dynamic> toJson() => _$AccountDeletionRequestToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AccountDeletionStarted implements OpenApiContent {
+  const AccountDeletionStarted({
+    required this.isClosed,
+    required this.closesAt,
+    required this.erasedAt,
+  });
+
+  factory AccountDeletionStarted.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AccountDeletionStartedFromJson(jsonMap);
+
+  /// Whether that happened already. Then this device is signed out, too.
+  @JsonKey(name: 'isClosed', includeIfNull: false)
+  final bool isClosed;
+
+  @JsonKey(name: 'closesAt', includeIfNull: false)
+  final DateTime closesAt;
+
+  /// Until then, whoever signs in can take the account back.
+  @JsonKey(name: 'erasedAt', includeIfNull: false)
+  final DateTime erasedAt;
+
+  Map<String, dynamic> toJson() => _$AccountDeletionStartedToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+enum AccountDeletionRefusedReason {
+  @JsonValue('wrongCode')
+  wrongCode,
+  @JsonValue('expired')
+  expired,
+  @JsonValue('ended')
+  ended,
+  @JsonValue('deviceWithoutCode')
+  deviceWithoutCode,
+}
+
+extension AccountDeletionRefusedReasonExt on AccountDeletionRefusedReason {
+  static final Map<String, AccountDeletionRefusedReason> _names = {
+    'wrongCode': AccountDeletionRefusedReason.wrongCode,
+    'expired': AccountDeletionRefusedReason.expired,
+    'ended': AccountDeletionRefusedReason.ended,
+    'deviceWithoutCode': AccountDeletionRefusedReason.deviceWithoutCode,
+  };
+  static AccountDeletionRefusedReason fromName(String name) =>
+      _names[name] ??
+      _throwStateError(
+        'Invalid enum name: $name for AccountDeletionRefusedReason',
+      );
+  String get name => toString().substring(29);
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AccountDeletionRefused implements OpenApiContent {
+  const AccountDeletionRefused({required this.reason, required this.triesLeft});
+
+  factory AccountDeletionRefused.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AccountDeletionRefusedFromJson(jsonMap);
+
+  /// wrongCode, expired and ended are like for signing in. deviceWithoutCode means that this device needs a code, as it signed in with a link.
+  @JsonKey(name: 'reason', includeIfNull: false)
+  final AccountDeletionRefusedReason reason;
+
+  @JsonKey(name: 'triesLeft', includeIfNull: false)
+  final int triesLeft;
+
+  Map<String, dynamic> toJson() => _$AccountDeletionRefusedToJson(this);
 
   @override
   String toString() => toJson().toString();
@@ -504,11 +726,14 @@ class UserInfo implements OpenApiContent {
 enum AccountCodeRequestPurpose {
   @JsonValue('changeEmail')
   changeEmail,
+  @JsonValue('deleteAccount')
+  deleteAccount,
 }
 
 extension AccountCodeRequestPurposeExt on AccountCodeRequestPurpose {
   static final Map<String, AccountCodeRequestPurpose> _names = {
     'changeEmail': AccountCodeRequestPurpose.changeEmail,
+    'deleteAccount': AccountCodeRequestPurpose.deleteAccount,
   };
   static AccountCodeRequestPurpose fromName(String name) =>
       _names[name] ??
@@ -1542,6 +1767,526 @@ sealed class UserGetResponse extends OpenApiResponse
   UserInfo requireSuccess() {
     if (this is UserGetResponse200) {
       return (this as UserGetResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserAccountDeletePostResponse200 extends UserAccountDeletePostResponse
+    implements OpenApiResponseBodyJson {
+  /// Says when that happens, or happened.
+  UserAccountDeletePostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final AccountDeletionStarted body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserAccountDeletePostResponse403 extends UserAccountDeletePostResponse
+    implements OpenApiResponseBodyJson {
+  /// The account stays as it is.
+  UserAccountDeletePostResponse403.response403(this.body)
+    : status = 403,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final AccountDeletionRefused body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserAccountDeletePostResponse429 extends UserAccountDeletePostResponse
+    implements OpenApiResponseBodyJson {
+  /// Without a code, the address gets an email about it, and that can't be sent at the moment.
+  UserAccountDeletePostResponse429.response429(this.body)
+    : status = 429,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final EmailLimitReached body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserAccountDeletePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<AccountDeletionStarted> {
+  UserAccountDeletePostResponse();
+
+  /// Says when that happens, or happened.
+  factory UserAccountDeletePostResponse.response200(
+    AccountDeletionStarted body,
+  ) => UserAccountDeletePostResponse200.response200(body);
+
+  /// The account stays as it is.
+  factory UserAccountDeletePostResponse.response403(
+    AccountDeletionRefused body,
+  ) => UserAccountDeletePostResponse403.response403(body);
+
+  /// Without a code, the address gets an email about it, and that can't be sent at the moment.
+  factory UserAccountDeletePostResponse.response429(EmailLimitReached body) =>
+      UserAccountDeletePostResponse429.response429(body);
+
+  R map<R>({
+    required ResponseMap<UserAccountDeletePostResponse200, R> on200,
+    required ResponseMap<UserAccountDeletePostResponse403, R> on403,
+    required ResponseMap<UserAccountDeletePostResponse429, R> on429,
+    ResponseMap<UserAccountDeletePostResponse, R>? onElse,
+  }) {
+    if (this is UserAccountDeletePostResponse200) {
+      return on200((this as UserAccountDeletePostResponse200));
+    } else if (this is UserAccountDeletePostResponse403) {
+      return on403((this as UserAccountDeletePostResponse403));
+    } else if (this is UserAccountDeletePostResponse429) {
+      return on429((this as UserAccountDeletePostResponse429));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  Says when that happens, or happened.
+  @override
+  AccountDeletionStarted requireSuccess() {
+    if (this is UserAccountDeletePostResponse200) {
+      return (this as UserAccountDeletePostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserAccountDeleteCancelPostResponse200
+    extends UserAccountDeleteCancelPostResponse {
+  /// The account stays.
+  UserAccountDeleteCancelPostResponse200.response200() : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserAccountDeleteCancelPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<void> {
+  UserAccountDeleteCancelPostResponse();
+
+  /// The account stays.
+  factory UserAccountDeleteCancelPostResponse.response200() =>
+      UserAccountDeleteCancelPostResponse200.response200();
+
+  R map<R>({
+    required ResponseMap<UserAccountDeleteCancelPostResponse200, R> on200,
+    ResponseMap<UserAccountDeleteCancelPostResponse, R>? onElse,
+  }) {
+    if (this is UserAccountDeleteCancelPostResponse200) {
+      return on200((this as UserAccountDeleteCancelPostResponse200));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The account stays.
+  @override
+  void requireSuccess() {
+    if (this is UserAccountDeleteCancelPostResponse200) {
+      return;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserAccountDeleteStopGetResponse200
+    extends UserAccountDeleteStopGetResponse
+    implements OpenApiResponseBodyString {
+  /// OK
+  UserAccountDeleteStopGetResponse200.response200(this.body) : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+class UserAccountDeleteStopGetResponse400
+    extends UserAccountDeleteStopGetResponse
+    implements OpenApiResponseBodyString {
+  /// Invalid token.
+  UserAccountDeleteStopGetResponse400.response400(this.body) : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserAccountDeleteStopGetResponse extends OpenApiResponse
+    implements HasSuccessResponse<String> {
+  UserAccountDeleteStopGetResponse();
+
+  /// OK
+  factory UserAccountDeleteStopGetResponse.response200(String body) =>
+      UserAccountDeleteStopGetResponse200.response200(body);
+
+  /// Invalid token.
+  factory UserAccountDeleteStopGetResponse.response400(String body) =>
+      UserAccountDeleteStopGetResponse400.response400(body);
+
+  R map<R>({
+    required ResponseMap<UserAccountDeleteStopGetResponse200, R> on200,
+    required ResponseMap<UserAccountDeleteStopGetResponse400, R> on400,
+    ResponseMap<UserAccountDeleteStopGetResponse, R>? onElse,
+  }) {
+    if (this is UserAccountDeleteStopGetResponse200) {
+      return on200((this as UserAccountDeleteStopGetResponse200));
+    } else if (this is UserAccountDeleteStopGetResponse400) {
+      return on400((this as UserAccountDeleteStopGetResponse400));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  OK
+  @override
+  String requireSuccess() {
+    if (this is UserAccountDeleteStopGetResponse200) {
+      return (this as UserAccountDeleteStopGetResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserAccountDeleteStopPostResponse200
+    extends UserAccountDeleteStopPostResponse
+    implements OpenApiResponseBodyString {
+  /// OK
+  UserAccountDeleteStopPostResponse200.response200(this.body) : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+class UserAccountDeleteStopPostResponse400
+    extends UserAccountDeleteStopPostResponse
+    implements OpenApiResponseBodyString {
+  /// Invalid token.
+  UserAccountDeleteStopPostResponse400.response400(this.body) : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserAccountDeleteStopPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<String> {
+  UserAccountDeleteStopPostResponse();
+
+  /// OK
+  factory UserAccountDeleteStopPostResponse.response200(String body) =>
+      UserAccountDeleteStopPostResponse200.response200(body);
+
+  /// Invalid token.
+  factory UserAccountDeleteStopPostResponse.response400(String body) =>
+      UserAccountDeleteStopPostResponse400.response400(body);
+
+  R map<R>({
+    required ResponseMap<UserAccountDeleteStopPostResponse200, R> on200,
+    required ResponseMap<UserAccountDeleteStopPostResponse400, R> on400,
+    ResponseMap<UserAccountDeleteStopPostResponse, R>? onElse,
+  }) {
+    if (this is UserAccountDeleteStopPostResponse200) {
+      return on200((this as UserAccountDeleteStopPostResponse200));
+    } else if (this is UserAccountDeleteStopPostResponse400) {
+      return on400((this as UserAccountDeleteStopPostResponse400));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  OK
+  @override
+  String requireSuccess() {
+    if (this is UserAccountDeleteStopPostResponse200) {
+      return (this as UserAccountDeleteStopPostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class UserAccountDeleteStopPostSchema implements OpenApiContent {
+  const UserAccountDeleteStopPostSchema({required this.token});
+
+  factory UserAccountDeleteStopPostSchema.fromJson(
+    Map<String, dynamic> jsonMap,
+  ) => _$UserAccountDeleteStopPostSchemaFromJson(jsonMap);
+
+  @JsonKey(name: 'token', includeIfNull: false)
+  final String token;
+
+  Map<String, dynamic> toJson() =>
+      _$UserAccountDeleteStopPostSchemaToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+class UserAccountRestorePostResponse200 extends UserAccountRestorePostResponse {
+  /// The account is there again, and this device is signed in.
+  UserAccountRestorePostResponse200.response200() : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+class UserAccountRestorePostResponse401 extends UserAccountRestorePostResponse {
+  /// The account was erased or taken back meanwhile.
+  UserAccountRestorePostResponse401.response401() : status = 401;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserAccountRestorePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<void> {
+  UserAccountRestorePostResponse();
+
+  /// The account is there again, and this device is signed in.
+  factory UserAccountRestorePostResponse.response200() =>
+      UserAccountRestorePostResponse200.response200();
+
+  /// The account was erased or taken back meanwhile.
+  factory UserAccountRestorePostResponse.response401() =>
+      UserAccountRestorePostResponse401.response401();
+
+  R map<R>({
+    required ResponseMap<UserAccountRestorePostResponse200, R> on200,
+    required ResponseMap<UserAccountRestorePostResponse401, R> on401,
+    ResponseMap<UserAccountRestorePostResponse, R>? onElse,
+  }) {
+    if (this is UserAccountRestorePostResponse200) {
+      return on200((this as UserAccountRestorePostResponse200));
+    } else if (this is UserAccountRestorePostResponse401) {
+      return on401((this as UserAccountRestorePostResponse401));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The account is there again, and this device is signed in.
+  @override
+  void requireSuccess() {
+    if (this is UserAccountRestorePostResponse200) {
+      return;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserAccountErasePostResponse200 extends UserAccountErasePostResponse {
+  /// Nothing is left of the account.
+  UserAccountErasePostResponse200.response200() : status = 200;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+class UserAccountErasePostResponse401 extends UserAccountErasePostResponse {
+  /// The account was erased or taken back meanwhile.
+  UserAccountErasePostResponse401.response401() : status = 401;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserAccountErasePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<void> {
+  UserAccountErasePostResponse();
+
+  /// Nothing is left of the account.
+  factory UserAccountErasePostResponse.response200() =>
+      UserAccountErasePostResponse200.response200();
+
+  /// The account was erased or taken back meanwhile.
+  factory UserAccountErasePostResponse.response401() =>
+      UserAccountErasePostResponse401.response401();
+
+  R map<R>({
+    required ResponseMap<UserAccountErasePostResponse200, R> on200,
+    required ResponseMap<UserAccountErasePostResponse401, R> on401,
+    ResponseMap<UserAccountErasePostResponse, R>? onElse,
+  }) {
+    if (this is UserAccountErasePostResponse200) {
+      return on200((this as UserAccountErasePostResponse200));
+    } else if (this is UserAccountErasePostResponse401) {
+      return on401((this as UserAccountErasePostResponse401));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  Nothing is left of the account.
+  @override
+  void requireSuccess() {
+    if (this is UserAccountErasePostResponse200) {
+      return;
     } else {
       throw StateError('Expected success response, but got $this');
     }
@@ -5644,6 +6389,36 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// get: /user
   Future<UserGetResponse> userGet();
 
+  /// Closes the account right away with a code from its address, or else after some days, unless somebody stops it. Closing signs out every device. Some days later everything is erased.
+  /// post: /user/account/delete
+  Future<UserAccountDeletePostResponse> userAccountDeletePost(
+    AccountDeletionRequest body,
+  );
+
+  /// Keeps the account, if it was going to be closed. Every device of the account can do that.
+  /// post: /user/account/delete/cancel
+  Future<UserAccountDeleteCancelPostResponse> userAccountDeleteCancelPost();
+
+  /// Asks whether to keep the account. The email about deleting it leads here.
+  /// get: /user/account/delete/stop
+  Future<UserAccountDeleteStopGetResponse> userAccountDeleteStopGet({
+    required String token,
+  });
+
+  /// Confirm with the button of the page
+  /// post: /user/account/delete/stop
+  Future<UserAccountDeleteStopPostResponse> userAccountDeleteStopPost(
+    UserAccountDeleteStopPostSchema body,
+  );
+
+  /// Takes back a deleted account. Only with the authToken which came with deletedAccount. That one works everywhere then.
+  /// post: /user/account/restore
+  Future<UserAccountRestorePostResponse> userAccountRestorePost();
+
+  /// Erases a deleted account right away. Only with the authToken which came with deletedAccount.
+  /// post: /user/account/erase
+  Future<UserAccountErasePostResponse> userAccountErasePost();
+
   /// Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
   /// post: /user/code
   Future<UserCodePostResponse> userCodePost(AccountCodeRequest body);
@@ -5949,6 +6724,43 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// get: /user
   ///
   Future<UserGetResponse> userGet();
+
+  /// Closes the account right away with a code from its address, or else after some days, unless somebody stops it. Closing signs out every device. Some days later everything is erased.
+  /// post: /user/account/delete
+  ///
+  Future<UserAccountDeletePostResponse> userAccountDeletePost(
+    AccountDeletionRequest body,
+  );
+
+  /// Keeps the account, if it was going to be closed. Every device of the account can do that.
+  /// post: /user/account/delete/cancel
+  ///
+  Future<UserAccountDeleteCancelPostResponse> userAccountDeleteCancelPost();
+
+  /// Asks whether to keep the account. The email about deleting it leads here.
+  /// get: /user/account/delete/stop
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  Future<UserAccountDeleteStopGetResponse> userAccountDeleteStopGet({
+    required String token,
+  });
+
+  /// Confirm with the button of the page
+  /// post: /user/account/delete/stop
+  ///
+  Future<UserAccountDeleteStopPostResponse> userAccountDeleteStopPost(
+    UserAccountDeleteStopPostSchema body,
+  );
+
+  /// Takes back a deleted account. Only with the authToken which came with deletedAccount. That one works everywhere then.
+  /// post: /user/account/restore
+  ///
+  Future<UserAccountRestorePostResponse> userAccountRestorePost();
+
+  /// Erases a deleted account right away. Only with the authToken which came with deletedAccount.
+  /// post: /user/account/erase
+  ///
+  Future<UserAccountErasePostResponse> userAccountErasePost();
 
   /// Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
   /// post: /user/code
@@ -6359,6 +7171,165 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
           UserGetResponse200.response200(
             UserInfo.fromJson(await response.responseBodyJson()),
           ),
+    });
+  }
+
+  /// Closes the account right away with a code from its address, or else after some days, unless somebody stops it. Closing signs out every device. Some days later everything is erased.
+  /// post: /user/account/delete
+  ///
+  @override
+  Future<UserAccountDeletePostResponse> userAccountDeletePost(
+    AccountDeletionRequest body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/user/account/delete', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserAccountDeletePostResponse200.response200(
+            AccountDeletionStarted.fromJson(await response.responseBodyJson()),
+          ),
+      '403': (OpenApiClientResponse response) async =>
+          UserAccountDeletePostResponse403.response403(
+            AccountDeletionRefused.fromJson(await response.responseBodyJson()),
+          ),
+      '429': (OpenApiClientResponse response) async =>
+          UserAccountDeletePostResponse429.response429(
+            EmailLimitReached.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Keeps the account, if it was going to be closed. Every device of the account can do that.
+  /// post: /user/account/delete/cancel
+  ///
+  @override
+  Future<UserAccountDeleteCancelPostResponse>
+  userAccountDeleteCancelPost() async {
+    final request = OpenApiClientRequest(
+      'post',
+      '/user/account/delete/cancel',
+      [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserAccountDeleteCancelPostResponse200.response200(),
+    });
+  }
+
+  /// Asks whether to keep the account. The email about deleting it leads here.
+  /// get: /user/account/delete/stop
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  @override
+  Future<UserAccountDeleteStopGetResponse> userAccountDeleteStopGet({
+    required String token,
+  }) async {
+    final request = OpenApiClientRequest(
+      'get',
+      '/user/account/delete/stop',
+      [],
+    );
+    request.addQueryParameter('token', encodeString(token));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserAccountDeleteStopGetResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserAccountDeleteStopGetResponse400.response400(
+            await response.responseBodyString(),
+          ),
+    });
+  }
+
+  /// Confirm with the button of the page
+  /// post: /user/account/delete/stop
+  ///
+  @override
+  Future<UserAccountDeleteStopPostResponse> userAccountDeleteStopPost(
+    UserAccountDeleteStopPostSchema body,
+  ) async {
+    final request = OpenApiClientRequest(
+      'post',
+      '/user/account/delete/stop',
+      [],
+    );
+    request.setHeader('content-type', 'application/x-www-form-urlencoded');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserAccountDeleteStopPostResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserAccountDeleteStopPostResponse400.response400(
+            await response.responseBodyString(),
+          ),
+    });
+  }
+
+  /// Takes back a deleted account. Only with the authToken which came with deletedAccount. That one works everywhere then.
+  /// post: /user/account/restore
+  ///
+  @override
+  Future<UserAccountRestorePostResponse> userAccountRestorePost() async {
+    final request = OpenApiClientRequest('post', '/user/account/restore', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserAccountRestorePostResponse200.response200(),
+      '401': (OpenApiClientResponse response) async =>
+          UserAccountRestorePostResponse401.response401(),
+    });
+  }
+
+  /// Erases a deleted account right away. Only with the authToken which came with deletedAccount.
+  /// post: /user/account/erase
+  ///
+  @override
+  Future<UserAccountErasePostResponse> userAccountErasePost() async {
+    final request = OpenApiClientRequest('post', '/user/account/erase', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserAccountErasePostResponse200.response200(),
+      '401': (OpenApiClientResponse response) async =>
+          UserAccountErasePostResponse401.response401(),
     });
   }
 
@@ -7767,6 +8738,104 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     return request;
   }
 
+  /// Closes the account right away with a code from its address, or else after some days, unless somebody stops it. Closing signs out every device. Some days later everything is erased.
+  /// post: /user/account/delete
+  ///
+  OpenApiClientRequest userAccountDeletePost() {
+    final request = OpenApiClientRequest('post', '/user/account/delete', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Keeps the account, if it was going to be closed. Every device of the account can do that.
+  /// post: /user/account/delete/cancel
+  ///
+  OpenApiClientRequest userAccountDeleteCancelPost() {
+    final request = OpenApiClientRequest(
+      'post',
+      '/user/account/delete/cancel',
+      [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    return request;
+  }
+
+  /// Asks whether to keep the account. The email about deleting it leads here.
+  /// get: /user/account/delete/stop
+  ///
+  /// * [token]: Unique token which was sent to email address.
+  OpenApiClientRequest userAccountDeleteStopGet({required String token}) {
+    final request = OpenApiClientRequest(
+      'get',
+      '/user/account/delete/stop',
+      [],
+    );
+    request.addQueryParameter('token', encodeString(token));
+    return request;
+  }
+
+  /// Confirm with the button of the page
+  /// post: /user/account/delete/stop
+  ///
+  OpenApiClientRequest userAccountDeleteStopPost() {
+    final request = OpenApiClientRequest(
+      'post',
+      '/user/account/delete/stop',
+      [],
+    );
+    return request;
+  }
+
+  /// Takes back a deleted account. Only with the authToken which came with deletedAccount. That one works everywhere then.
+  /// post: /user/account/restore
+  ///
+  OpenApiClientRequest userAccountRestorePost() {
+    final request = OpenApiClientRequest('post', '/user/account/restore', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Erases a deleted account right away. Only with the authToken which came with deletedAccount.
+  /// post: /user/account/erase
+  ///
+  OpenApiClientRequest userAccountErasePost() {
+    final request = OpenApiClientRequest('post', '/user/account/erase', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
   /// Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
   /// post: /user/code
   ///
@@ -8644,6 +9713,114 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         return await impl.invoke(
           request,
           (AuthPassCloud impl) async => impl.userGet(),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/user/account/delete',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userAccountDeletePost(
+            AccountDeletionRequest.fromJson(await request.readJsonBody()),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/user/account/delete/cancel',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userAccountDeleteCancelPost(),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute('/user/account/delete/stop', 'get', (
+      OpenApiRequest request,
+    ) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userAccountDeleteStopGet(
+          token: paramRequired(
+            name: 'token',
+            value: request.queryParameter('token'),
+            decode: (value) => paramToString(value),
+          ),
+        ),
+      );
+    }, security: []);
+    addRoute('/user/account/delete/stop', 'post', (
+      OpenApiRequest request,
+    ) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userAccountDeleteStopPost(
+          UserAccountDeleteStopPostSchema.fromJson(
+            await request.readUrlEncodedBodyFlat(),
+          ),
+        ),
+      );
+    }, security: []);
+    addRoute(
+      '/user/account/restore',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userAccountRestorePost(),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/user/account/erase',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userAccountErasePost(),
         );
       },
       security: [

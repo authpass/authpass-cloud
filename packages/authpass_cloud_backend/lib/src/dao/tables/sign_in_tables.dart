@@ -27,6 +27,9 @@ enum CodePurpose {
 
   /// Goes to the address of the account, before it changes.
   changeAddress,
+
+  /// Goes to the address of the account, before that is closed.
+  deleteAccount,
 }
 
 /// Somebody who waits for a code from an email. Whoever asks gets a secret, and

@@ -65,6 +65,23 @@ email with a link to stop it, and so can every device of the account. Until then
 
 An account can ask for five new addresses a day.
 
+## Deleting an account
+
+`POST /user/code` sends a code for `deleteAccount`, and
+`POST /user/account/delete` closes the account with it: every device is signed
+out, and nobody gets to its vaults, also those with whom they are shared. Mail
+still arrives. The web page `/user/delete` does the same with a link.
+
+Without a code, the account closes after three days. As for a new address, only a
+device which signed in with a code can ask for that, and the address and every
+device can stop it. `GET /user` has it in `deletion`. Once the account closed,
+the address gets another email. If that can't go out, it closes an hour later.
+
+A closed account is erased after seven days. Until then, whoever signs in can take
+it back. With `asksAboutDeleted`, `POST /user/signin/code` answers with
+`deletedAccount`, and the key only works for `/user/account/restore` and
+`/user/account/erase`. Without it, signing in takes the account back.
+
 ## Backend CI and releases
 
 Pull requests and branch pushes (except `track-schema`) run the PostgreSQL

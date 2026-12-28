@@ -196,6 +196,8 @@ class EmailChangeRepository(final DatabaseTransaction db) {
       await UserRepository(db).deleteAccount(other);
     }
     await db.tables.emailChange.stop(db, email.user);
+    // Whoever has the new address wasn't told that the account closes.
+    await db.tables.accountDeletion.stop(db, email.user);
     await db.tables.user.changeEmailAddress(db, email, address);
     _logger.info('The address of an account changed.');
   }

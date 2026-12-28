@@ -50,9 +50,13 @@ extension on TestServer {
     ),
   );
 
+  /// How many keys there are which work, or could later.
   Future<int> countKeys() => db.run(
     (db) async =>
-        (await db.query('SELECT COUNT(*) FROM auth_token')).single[0] as int,
+        (await db.query(
+              "SELECT COUNT(*) FROM auth_token WHERE status <> 'disabled'",
+            )).single[0]
+            as int,
   );
 }
 
