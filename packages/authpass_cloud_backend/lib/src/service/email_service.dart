@@ -82,6 +82,13 @@ abstract class EmailService {
     required String device,
     required Language language,
   });
+
+  /// Tells that the account closed after nobody stopped it.
+  Future<void> sendAccountClosed(
+    String recipient, {
+    required DateTime erasesAt,
+    required Language language,
+  });
   Future<void> sendEmailConfirmationForUserDeleteToken(
     String recipient,
     String url,
@@ -416,6 +423,44 @@ abstract class EmailServiceImpl extends EmailService {
                 'Tage lang anmelden und das Konto zurückholen.',
           ),
         ],
+      ),
+    );
+  }
+
+  @override
+  Future<void> sendAccountClosed(
+    String recipient, {
+    required DateTime erasesAt,
+    required Language language,
+  }) async {
+    final day = language.day(erasesAt.toUtc());
+    await sendEmail(
+      recipient: recipient,
+      email: EmailText(
+        language: language,
+        subject: language.pick(
+          en: 'Your AuthPass Cloud account is deleted',
+          de: 'Dein AuthPass-Cloud-Konto ist gelöscht',
+        ),
+        intro: language.pick(
+          en: [
+            'We wrote to you 3 days ago that somebody asked for that. Nobody '
+                'stopped it, so all devices are signed out now.',
+            'On $day, the vaults, the mail addresses and their mail are erased. '
+                'You want to keep them? Sign in to AuthPass Cloud in AuthPass '
+                'before that day, and take the account back.',
+          ],
+          de: [
+            'Vor 3 Tagen haben wir dir geschrieben, dass jemand das möchte. '
+                'Niemand hat es gestoppt, darum sind jetzt alle Geräte '
+                'abgemeldet.',
+            'Am $day werden die Tresore, die Mailadressen und deren E-Mails '
+                'endgültig gelöscht. Du willst sie behalten? Dann melde dich '
+                'vor diesem Tag in AuthPass bei AuthPass Cloud an, und hole das '
+                'Konto zurück.',
+          ],
+        ),
+        outro: const [],
       ),
     );
   }

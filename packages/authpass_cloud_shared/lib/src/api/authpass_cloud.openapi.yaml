@@ -67,6 +67,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountDeletionRefused'
+        '429':
+          description: Without a code, the address gets an email about it, and that can't be sent at the moment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailLimitReached'
   /user/account/delete/cancel:
     post:
       summary: Keeps the account, if it was going to be closed. Every device of the account can do that.

@@ -1831,6 +1831,35 @@ class UserAccountDeletePostResponse403 extends UserAccountDeletePostResponse
   };
 }
 
+class UserAccountDeletePostResponse429 extends UserAccountDeletePostResponse
+    implements OpenApiResponseBodyJson {
+  /// Without a code, the address gets an email about it, and that can't be sent at the moment.
+  UserAccountDeletePostResponse429.response429(this.body)
+    : status = 429,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final EmailLimitReached body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
 sealed class UserAccountDeletePostResponse extends OpenApiResponse
     implements HasSuccessResponse<AccountDeletionStarted> {
   UserAccountDeletePostResponse();
@@ -1845,15 +1874,22 @@ sealed class UserAccountDeletePostResponse extends OpenApiResponse
     AccountDeletionRefused body,
   ) => UserAccountDeletePostResponse403.response403(body);
 
+  /// Without a code, the address gets an email about it, and that can't be sent at the moment.
+  factory UserAccountDeletePostResponse.response429(EmailLimitReached body) =>
+      UserAccountDeletePostResponse429.response429(body);
+
   R map<R>({
     required ResponseMap<UserAccountDeletePostResponse200, R> on200,
     required ResponseMap<UserAccountDeletePostResponse403, R> on403,
+    required ResponseMap<UserAccountDeletePostResponse429, R> on429,
     ResponseMap<UserAccountDeletePostResponse, R>? onElse,
   }) {
     if (this is UserAccountDeletePostResponse200) {
       return on200((this as UserAccountDeletePostResponse200));
     } else if (this is UserAccountDeletePostResponse403) {
       return on403((this as UserAccountDeletePostResponse403));
+    } else if (this is UserAccountDeletePostResponse429) {
+      return on429((this as UserAccountDeletePostResponse429));
     } else if (onElse != null) {
       return onElse(this);
     } else {
@@ -7165,6 +7201,10 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
       '403': (OpenApiClientResponse response) async =>
           UserAccountDeletePostResponse403.response403(
             AccountDeletionRefused.fromJson(await response.responseBodyJson()),
+          ),
+      '429': (OpenApiClientResponse response) async =>
+          UserAccountDeletePostResponse429.response429(
+            EmailLimitReached.fromJson(await response.responseBodyJson()),
           ),
     });
   }

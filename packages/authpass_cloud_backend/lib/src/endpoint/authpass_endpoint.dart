@@ -557,7 +557,23 @@ class AuthPassCloudImpl(
         }, triesLeft: triesLeft);
       }
     }
-    final started = await repository.accountDeletion.start(token, code: code);
+    if (code == null &&
+        !await repository.accountDeletion.isPlanned(token.user)) {
+      final email = await repository.user.findAddress(token.user);
+      final nextAt = await serviceProvider.inOwnTransaction(
+        (db) => _countEmail(db, _env, email, _senderHash()),
+      );
+      if (nextAt != null) {
+        return UserAccountDeletePostResponse.response429(
+          EmailLimitReached(nextAt: nextAt),
+        );
+      }
+    }
+    final started = await repository.accountDeletion.start(
+      token,
+      code: code,
+      language: _language,
+    );
     if (started == null) {
       return refuse(AccountDeletionRefusedReason.ended);
     }
@@ -588,7 +604,10 @@ class AuthPassCloudImpl(
   Future<UserAccountDeleteCancelPostResponse>
   userAccountDeleteCancelPost() async {
     final token = await _requireAuthToken();
-    await repository.accountDeletion.stop(token.user);
+    if (!await repository.accountDeletion.stop(token.user)) {
+      // It closed meanwhile, and with it this sign-in.
+      throw UnauthorizedException('The account is closed.');
+    }
     return UserAccountDeleteCancelPostResponse.response200();
   }
 

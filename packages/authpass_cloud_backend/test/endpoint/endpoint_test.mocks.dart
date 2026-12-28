@@ -252,6 +252,21 @@ class MockEmailService extends _i1.Mock implements _i6.EmailService {
   ) as _i3.Future<void>);
 
   @override
+  _i3.Future<void> sendAccountClosed(
+    String? recipient, {
+    required DateTime? erasesAt,
+    required _i7.Language? language,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendAccountClosed,
+      [recipient],
+      {#erasesAt: erasesAt, #language: language},
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
+
+  @override
   _i3.Future<void> sendEmailConfirmationForUserDeleteToken(
     String? recipient,
     String? url,

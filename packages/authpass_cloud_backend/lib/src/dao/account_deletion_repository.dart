@@ -3,6 +3,7 @@ import 'package:authpass_cloud_backend/src/dao/tables/account_deletion_tables.da
 import 'package:authpass_cloud_backend/src/dao/tables/sign_in_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/user_repository.dart';
+import 'package:authpass_cloud_backend/src/util/language.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:logging/logging.dart';
 
@@ -28,6 +29,7 @@ class AccountDeletionRepository(final DatabaseTransaction db) {
   Future<AccountDeletionStart?> start(
     AuthTokenEntity device, {
     required ({String secret, String code})? code,
+    required Language language,
   }) async {
     final user = device.user;
     final confirmedBy = code == null
@@ -54,7 +56,11 @@ class AccountDeletionRepository(final DatabaseTransaction db) {
           ? AccountDeletionStart(deletion: await close(email), stopToken: null)
           : null;
     }
-    final isNew = await db.tables.accountDeletion.start(db, device);
+    final isNew = await db.tables.accountDeletion.start(
+      db,
+      device,
+      language: language,
+    );
     return AccountDeletionStart(
       deletion: (await db.tables.accountDeletion.find(db, user))!,
       stopToken: !isNew
@@ -67,6 +73,11 @@ class AccountDeletionRepository(final DatabaseTransaction db) {
             ),
     );
   }
+
+  /// Whether the account of [user] waits to be closed. Then asking again changes
+  /// nothing.
+  Future<bool> isPlanned(UserEntity user) async =>
+      await db.tables.accountDeletion.find(db, user) != null;
 
   /// Closes the account of [email], which has to be locked. Nobody is signed in
   /// any more, and nothing which waits goes on.
@@ -150,8 +161,16 @@ class AccountDeletionRepository(final DatabaseTransaction db) {
   }
 
   /// Closes or erases what waited long enough. Does nothing if somebody stopped
-  /// that meanwhile.
-  Future<void> finish(AccountDeletionEntity due) async {
+  /// that meanwhile. An account only closes if [tellClosed] works, which gets its
+  /// address.
+  Future<void> finish(
+    AccountDeletionEntity due, {
+    required Future<void> Function(
+      String address,
+      AccountDeletionEntity deletion,
+    )
+    tellClosed,
+  }) async {
     await db.tables.user.lockUser(db, due.user, forDeleting: true);
     final deletion = await db.tables.accountDeletion.find(db, due.user);
     if (deletion == null || !deletion.isDue) {
@@ -159,11 +178,13 @@ class AccountDeletionRepository(final DatabaseTransaction db) {
     }
     final email = await db.tables.user.findEmailOfUser(db, due.user);
     if (email == null) {
-      _logger.severe('An account without an address could not be deleted.');
+      // Another version of the server erased it.
+      _logger.warning('An account without an address was to be deleted.');
+      await db.tables.accountDeletion.remove(db, due.user);
       return;
     }
     if (!deletion.isClosed) {
-      await close(email);
+      await tellClosed(email.emailAddress, await close(email));
       return;
     }
     final devices = await db.tables.user.findDevices(db, due.user);
@@ -178,6 +199,10 @@ class AccountDeletionRepository(final DatabaseTransaction db) {
   }
 
   /// Keeps the account of [user], if it isn't closed yet.
-  Future<void> stop(UserEntity user) =>
-      db.tables.accountDeletion.stop(db, user);
+  /// Returns false if it is.
+  Future<bool> stop(UserEntity user) async {
+    await db.tables.user.lockUser(db, user);
+    await db.tables.accountDeletion.stop(db, user);
+    return !await isPlanned(user);
+  }
 }

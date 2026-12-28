@@ -158,15 +158,20 @@ String takeBackPage(
 }) {
   String count(int number, String one, String several) =>
       number == 1 ? '1 $one' : '$number $several';
+  final day = Language.en.day(account.erasedAt.toUtc());
   final what = [
-    count(account.vaultCount, 'vault', 'vaults'),
-    count(account.mailboxCount, 'mail address', 'mail addresses'),
+    if (account.vaultCount > 0) ...[
+      count(account.vaultCount, 'vault', 'vaults'),
+    ],
+    if (account.mailboxCount > 0) ...[
+      count(account.mailboxCount, 'mail address', 'mail addresses'),
+    ],
   ].join(' and ');
   return page(
     title: 'This account is deleted',
     body:
         '''
-<p>Until ${Language.en.day(account.erasedAt.toUtc())} you can still have it back, with $what.</p>
+<p>On $day it is erased. Before that day you can have it back${what.isEmpty ? '' : ', with $what'}.</p>
 <p>${_escape.convert(device)} wants to sign in. If you take the account back, it can open your vaults and your AuthPass mail.</p>
 <form action="?" method="POST">
 <input type="hidden" name="token" value="${_escape.convert(token)}">
@@ -327,9 +332,9 @@ String stopDeletionSuccessPage(Language language) => page(
   title: language.pick(en: 'Your account stays', de: 'Dein Konto bleibt'),
   body: language.pick(
     en: '''
-<p>Somebody who is signed in to it asked to delete it. If you don’t know that device, sign it out now, in the settings of AuthPass Cloud.</p>''',
+<p>A device which was signed in to it asked to delete it. If you don’t know that device, sign it out now, in the settings of AuthPass Cloud.</p>''',
     de: '''
-<p>Jemand, der bei deinem Konto angemeldet ist, wollte es löschen. Wenn du das Gerät nicht kennst, melde es jetzt ab, in den Einstellungen von AuthPass Cloud.</p>''',
+<p>Ein Gerät, das bei deinem Konto angemeldet war, wollte es löschen. Wenn du das Gerät nicht kennst, melde es jetzt ab, in den Einstellungen von AuthPass Cloud.</p>''',
   ),
 );
 
@@ -340,13 +345,13 @@ String stopDeletionError(EmailTokenState state, Language language) {
     EmailTokenState.used || EmailTokenState.expired => language.pick(
       en: (
         'There is nothing to stop any more',
-        'Somebody stopped it, or the account is deleted already. Then you can '
-            'still sign in for 7 days and take it back.',
+        'Somebody stopped it, or the account is deleted already. Within 7 days '
+            'after that you can sign in and take it back.',
       ),
       de: (
         'Es gibt nichts mehr zu stoppen',
-        'Jemand hat es gestoppt, oder das Konto ist schon gelöscht. Dann '
-            'kannst du dich noch 7 Tage lang anmelden und es zurückholen.',
+        'Jemand hat es gestoppt, oder das Konto ist schon gelöscht. Innerhalb '
+            'von 7 Tagen danach kannst du dich anmelden und es zurückholen.',
       ),
     ),
     EmailTokenState.unknown || EmailTokenState.valid => _unknownLink(language),

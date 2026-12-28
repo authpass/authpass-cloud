@@ -74,7 +74,8 @@ still arrives. The web page `/user/delete` does the same with a link.
 
 Without a code, the account closes after three days. As for a new address, only a
 device which signed in with a code can ask for that, and the address and every
-device can stop it. `GET /user` has it in `deletion`.
+device can stop it. `GET /user` has it in `deletion`. Once the account closed,
+the address gets another email. If that can't go out, it closes an hour later.
 
 A closed account is erased after seven days. Until then, whoever signs in can take
 it back. With `asksAboutDeleted`, `POST /user/signin/code` answers with

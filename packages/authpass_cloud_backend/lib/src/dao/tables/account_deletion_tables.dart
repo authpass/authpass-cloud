@@ -1,4 +1,5 @@
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
+import 'package:authpass_cloud_backend/src/util/language.dart';
 import 'package:postgres_utils/postgres_utils.dart';
 
 /// The accounts which are going to be closed, and those which are closed until
@@ -16,6 +17,10 @@ class AccountDeletionTable extends TableBase with TableConstants {
   /// Null while it waits.
   static const _columnClosedAt = 'closed_at';
 
+  /// In which language to say that the account is closed. Null if nobody waited
+  /// for that.
+  static const _columnLanguage = 'language';
+
   /// How long an account waits if nobody confirmed that with a code.
   static const waitingTime = Duration(days: 3);
 
@@ -23,7 +28,7 @@ class AccountDeletionTable extends TableBase with TableConstants {
   static const restoreTime = Duration(days: 7);
 
   static final _erasesAt =
-      "$_columnClosesAt + INTERVAL '${restoreTime.inDays} days'";
+      "$_columnClosesAt + INTERVAL '${restoreTime.inHours} hours'";
 
   /// Whether the account with the id in [userColumn] isn't closed.
   static String isOpen(String userColumn) =>
@@ -47,7 +52,8 @@ class AccountDeletionTable extends TableBase with TableConstants {
       $columnCreatedAt TIMESTAMP WITH TIME ZONE NOT NULL
         DEFAULT CURRENT_TIMESTAMP,
       $_columnClosesAt TIMESTAMP WITH TIME ZONE NOT NULL,
-      $_columnClosedAt TIMESTAMP WITH TIME ZONE NULL
+      $_columnClosedAt TIMESTAMP WITH TIME ZONE NULL,
+      $_columnLanguage VARCHAR NULL
     );
     ''');
   }
@@ -56,17 +62,22 @@ class AccountDeletionTable extends TableBase with TableConstants {
   /// must not take longer.
   Future<bool> start(
     DatabaseTransactionBase db,
-    AuthTokenEntity device,
-  ) async =>
+    AuthTokenEntity device, {
+    required Language language,
+  }) async =>
       await db.execute(
         '''
         INSERT INTO $_tableAccountDeletion ($_columnUserId, $_columnAuthTokenId,
-          $_columnClosesAt)
+          $_columnClosesAt, $_columnLanguage)
         VALUES (@userId, @authTokenId,
-          CURRENT_TIMESTAMP + INTERVAL '${waitingTime.inDays} days')
+          CURRENT_TIMESTAMP + INTERVAL '${waitingTime.inHours} hours', @language)
         ON CONFLICT ($_columnUserId) DO NOTHING
         ''',
-        values: {'userId': device.user.id, 'authTokenId': device.id},
+        values: {
+          'userId': device.user.id,
+          'authTokenId': device.id,
+          'language': language.name,
+        },
       ) ==
       1;
 
@@ -111,7 +122,7 @@ class AccountDeletionTable extends TableBase with TableConstants {
         a.${UserTable.columnUserAgent}, d.$columnCreatedAt, d.$_columnClosesAt,
         d.$_erasesAt, d.$_columnClosedAt IS NOT NULL,
         CASE WHEN d.$_columnClosedAt IS NULL THEN d.$_columnClosesAt
-          ELSE d.$_erasesAt END <= CURRENT_TIMESTAMP
+          ELSE d.$_erasesAt END <= CURRENT_TIMESTAMP, d.$_columnLanguage
       FROM $_tableAccountDeletion d
       LEFT JOIN ${UserTable.tableAuthToken} a
         ON a.$columnId = d.$_columnAuthTokenId
@@ -127,6 +138,7 @@ class AccountDeletionTable extends TableBase with TableConstants {
         erasesAt: row[5] as DateTime,
         isClosed: row[6] as bool,
         isDue: row[7] as bool,
+        language: Language.values.asNameMap()[row[8] as String?] ?? Language.en,
       ),
     ],
   ];
@@ -173,4 +185,7 @@ class AccountDeletionEntity({
 
   /// Whether it has to be closed now, or erased if it is closed already.
   required final bool isDue,
+
+  /// The one of the device which asked.
+  required final Language language,
 });

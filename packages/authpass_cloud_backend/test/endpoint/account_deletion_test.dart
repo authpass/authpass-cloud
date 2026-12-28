@@ -202,10 +202,18 @@ extension on TestServer {
     return response.jsonBody['fileToken']! as String;
   }
 
-  Future<int> readVault(String fileToken, {String? key}) async =>
-      (await postJson('/filecloud/file/metadata', {
-        'fileToken': fileToken,
-      }, authToken: key)).status;
+  /// The same answer for its content and for what is known about it.
+  Future<int> readVault(String fileToken, {String? key}) async {
+    final [content, metadata] = [
+      for (final path in ['retrieve', 'metadata']) ...[
+        (await postJson('/filecloud/file/$path', {
+          'fileToken': fileToken,
+        }, authToken: key)).status,
+      ],
+    ];
+    expect(content, metadata);
+    return content;
+  }
 }
 
 /// The same request with another code.
@@ -363,9 +371,14 @@ void main() {
       await server.cleanup();
       expect(await server.statusOf(phone), 200);
       await server.letTimePass(const Duration(minutes: 10));
+      final emails = server.emails.sent.length;
       await server.cleanup();
       expect(await server.statusOf(phone), 401);
       expect(await server.statusOf(mac), 401);
+      expect(server.emails.sent, hasLength(emails + 1));
+      final closed = server.emails.sent.last;
+      expect(closed.recipient, _address);
+      expect(closed.email.subject, 'Your AuthPass Cloud account is deleted');
       // The seven days only start then.
       final deleted = (await server.signInDone()).deletedAccount!;
       expect(deleted.erasedAt.difference(deleted.deletedAt), _sevenDays);
@@ -406,6 +419,60 @@ void main() {
       server.emails.failure = null;
       expect((await server.user(phone)).deletion, isNull);
     });
+
+    _deletionTest('it does not close if nobody can be told', (server) async {
+      final phone = await server.signIn();
+      await server.postJson(
+        '/user/account/delete',
+        {},
+        authToken: phone,
+        headers: {'accept-language': 'de'},
+      );
+      await server.letTimePass(_threeDays);
+      server.emails.failure = StateError('synthetic');
+      await server.cleanup();
+      expect(await server.statusOf(phone), 200);
+      server.emails.failure = null;
+      await server.cleanup();
+      expect(await server.statusOf(phone), 401);
+      // In the language of the device which asked.
+      expect(server.emails.sent.last.email.subject, contains('ist gelöscht'));
+    });
+
+    _deletionTest('stopping waits for whoever closes the account', (
+      server,
+    ) async {
+      final phone = await server.signIn();
+      await server.startToWait(phone);
+      await server.letTimePass(_threeDays);
+      final responses = await Future.wait([
+        server.postJson('/user/account/delete/cancel', {}, authToken: phone),
+        server.cleanup().then((_) => null),
+      ]);
+      // Whoever hears that it stays keeps it.
+      expect(
+        await server.statusOf(phone),
+        responses.whereType<TestResponse>().single.status,
+      );
+    });
+
+    serverTest(
+      'counts the email about it',
+      limits: EmailLimitConfig(perAddress: 2),
+      (server) async {
+        final phone = await server.signIn();
+        await server.startToWait(phone);
+        // Without another email.
+        expect((await server.tryDelete(phone)).status, 200);
+        await server.postJson(
+          '/user/account/delete/cancel',
+          {},
+          authToken: phone,
+        );
+        expect((await server.tryDelete(phone)).status, 429);
+        expect((await server.user(phone)).deletion, isNull);
+      },
+    );
 
     _deletionTest('every device can stop it', (server) async {
       final phone = await server.signIn();
@@ -616,7 +683,7 @@ void main() {
         page.body,
         allOf(
           contains('This account is deleted'),
-          contains('with 1 vault and 0 mail addresses'),
+          contains('with 1 vault.'),
           contains('Take it back'),
         ),
       );

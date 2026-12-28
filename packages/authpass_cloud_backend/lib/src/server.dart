@@ -194,7 +194,17 @@ class Server extends BackendServer {
         for (final deletion in deletions) {
           try {
             await databaseAccess
-                .run((db) => AccountDeletionRepository(db).finish(deletion))
+                .run(
+                  (db) => AccountDeletionRepository(db).finish(
+                    deletion,
+                    tellClosed: (address, closed) =>
+                        serviceProvider.emailService.sendAccountClosed(
+                          address,
+                          erasesAt: closed.erasesAt,
+                          language: closed.language,
+                        ),
+                  ),
+                )
                 .timeout(_cleanupTimeout);
           } catch (error) {
             _logger.severe(
