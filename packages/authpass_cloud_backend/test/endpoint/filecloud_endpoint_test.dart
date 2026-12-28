@@ -293,11 +293,7 @@ void main() {
             .requireSuccess();
     Future<String> attach(AuthPassCloudImpl endpoint, String token) async =>
         (await endpoint
-                .filecloudAttachmentPost(
-                  content,
-                  fileName: 'foo.bar',
-                  fileToken: token,
-                )
+                .filecloudAttachmentPost(content, fileToken: token)
                 .requireSuccess())
             .attachmentToken;
 
@@ -624,7 +620,6 @@ void main() {
         final a = await endpoint
             .filecloudAttachmentPost(
               attachmentContent,
-              fileName: 'foo.bar',
               fileToken: result.fileToken,
             )
             .requireSuccess();
@@ -632,12 +627,15 @@ void main() {
         final a2 = await endpoint
             .filecloudAttachmentPost(
               attachmentContent2,
-              fileName: 'foo.bar',
               fileToken: result.fileToken,
             )
             .requireSuccess();
         expect(a2.attachmentToken, isNotEmpty);
         expect(a.attachmentToken, isNot(a2.attachmentToken));
+        final names = await endpoint.repository.fileCloud.db.query(
+          'SELECT DISTINCT name FROM filecloud_attachment',
+        );
+        expect(names.single.single, isEmpty);
 
         final body = await endpoint
             .filecloudAttachmentRetrievePost(
@@ -688,7 +686,6 @@ void main() {
         final attachment = await endpoint
             .filecloudAttachmentPost(
               attachmentContent,
-              fileName: 'foo.bar',
               fileToken: file.fileToken,
             )
             .requireSuccess();
