@@ -149,6 +149,12 @@ class Server extends BackendServer {
         await databaseAccess
             .run((db) => db.tables.user.hashStoredTokens(db))
             .timeout(_cleanupTimeout);
+        final ended = await databaseAccess
+            .run((db) => db.tables.user.endUnusedAuthTokens(db))
+            .timeout(_cleanupTimeout);
+        if (ended > 0) {
+          _logger.info('Signed out $ended devices which are not used.');
+        }
         // The scheduler also enforces this deadline, but swallows timeouts.
         await () async {
           _logger.fine('Running fileCloud cleanup.');

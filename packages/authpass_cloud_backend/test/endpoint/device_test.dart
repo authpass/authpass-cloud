@@ -6,6 +6,7 @@ import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:test/test.dart';
 
 import '../server_utils.dart';
+import '../test_utils.dart';
 
 const _address = 'somebody@example.com';
 const _android = 'AuthPass/2.0.0+1 (android) [app.example]';
@@ -111,6 +112,109 @@ void main() {
     expect(same.system, UserDeviceSystem.android);
     expect(same.appVersion, '2.1.0');
     expect(same.lastUsedAt!.isAfter(device.lastUsedAt!), isTrue);
+  });
+
+  group('a device which is not used is signed out', () {
+    /// All sign-ins are [signedIn] ago, and those which were used, [used].
+    Future<void> setAge(
+      TestServer server, {
+      required Duration signedIn,
+      required Duration used,
+    }) => server.db.run(
+      (db) => db.execute('''
+        UPDATE auth_token SET
+          created_at = created_at - INTERVAL '${signedIn.inMinutes} minutes',
+          last_used_at = last_used_at - INTERVAL '${used.inMinutes} minutes'
+        '''),
+    );
+
+    Future<int> endUnused(
+      TestServer server, {
+      Duration recordedFor = const Duration(days: 1000),
+    }) => server.db.run(
+      (db) => db.tables.user.endUnusedAuthTokens(
+        db,
+        countFrom: DateTime.now().toUtc().subtract(recordedFor),
+      ),
+    );
+
+    const almost = Duration(days: 179);
+    const over = Duration(days: 180, hours: 1);
+
+    serverTest('180 days after its last use', (server) async {
+      final phone = await server.signIn();
+      await server.use(phone);
+      await setAge(server, signedIn: over * 2, used: almost);
+      expect(await endUnused(server), 0);
+      await setAge(server, signedIn: Duration.zero, used: over - almost);
+      expect(await endUnused(server), 1);
+      expect(await endUnused(server), 0);
+      expect((await server.use(phone)).status, 401);
+    });
+
+    serverTest('180 days after signing in, if it was never used', (
+      server,
+    ) async {
+      final phone = await server.signIn();
+      await setAge(server, signedIn: almost, used: Duration.zero);
+      expect(await endUnused(server), 0);
+      await setAge(server, signedIn: over - almost, used: Duration.zero);
+      expect(await endUnused(server), 1);
+      expect((await server.use(phone)).status, 401);
+    });
+
+    serverTest('not before uses were recorded for 180 days', (server) async {
+      final phone = await server.signIn();
+      await setAge(server, signedIn: over * 4, used: Duration.zero);
+      expect(await endUnused(server, recordedFor: almost), 0);
+      expect(await endUnused(server, recordedFor: over), 1);
+      expect((await server.use(phone)).status, 401);
+    });
+
+    serverTest('and no other one', (server) async {
+      final phone = await server.signIn();
+      final waiting = await server.postJson('/user/register', {
+        'email': _address,
+      });
+      final link = server.emails.sent.last.token;
+      await setAge(server, signedIn: over, used: Duration.zero);
+      final mac = await server.signIn(userAgent: _mac);
+      expect(await endUnused(server), 1);
+      expect((await server.use(phone)).status, 401);
+      expect((await server.use(mac)).status, 200);
+      // Its link decides whether that one can still sign in.
+      await server.postForm('/email/confirm', {'token': link});
+      final key = waiting.jsonBody['authToken']! as String;
+      expect((await server.use(key)).status, 200);
+    });
+
+    serverTest('without waiting for a device which is just used', (
+      server,
+    ) async {
+      final phone = await server.signIn();
+      await setAge(server, signedIn: over, used: Duration.zero);
+      await server.db.run((db) async {
+        final id = (await db.query('SELECT id::text FROM auth_token'))
+            .single[0];
+        await db.tables.user.touchAuthToken(db, id! as String, userAgent: null);
+        // On another connection.
+        final other = TestUtils.createDatabaseAccess(server.db.config);
+        expect(
+          await other
+              .run(
+                (db) => db.tables.user.endUnusedAuthTokens(
+                  db,
+                  countFrom: DateTime.utc(2020),
+                ),
+              )
+              .timeout(const Duration(seconds: 10)),
+          0,
+        );
+        await other.dispose();
+      });
+      expect(await endUnused(server), 0);
+      expect((await server.use(phone)).status, 200);
+    });
   });
 
   serverTest('has times with a time zone', (server) async {
