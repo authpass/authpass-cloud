@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict jvOdLHoAv9EL7Oeeq8HiIIodIk5ho34OQ6u3FpWTt2kFLetjZa6V8gIbVVGzhMM
+\restrict cwMcfQJkpcNU1BwNOXAex1k37acgLKDZQIjJg0VtquGlUFePmvtdAAEgtSinnBf
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg12+5)
 -- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg12+5)
@@ -287,7 +287,9 @@ CREATE TABLE public.sign_in (
     wrong_tries integer DEFAULT 0 NOT NULL,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     expires_at timestamp with time zone NOT NULL,
-    ended_at timestamp with time zone
+    ended_at timestamp with time zone,
+    purpose character varying DEFAULT 'signIn'::character varying NOT NULL,
+    user_id uuid
 );
 
 
@@ -334,6 +336,21 @@ CREATE TABLE public.user_email (
 
 
 ALTER TABLE public.user_email OWNER TO authpass;
+
+--
+-- Name: user_email_change; Type: TABLE; Schema: public; Owner: authpass
+--
+
+CREATE TABLE public.user_email_change (
+    user_id uuid NOT NULL,
+    email_address character varying NOT NULL,
+    auth_token_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    changes_at timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE public.user_email_change OWNER TO authpass;
 
 --
 -- Name: user_email_confirm; Type: TABLE; Schema: public; Owner: authpass
@@ -518,6 +535,14 @@ ALTER TABLE ONLY public.sign_in_wrong_tries
 
 
 --
+-- Name: user_email_change user_email_change_pkey; Type: CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.user_email_change
+    ADD CONSTRAINT user_email_change_pkey PRIMARY KEY (user_id);
+
+
+--
 -- Name: user_email_confirm user_email_confirm_token_key; Type: CONSTRAINT; Schema: public; Owner: authpass
 --
 
@@ -634,6 +659,13 @@ CREATE INDEX sent_email_sender_hash_created_at_idx ON public.sent_email USING bt
 --
 
 CREATE INDEX sign_in_created_at_idx ON public.sign_in USING btree (created_at);
+
+
+--
+-- Name: user_email_change_email_address_idx; Type: INDEX; Schema: public; Owner: authpass
+--
+
+CREATE INDEX user_email_change_email_address_idx ON public.user_email_change USING btree (email_address);
 
 
 --
@@ -764,6 +796,30 @@ ALTER TABLE ONLY public.filecloud_file
 
 
 --
+-- Name: sign_in sign_in_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.sign_in
+    ADD CONSTRAINT sign_in_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id);
+
+
+--
+-- Name: user_email_change user_email_change_auth_token_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.user_email_change
+    ADD CONSTRAINT user_email_change_auth_token_id_fkey FOREIGN KEY (auth_token_id) REFERENCES public.auth_token(id);
+
+
+--
+-- Name: user_email_change user_email_change_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.user_email_change
+    ADD CONSTRAINT user_email_change_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id);
+
+
+--
 -- Name: user_email_confirm user_email_confirm_auth_token_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
 --
 
@@ -807,5 +863,5 @@ ALTER TABLE ONLY public.website_image
 -- PostgreSQL database dump complete
 --
 
-\unrestrict jvOdLHoAv9EL7Oeeq8HiIIodIk5ho34OQ6u3FpWTt2kFLetjZa6V8gIbVVGzhMM
+\unrestrict cwMcfQJkpcNU1BwNOXAex1k37acgLKDZQIjJg0VtquGlUFePmvtdAAEgtSinnBf
 
