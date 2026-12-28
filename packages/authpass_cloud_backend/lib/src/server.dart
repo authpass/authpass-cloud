@@ -7,6 +7,7 @@ import 'package:authpass_cloud_backend/src/dao/user_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/website_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/authpass_endpoint.dart';
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
+import 'package:authpass_cloud_backend/src/endpoint/sign_in_link.dart';
 import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
@@ -106,6 +107,7 @@ class Server extends BackendServer {
             .addMiddleware(
               customizeHeaders({HttpHeaders.serverHeader: 'AuthPass Cloud'}),
             )
+            .addMiddleware(SignInLink.middleware)
             .addMiddleware(
               customizeHeaders(
                 pageHeaders,
