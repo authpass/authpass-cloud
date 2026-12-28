@@ -130,6 +130,15 @@ class UserTable({required final CryptoService cryptoService})
     ''');
   }
 
+  /// The previous version still runs during an update, and can add a key as it
+  /// is. [touchAuthToken] takes care of those.
+  Future<void> migrate22(DatabaseTransactionBase db) async {
+    await db.execute('''
+    UPDATE $_tableAuthToken SET $_columnToken = $_hashOfStoredToken
+      WHERE $_columnToken NOT LIKE '$_hashPrefix%';
+    ''');
+  }
+
   String _normalizeEmail(String email) {
     return email.toLowerCase();
   }
@@ -159,6 +168,7 @@ class UserTable({required final CryptoService cryptoService})
     );
   }
 
+  /// Makes a key. Only what this returns has it, as the table has its hash.
   Future<AuthTokenEntity> insertAuthToken(
     DatabaseTransactionBase db,
     UserEntity user,
@@ -171,7 +181,7 @@ class UserTable({required final CryptoService cryptoService})
     await db.executeInsert(_tableAuthToken, {
       columnId: tokenUuid,
       columnUserId: user.id,
-      _columnToken: authToken,
+      _columnToken: hashOfAuthToken(authToken),
       _columnStatus: AuthTokenStatus.created.name,
       _columnUserAgent: userAgent,
     });
@@ -309,11 +319,16 @@ class UserTable({required final CryptoService cryptoService})
   /// Never part of a key, as those are base64.
   static const _hashPrefix = 'sha256:';
 
-  /// How the next version stores the key [authToken]. This one only reads it,
-  /// as both run at the same time during an update.
+  /// How the key [authToken] is stored. It is long and random, so a plain hash
+  /// is enough.
   @visibleForTesting
   static String hashOfAuthToken(String authToken) =>
       '$_hashPrefix${sha256.convert(utf8.encode(authToken))}';
+
+  /// Like [hashOfAuthToken], for a key which is stored as it is.
+  static const _hashOfStoredToken =
+      "'$_hashPrefix' || "
+      "encode(sha256(convert_to($_columnToken, 'UTF8')), 'hex')";
 
   Future<AuthTokenEntity?> findAuthToken(
     DatabaseTransactionBase db, {
@@ -328,6 +343,7 @@ class UserTable({required final CryptoService cryptoService})
       if (authToken.startsWith(_hashPrefix)) {
         return null;
       }
+      // The version before migration 22 can have added one as it is.
       where = '$_columnToken IN (@token, @hash)';
       values = {'token': authToken, 'hash': hashOfAuthToken(authToken)};
     } else if (!identical(tokenId, _missingValue)) {
@@ -340,18 +356,18 @@ class UserTable({required final CryptoService cryptoService})
     }
     return db
         .query('''
-          SELECT $columnId, $columnUserId, $_columnToken, $_columnStatus::text,
-            $_isUseDue, $_columnUserAgent
+          SELECT $columnId, $columnUserId, $_columnStatus::text, $_isUseDue,
+            $_columnUserAgent
           FROM $_tableAuthToken WHERE $where
           ''', values: values)
         .singleOrNull((row) {
           return AuthTokenEntity(
             id: row[0] as String,
-            token: row[2] as String,
-            status: AuthTokenStatus.values.byName(row[3] as String),
+            token: null,
+            status: AuthTokenStatus.values.byName(row[2] as String),
             user: UserEntity(id: row[1] as String),
-            isUseDue: row[4] as bool,
-            userAgent: row[5] as String,
+            isUseDue: row[3] as bool,
+            userAgent: row[4] as String,
           );
         });
   }
@@ -467,7 +483,9 @@ class UserTable({required final CryptoService cryptoService})
     '''
       UPDATE $_tableAuthToken SET
         $_columnLastUsedAt = CURRENT_TIMESTAMP,
-        $_columnUserAgent = COALESCE(@userAgent, $_columnUserAgent)
+        $_columnUserAgent = COALESCE(@userAgent, $_columnUserAgent),
+        $_columnToken = CASE WHEN $_columnToken LIKE '$_hashPrefix%'
+          THEN $_columnToken ELSE $_hashOfStoredToken END
       WHERE $columnId = @id AND $_isUseDue
       ''',
     values: {'id': id, 'userAgent': userAgent},
@@ -604,7 +622,9 @@ class UserTable({required final CryptoService cryptoService})
 
 class AuthTokenEntity({
   required final String id,
-  required final String token,
+
+  /// The key itself. Only known right after it was made.
+  required final String? token,
   required final AuthTokenStatus status,
   required final UserEntity user,
 

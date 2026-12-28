@@ -119,6 +119,7 @@ class AuthPassMigrationsProvider
         up: (db) async => db.tables.sentEmail.createTables(db),
       ),
       Migrations(id: 21, up: (db) async => db.tables.user.migrate21(db)),
+      Migrations(id: 22, up: (db) async => db.tables.user.migrate22(db)),
     ];
   }
 }
