@@ -304,7 +304,7 @@ void main() {
 
       // Twice, as one can already be a hash.
       for (var i = 0; i < 2; i++) {
-        await server.db.run((db) => db.tables.user.migrate23(db));
+        await server.db.run((db) => db.tables.user.migrate24(db));
         expect(await stored(server), hashes);
       }
       expect((await server.use(phone)).status, 200);

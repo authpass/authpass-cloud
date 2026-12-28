@@ -680,6 +680,184 @@ class AttachmentTouch implements OpenApiContent {
 
 @JsonSerializable()
 @ApiUuidJsonConverter()
+class AttachmentTokens implements OpenApiContent {
+  const AttachmentTokens({required this.attachmentTokens});
+
+  factory AttachmentTokens.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AttachmentTokensFromJson(jsonMap);
+
+  @JsonKey(name: 'attachmentTokens', includeIfNull: false)
+  final List<String> attachmentTokens;
+
+  Map<String, dynamic> toJson() => _$AttachmentTokensToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AttachmentUsage implements OpenApiContent {
+  const AttachmentUsage({
+    required this.file,
+    required this.versionToken,
+    required this.inUse,
+    required this.earlierVersions,
+    required this.remembered,
+  });
+
+  factory AttachmentUsage.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AttachmentUsageFromJson(jsonMap);
+
+  /// Object wrapping a [fileToken].
+  @JsonKey(name: 'file', includeIfNull: false)
+  final FileId file;
+
+  @JsonKey(name: 'versionToken', includeIfNull: false)
+  final String versionToken;
+
+  /// In the current version of an entry.
+  @JsonKey(name: 'inUse', includeIfNull: false)
+  final List<String> inUse;
+
+  /// Only in the history of entries.
+  @JsonKey(name: 'earlierVersions', includeIfNull: false)
+  final List<String> earlierVersions;
+
+  /// No longer in the file. Not stored, only checked whether they still exist.
+  @JsonKey(name: 'remembered', includeIfNull: false)
+  final List<String> remembered;
+
+  Map<String, dynamic> toJson() => _$AttachmentUsageToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AttachmentName implements OpenApiContent {
+  const AttachmentName({required this.attachmentToken, required this.name});
+
+  factory AttachmentName.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AttachmentNameFromJson(jsonMap);
+
+  @JsonKey(name: 'attachmentToken', includeIfNull: false)
+  final String attachmentToken;
+
+  @JsonKey(name: 'name', includeIfNull: false)
+  final String name;
+
+  Map<String, dynamic> toJson() => _$AttachmentNameToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+enum AttachmentFileUsage {
+  @JsonValue('inUse')
+  inUse,
+  @JsonValue('earlierVersion')
+  earlierVersion,
+  @JsonValue('savedState')
+  savedState,
+  @JsonValue('unknown')
+  unknown,
+}
+
+extension AttachmentFileUsageExt on AttachmentFileUsage {
+  static final Map<String, AttachmentFileUsage> _names = {
+    'inUse': AttachmentFileUsage.inUse,
+    'earlierVersion': AttachmentFileUsage.earlierVersion,
+    'savedState': AttachmentFileUsage.savedState,
+    'unknown': AttachmentFileUsage.unknown,
+  };
+  static AttachmentFileUsage fromName(String name) =>
+      _names[name] ??
+      _throwStateError('Invalid enum name: $name for AttachmentFileUsage');
+  String get name => toString().substring(20);
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AttachmentFile implements OpenApiContent {
+  const AttachmentFile({this.fileToken, this.name, required this.usage});
+
+  factory AttachmentFile.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AttachmentFileFromJson(jsonMap);
+
+  /// Missing if the user has no access to the file.
+  @JsonKey(name: 'fileToken', includeIfNull: false)
+  final String? fileToken;
+
+  /// Missing if the user has no access to the file.
+  @JsonKey(name: 'name', includeIfNull: false)
+  final String? name;
+
+  /// inUse: in the current version of an entry. earlierVersion: only in the history of entries. savedState: only in an earlier version of the file. unknown: the file was last saved by an app which doesn't tell.
+  @JsonKey(name: 'usage', includeIfNull: false)
+  final AttachmentFileUsage usage;
+
+  Map<String, dynamic> toJson() => _$AttachmentFileToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class AttachmentInfo implements OpenApiContent {
+  const AttachmentInfo({
+    required this.attachmentToken,
+    this.name,
+    required this.createdAt,
+    required this.size,
+    this.seenAt,
+    this.deletedUntil,
+    required this.deletable,
+    required this.files,
+  });
+
+  factory AttachmentInfo.fromJson(Map<String, dynamic> jsonMap) =>
+      _$AttachmentInfoFromJson(jsonMap);
+
+  @JsonKey(name: 'attachmentToken', includeIfNull: false)
+  final String attachmentToken;
+
+  /// Only for older attachments, until a file remembers it.
+  @JsonKey(name: 'name', includeIfNull: false)
+  final String? name;
+
+  @JsonKey(name: 'createdAt', includeIfNull: false)
+  final DateTime createdAt;
+
+  /// Of the encrypted content.
+  @JsonKey(name: 'size', includeIfNull: false)
+  final int size;
+
+  /// When a file last contained it.
+  @JsonKey(name: 'seenAt', includeIfNull: false)
+  final DateTime? seenAt;
+
+  /// Only if it was deleted. Until then, it can be brought back.
+  @JsonKey(name: 'deletedUntil', includeIfNull: false)
+  final DateTime? deletedUntil;
+
+  @JsonKey(name: 'deletable', includeIfNull: false)
+  final bool deletable;
+
+  /// All files which contain it or might do so.
+  @JsonKey(name: 'files', includeIfNull: false)
+  final List<AttachmentFile> files;
+
+  Map<String, dynamic> toJson() => _$AttachmentInfoToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
 class FileTokenInfo implements OpenApiContent {
   const FileTokenInfo({
     required this.fileToken,
@@ -3588,6 +3766,324 @@ sealed class FilecloudAttachmentUnlinkPostResponse extends OpenApiResponse
   }
 }
 
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class FilecloudAttachmentUsagePostResponseBody200 implements OpenApiContent {
+  const FilecloudAttachmentUsagePostResponseBody200({
+    required this.storedNames,
+    required this.missingTokens,
+  });
+
+  factory FilecloudAttachmentUsagePostResponseBody200.fromJson(
+    Map<String, dynamic> jsonMap,
+  ) => _$FilecloudAttachmentUsagePostResponseBody200FromJson(jsonMap);
+
+  /// Other attachments the user has added to the file, if their names are still stored here. They are removed once a version of the file remembers them.
+  @JsonKey(name: 'storedNames', includeIfNull: false)
+  final List<AttachmentName> storedNames;
+
+  /// The given attachments which do not exist.
+  @JsonKey(name: 'missingTokens', includeIfNull: false)
+  final List<String> missingTokens;
+
+  Map<String, dynamic> toJson() =>
+      _$FilecloudAttachmentUsagePostResponseBody200ToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+class FilecloudAttachmentUsagePostResponse200
+    extends FilecloudAttachmentUsagePostResponse
+    implements OpenApiResponseBodyJson {
+  /// Successfully stored.
+  FilecloudAttachmentUsagePostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final FilecloudAttachmentUsagePostResponseBody200 body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class FilecloudAttachmentUsagePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<FilecloudAttachmentUsagePostResponseBody200> {
+  FilecloudAttachmentUsagePostResponse();
+
+  /// Successfully stored.
+  factory FilecloudAttachmentUsagePostResponse.response200(
+    FilecloudAttachmentUsagePostResponseBody200 body,
+  ) => FilecloudAttachmentUsagePostResponse200.response200(body);
+
+  R map<R>({
+    required ResponseMap<FilecloudAttachmentUsagePostResponse200, R> on200,
+    ResponseMap<FilecloudAttachmentUsagePostResponse, R>? onElse,
+  }) {
+    if (this is FilecloudAttachmentUsagePostResponse200) {
+      return on200((this as FilecloudAttachmentUsagePostResponse200));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  Successfully stored.
+  @override
+  FilecloudAttachmentUsagePostResponseBody200 requireSuccess() {
+    if (this is FilecloudAttachmentUsagePostResponse200) {
+      return (this as FilecloudAttachmentUsagePostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class FilecloudAttachmentListPostResponseBody200 implements OpenApiContent {
+  const FilecloudAttachmentListPostResponseBody200({required this.attachments});
+
+  factory FilecloudAttachmentListPostResponseBody200.fromJson(
+    Map<String, dynamic> jsonMap,
+  ) => _$FilecloudAttachmentListPostResponseBody200FromJson(jsonMap);
+
+  @JsonKey(name: 'attachments', includeIfNull: false)
+  final List<AttachmentInfo> attachments;
+
+  Map<String, dynamic> toJson() =>
+      _$FilecloudAttachmentListPostResponseBody200ToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+class FilecloudAttachmentListPostResponse200
+    extends FilecloudAttachmentListPostResponse
+    implements OpenApiResponseBodyJson {
+  /// All attachments
+  FilecloudAttachmentListPostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final FilecloudAttachmentListPostResponseBody200 body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class FilecloudAttachmentListPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<FilecloudAttachmentListPostResponseBody200> {
+  FilecloudAttachmentListPostResponse();
+
+  /// All attachments
+  factory FilecloudAttachmentListPostResponse.response200(
+    FilecloudAttachmentListPostResponseBody200 body,
+  ) => FilecloudAttachmentListPostResponse200.response200(body);
+
+  R map<R>({
+    required ResponseMap<FilecloudAttachmentListPostResponse200, R> on200,
+    ResponseMap<FilecloudAttachmentListPostResponse, R>? onElse,
+  }) {
+    if (this is FilecloudAttachmentListPostResponse200) {
+      return on200((this as FilecloudAttachmentListPostResponse200));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  All attachments
+  @override
+  FilecloudAttachmentListPostResponseBody200 requireSuccess() {
+    if (this is FilecloudAttachmentListPostResponse200) {
+      return (this as FilecloudAttachmentListPostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class FilecloudAttachmentListPostSchema implements OpenApiContent {
+  const FilecloudAttachmentListPostSchema({required this.fileTokens});
+
+  factory FilecloudAttachmentListPostSchema.fromJson(
+    Map<String, dynamic> jsonMap,
+  ) => _$FilecloudAttachmentListPostSchemaFromJson(jsonMap);
+
+  /// The files the user has access to, besides the own ones.
+  @JsonKey(name: 'fileTokens', includeIfNull: false)
+  final List<String> fileTokens;
+
+  Map<String, dynamic> toJson() =>
+      _$FilecloudAttachmentListPostSchemaToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+class FilecloudAttachmentDeletePostResponse200
+    extends FilecloudAttachmentDeletePostResponse
+    implements OpenApiResponseBodyJson {
+  /// Those which are deleted.
+  FilecloudAttachmentDeletePostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final AttachmentTokens body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class FilecloudAttachmentDeletePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<AttachmentTokens> {
+  FilecloudAttachmentDeletePostResponse();
+
+  /// Those which are deleted.
+  factory FilecloudAttachmentDeletePostResponse.response200(
+    AttachmentTokens body,
+  ) => FilecloudAttachmentDeletePostResponse200.response200(body);
+
+  R map<R>({
+    required ResponseMap<FilecloudAttachmentDeletePostResponse200, R> on200,
+    ResponseMap<FilecloudAttachmentDeletePostResponse, R>? onElse,
+  }) {
+    if (this is FilecloudAttachmentDeletePostResponse200) {
+      return on200((this as FilecloudAttachmentDeletePostResponse200));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  Those which are deleted.
+  @override
+  AttachmentTokens requireSuccess() {
+    if (this is FilecloudAttachmentDeletePostResponse200) {
+      return (this as FilecloudAttachmentDeletePostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class FilecloudAttachmentRestorePostResponse200
+    extends FilecloudAttachmentRestorePostResponse
+    implements OpenApiResponseBodyJson {
+  /// Those which are not deleted any more.
+  FilecloudAttachmentRestorePostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final AttachmentTokens body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class FilecloudAttachmentRestorePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<AttachmentTokens> {
+  FilecloudAttachmentRestorePostResponse();
+
+  /// Those which are not deleted any more.
+  factory FilecloudAttachmentRestorePostResponse.response200(
+    AttachmentTokens body,
+  ) => FilecloudAttachmentRestorePostResponse200.response200(body);
+
+  R map<R>({
+    required ResponseMap<FilecloudAttachmentRestorePostResponse200, R> on200,
+    ResponseMap<FilecloudAttachmentRestorePostResponse, R>? onElse,
+  }) {
+    if (this is FilecloudAttachmentRestorePostResponse200) {
+      return on200((this as FilecloudAttachmentRestorePostResponse200));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  Those which are not deleted any more.
+  @override
+  AttachmentTokens requireSuccess() {
+    if (this is FilecloudAttachmentRestorePostResponse200) {
+      return (this as FilecloudAttachmentRestorePostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
 class FilecloudAttachmentRetrievePostResponse200
     extends FilecloudAttachmentRetrievePostResponse
     implements OpenApiResponseBodyBinary {
@@ -3929,7 +4425,7 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// post: /filecloud/attachment
   Future<FilecloudAttachmentPostResponse> filecloudAttachmentPost(
     _i1.Uint8List body, {
-    required String fileName,
+    bool? unsaved,
     required String fileToken,
   });
 
@@ -3943,6 +4439,32 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// post: /filecloud/attachment/unlink
   Future<FilecloudAttachmentUnlinkPostResponse> filecloudAttachmentUnlinkPost(
     AttachmentTouch body,
+  );
+
+  /// Tells which attachments a version of a file contains.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes. Also removes the names of the given attachments of the user if they are still stored here, as the current version has them.
+  /// post: /filecloud/attachment/usage
+  Future<FilecloudAttachmentUsagePostResponse> filecloudAttachmentUsagePost(
+    AttachmentUsage body,
+  );
+
+  /// Lists the attachments of the user, no matter in whose files.
+  /// post: /filecloud/attachment/list
+  Future<FilecloudAttachmentListPostResponse> filecloudAttachmentListPost(
+    FilecloudAttachmentListPostSchema body,
+  );
+
+  /// Deletes attachments of the user, unless a file still needs them.
+  /// post: /filecloud/attachment/delete
+  Future<FilecloudAttachmentDeletePostResponse> filecloudAttachmentDeletePost(
+    AttachmentTokens body,
+  );
+
+  /// Brings back deleted attachments of the user.
+  /// Also for vaults which are not in AuthPass Cloud, to say that they have these attachments.
+  /// post: /filecloud/attachment/restore
+  Future<FilecloudAttachmentRestorePostResponse> filecloudAttachmentRestorePost(
+    AttachmentTokens body,
   );
 
   /// Retrieve an attachment.
@@ -4202,9 +4724,10 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// Create attachment
   /// post: /filecloud/attachment
   ///
+  /// * [unsaved]: Whether the attachment is only kept if a saved version of a file contains it, which /filecloud/attachment/usage tells.
   Future<FilecloudAttachmentPostResponse> filecloudAttachmentPost(
     _i1.Uint8List body, {
-    required String fileName,
+    bool? unsaved,
     required String fileToken,
   });
 
@@ -4220,6 +4743,36 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   ///
   Future<FilecloudAttachmentUnlinkPostResponse> filecloudAttachmentUnlinkPost(
     AttachmentTouch body,
+  );
+
+  /// Tells which attachments a version of a file contains.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes. Also removes the names of the given attachments of the user if they are still stored here, as the current version has them.
+  /// post: /filecloud/attachment/usage
+  ///
+  Future<FilecloudAttachmentUsagePostResponse> filecloudAttachmentUsagePost(
+    AttachmentUsage body,
+  );
+
+  /// Lists the attachments of the user, no matter in whose files.
+  /// post: /filecloud/attachment/list
+  ///
+  Future<FilecloudAttachmentListPostResponse> filecloudAttachmentListPost(
+    FilecloudAttachmentListPostSchema body,
+  );
+
+  /// Deletes attachments of the user, unless a file still needs them.
+  /// post: /filecloud/attachment/delete
+  ///
+  Future<FilecloudAttachmentDeletePostResponse> filecloudAttachmentDeletePost(
+    AttachmentTokens body,
+  );
+
+  /// Brings back deleted attachments of the user.
+  /// Also for vaults which are not in AuthPass Cloud, to say that they have these attachments.
+  /// post: /filecloud/attachment/restore
+  ///
+  Future<FilecloudAttachmentRestorePostResponse> filecloudAttachmentRestorePost(
+    AttachmentTokens body,
   );
 
   /// Retrieve an attachment.
@@ -5160,10 +5713,11 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   /// Create attachment
   /// post: /filecloud/attachment
   ///
+  /// * [unsaved]: Whether the attachment is only kept if a saved version of a file contains it, which /filecloud/attachment/usage tells.
   @override
   Future<FilecloudAttachmentPostResponse> filecloudAttachmentPost(
     _i1.Uint8List body, {
-    required String fileName,
+    bool? unsaved,
     required String fileToken,
   }) async {
     final request = OpenApiClientRequest('post', '/filecloud/attachment', [
@@ -5176,7 +5730,7 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
         ],
       ),
     ]);
-    request.addHeaderParameter('fileName', encodeString(fileName));
+    request.addQueryParameter('unsaved', encodeBool(unsaved));
     request.addHeaderParameter('fileToken', encodeString(fileToken));
     request.setHeader('content-type', 'application/octet-stream');
     request.setBody(OpenApiClientRequestBodyBinary(body));
@@ -5245,6 +5799,132 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     return await sendRequest(request, {
       '200': (OpenApiClientResponse response) async =>
           FilecloudAttachmentUnlinkPostResponse200.response200(),
+    });
+  }
+
+  /// Tells which attachments a version of a file contains.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes. Also removes the names of the given attachments of the user if they are still stored here, as the current version has them.
+  /// post: /filecloud/attachment/usage
+  ///
+  @override
+  Future<FilecloudAttachmentUsagePostResponse> filecloudAttachmentUsagePost(
+    AttachmentUsage body,
+  ) async {
+    final request = OpenApiClientRequest(
+      'post',
+      '/filecloud/attachment/usage',
+      [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudAttachmentUsagePostResponse200.response200(
+            FilecloudAttachmentUsagePostResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
+  }
+
+  /// Lists the attachments of the user, no matter in whose files.
+  /// post: /filecloud/attachment/list
+  ///
+  @override
+  Future<FilecloudAttachmentListPostResponse> filecloudAttachmentListPost(
+    FilecloudAttachmentListPostSchema body,
+  ) async {
+    final request = OpenApiClientRequest('post', '/filecloud/attachment/list', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudAttachmentListPostResponse200.response200(
+            FilecloudAttachmentListPostResponseBody200.fromJson(
+              await response.responseBodyJson(),
+            ),
+          ),
+    });
+  }
+
+  /// Deletes attachments of the user, unless a file still needs them.
+  /// post: /filecloud/attachment/delete
+  ///
+  @override
+  Future<FilecloudAttachmentDeletePostResponse> filecloudAttachmentDeletePost(
+    AttachmentTokens body,
+  ) async {
+    final request = OpenApiClientRequest(
+      'post',
+      '/filecloud/attachment/delete',
+      [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudAttachmentDeletePostResponse200.response200(
+            AttachmentTokens.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Brings back deleted attachments of the user.
+  /// Also for vaults which are not in AuthPass Cloud, to say that they have these attachments.
+  /// post: /filecloud/attachment/restore
+  ///
+  @override
+  Future<FilecloudAttachmentRestorePostResponse> filecloudAttachmentRestorePost(
+    AttachmentTokens body,
+  ) async {
+    final request = OpenApiClientRequest(
+      'post',
+      '/filecloud/attachment/restore',
+      [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          FilecloudAttachmentRestorePostResponse200.response200(
+            AttachmentTokens.fromJson(await response.responseBodyJson()),
+          ),
     });
   }
 
@@ -5880,8 +6560,9 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// Create attachment
   /// post: /filecloud/attachment
   ///
+  /// * [unsaved]: Whether the attachment is only kept if a saved version of a file contains it, which /filecloud/attachment/usage tells.
   OpenApiClientRequest filecloudAttachmentPost({
-    required String fileName,
+    bool? unsaved,
     required String fileToken,
   }) {
     final request = OpenApiClientRequest('post', '/filecloud/attachment', [
@@ -5894,7 +6575,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
         ],
       ),
     ]);
-    request.addHeaderParameter('fileName', encodeString(fileName));
+    request.addQueryParameter('unsaved', encodeBool(unsaved));
     request.addHeaderParameter('fileToken', encodeString(fileToken));
     return request;
   }
@@ -5927,6 +6608,88 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     final request = OpenApiClientRequest(
       'post',
       '/filecloud/attachment/unlink',
+      [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    return request;
+  }
+
+  /// Tells which attachments a version of a file contains.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes. Also removes the names of the given attachments of the user if they are still stored here, as the current version has them.
+  /// post: /filecloud/attachment/usage
+  ///
+  OpenApiClientRequest filecloudAttachmentUsagePost() {
+    final request = OpenApiClientRequest(
+      'post',
+      '/filecloud/attachment/usage',
+      [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    return request;
+  }
+
+  /// Lists the attachments of the user, no matter in whose files.
+  /// post: /filecloud/attachment/list
+  ///
+  OpenApiClientRequest filecloudAttachmentListPost() {
+    final request = OpenApiClientRequest('post', '/filecloud/attachment/list', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
+  /// Deletes attachments of the user, unless a file still needs them.
+  /// post: /filecloud/attachment/delete
+  ///
+  OpenApiClientRequest filecloudAttachmentDeletePost() {
+    final request = OpenApiClientRequest(
+      'post',
+      '/filecloud/attachment/delete',
+      [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    return request;
+  }
+
+  /// Brings back deleted attachments of the user.
+  /// Also for vaults which are not in AuthPass Cloud, to say that they have these attachments.
+  /// post: /filecloud/attachment/restore
+  ///
+  OpenApiClientRequest filecloudAttachmentRestorePost() {
+    final request = OpenApiClientRequest(
+      'post',
+      '/filecloud/attachment/restore',
       [
         SecurityRequirement(
           schemes: [
@@ -6675,10 +7438,10 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
           request,
           (AuthPassCloud impl) async => impl.filecloudAttachmentPost(
             await request.readBodyBytes(),
-            fileName: paramRequired(
-              name: 'fileName',
-              value: request.headerParameter('fileName'),
-              decode: (value) => paramToString(value),
+            unsaved: paramOpt(
+              name: 'unsaved',
+              value: request.queryParameter('unsaved'),
+              decode: (value) => paramToBool(value),
             ),
             fileToken: paramRequired(
               name: 'fileToken',
@@ -6729,6 +7492,96 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
           request,
           (AuthPassCloud impl) async => impl.filecloudAttachmentUnlinkPost(
             AttachmentTouch.fromJson(await request.readJsonBody()),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/filecloud/attachment/usage',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.filecloudAttachmentUsagePost(
+            AttachmentUsage.fromJson(await request.readJsonBody()),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/filecloud/attachment/list',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.filecloudAttachmentListPost(
+            FilecloudAttachmentListPostSchema.fromJson(
+              await request.readJsonBody(),
+            ),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/filecloud/attachment/delete',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.filecloudAttachmentDeletePost(
+            AttachmentTokens.fromJson(await request.readJsonBody()),
+          ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/filecloud/attachment/restore',
+      'post',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.filecloudAttachmentRestorePost(
+            AttachmentTokens.fromJson(await request.readJsonBody()),
           ),
         );
       },

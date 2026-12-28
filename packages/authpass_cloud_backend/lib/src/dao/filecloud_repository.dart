@@ -13,6 +13,8 @@ import 'package:openapi_base/openapi_base.dart';
 
 final _logger = Logger('authpass.filecloud_repository');
 
+typedef AttachmentReport = ({List<String> missing, List<AttachmentName> names});
+
 class FileCloudRepository({
   required final DatabaseTransaction db,
   required final CryptoService cryptoService,
@@ -142,8 +144,8 @@ class FileCloudRepository({
   Future<String> createAttachment(
     UserEntity user, {
     required Uint8List bytes,
-    required String fileName,
     required String fileToken,
+    bool unsaved = false,
   }) async {
     final file = await _requireFile(
       user,
@@ -154,10 +156,59 @@ class FileCloudRepository({
       db,
       userEntity: user,
       fileId: file.fileId,
-      name: fileName,
       bytes: bytes,
+      unsaved: unsaved,
     );
   }
+
+  /// Returns those of the given attachments which don't exist, and the names
+  /// which the file should remember.
+  Future<AttachmentReport> reportAttachmentUsage(
+    UserEntity user,
+    AttachmentUsage usage,
+  ) async {
+    // The attachments of others can be deleted because of this, so only those
+    // who could also remove them from the file may tell.
+    final file = await _requireFile(
+      user,
+      fileToken: usage.file.fileToken,
+      forWriting: true,
+    );
+    final missing = await db.tables.fileCloud.reportAttachmentUsage(
+      db,
+      userEntity: user,
+      fileId: file.fileId,
+      contentId: usage.versionToken,
+      inUse: usage.inUse,
+      earlierVersions: usage.earlierVersions,
+      remembered: usage.remembered,
+    );
+    final names = await db.tables.fileCloud.handOverAttachmentNames(
+      db,
+      user,
+      fileId: file.fileId,
+      contentId: usage.versionToken,
+      known: [...usage.inUse, ...usage.earlierVersions, ...usage.remembered],
+    );
+    return (missing: missing, names: names);
+  }
+
+  Future<List<AttachmentInfo>> listAttachments(
+    UserEntity user, {
+    required List<String> fileTokens,
+  }) => db.tables.fileCloud.listAttachments(db, user, fileTokens: fileTokens);
+
+  /// Returns the ids of those which are deleted.
+  Future<List<String>> deleteAttachments(
+    UserEntity user,
+    List<String> attachmentIds,
+  ) => db.tables.fileCloud.deleteAttachments(db, user, attachmentIds);
+
+  /// Returns the ids of those which are not deleted any more.
+  Future<List<String>> restoreAttachments(
+    UserEntity user,
+    List<String> attachmentIds,
+  ) => db.tables.fileCloud.restoreAttachments(db, user, attachmentIds);
 
   Future<void> touchAttachment(
     UserEntity user, {

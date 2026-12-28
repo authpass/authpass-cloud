@@ -130,13 +130,13 @@ class UserTable({required final CryptoService cryptoService})
     ''');
   }
 
-  Future<void> migrate23(DatabaseTransactionBase db) async {
+  Future<void> migrate24(DatabaseTransactionBase db) async {
     // Whoever signs out several devices meanwhile locks them in another order.
     await db.execute('LOCK TABLE $_tableAuthToken IN SHARE ROW EXCLUSIVE MODE');
     await hashStoredTokens(db);
   }
 
-  /// The version before migration 23 still runs during an update, and can add a
+  /// The version before migration 24 still runs during an update, and can add a
   /// key as it is.
   Future<void> hashStoredTokens(DatabaseTransactionBase db) => db.execute('''
     UPDATE $_tableAuthToken SET $_columnToken = $_hashOfStoredToken

@@ -139,7 +139,6 @@ void main() {
         db,
         userEntity: uploader,
         fileId: details!.fileId,
-        name: 'foo.bar',
         bytes: utf8.encode('test'),
       );
       await fileCloud.touchAttachment(
@@ -159,5 +158,136 @@ void main() {
     );
     expect(await value('SELECT COUNT(*) FROM filecloud_attachment'), 1);
     expect(await value('SELECT COUNT(*) FROM filecloud_attachment_touch'), 1);
+  });
+
+  group('an attachment', () {
+    late String attachment;
+    late FileInfoDto details;
+
+    setUp(() async {
+      await db.run((db) async {
+        final fileCloud = db.tables.fileCloud;
+        details = (await fileCloud.getFile(db, fileToken: file.fileToken))!;
+        attachment = await fileCloud.insertAttachment(
+          db,
+          userEntity: user,
+          fileId: details.fileId,
+          bytes: utf8.encode('test'),
+        );
+        await db.execute(
+          "UPDATE filecloud_attachment SET created_at = now() - interval '9 days'",
+        );
+      });
+    });
+
+    Future<List<String>> report(
+      DatabaseTransaction db,
+      FileUpdated version, {
+      required bool inUse,
+    }) => db.tables.fileCloud.reportAttachmentUsage(
+      db,
+      userEntity: user,
+      fileId: details.fileId,
+      contentId: version.versionToken,
+      inUse: inUse ? [attachment] : [],
+      earlierVersions: [],
+      remembered: inUse ? [] : [attachment],
+    );
+
+    test('deleted while a vault starts to use it', () async {
+      await db.run((db) => report(db, file, inUse: false));
+      late List<String> deleted;
+      await runDuring(
+        (db) async {
+          final saved = await save(db, 'with the attachment');
+          await report(db, saved, inUse: true);
+        },
+        () async {
+          deleted = await secondDb.run(
+            (db) =>
+                db.tables.fileCloud.deleteAttachments(db, user, [attachment]),
+          );
+        },
+      );
+      expect(deleted, isEmpty);
+      expect(await value('SELECT deleted_at FROM filecloud_attachment'), null);
+    });
+
+    test('used by a vault while it is deleted', () async {
+      await db.run((db) => report(db, file, inUse: false));
+      final saved = await db.run((db) => save(db, 'with the attachment'));
+      // The delete only starts after the version is known, so that it works.
+      await db.run((db) => report(db, saved, inUse: false));
+      await runDuring((db) async {
+        expect(
+          await db.tables.fileCloud.deleteAttachments(db, user, [attachment]),
+          [attachment],
+        );
+      }, () => secondDb.run((db) => report(db, saved, inUse: true)));
+      expect(await value('SELECT deleted_at FROM filecloud_attachment'), null);
+    });
+
+    Future<void> touch(DatabaseTransaction db) =>
+        db.tables.fileCloud.touchAttachment(
+          db,
+          userEntity: user,
+          fileId: details.fileId,
+          attachmentIds: [attachment],
+        );
+
+    test('found by an older app while it is deleted', () async {
+      await db.run((db) async {
+        await report(db, file, inUse: false);
+        await db.execute('DELETE FROM filecloud_attachment_touch');
+        await save(db, 'with the attachment');
+      });
+      late List<String> deleted;
+      await runDuring(touch, () async {
+        deleted = await secondDb.run(
+          (db) => db.tables.fileCloud.deleteAttachments(db, user, [attachment]),
+        );
+      });
+      expect(deleted, isEmpty);
+    });
+
+    test('found by an older app while it is removed for good', () async {
+      await db.run((db) async {
+        await db.tables.fileCloud.unlinkAttachment(
+          db,
+          userEntity: user,
+          fileId: details.fileId,
+          attachmentIds: [attachment],
+        );
+        await db.execute(
+          "UPDATE filecloud_attachment SET deleted_at = now() - interval '31 days'",
+        );
+      });
+      late int removed;
+      await runDuring(touch, () async {
+        removed = await secondDb.run(
+          (db) => db.tables.fileCloud.cleanupAttachments(db),
+        );
+      });
+      expect(removed, 0);
+      expect(await value('SELECT COUNT(*) FROM filecloud_attachment'), 1);
+    });
+
+    test('used by a vault while it is removed for good', () async {
+      await db.run((db) => report(db, file, inUse: false));
+      await db.run(
+        (db) => db.execute(
+          "UPDATE filecloud_attachment SET deleted_at = now() - interval '31 days'",
+        ),
+      );
+      late List<String> missing;
+      await runDuring(
+        (db) async =>
+            expect(await db.tables.fileCloud.cleanupAttachments(db), 1),
+        () async {
+          missing = await secondDb.run((db) => report(db, file, inUse: true));
+        },
+      );
+      expect(missing, [attachment]);
+    });
   });
 }

@@ -387,7 +387,6 @@ void main() {
         final a1 = await endpoint.repository.fileCloud.createAttachment(
           mailbox.user,
           bytes: bytes,
-          fileName: 'attachment.txt',
           fileToken: f2.fileToken,
         );
         await endpoint.repository.fileCloud.touchAttachment(
@@ -398,7 +397,6 @@ void main() {
         final a2 = await endpoint.repository.fileCloud.createAttachment(
           mailbox.user,
           bytes: bytes,
-          fileName: 'attachment.txt',
           fileToken: f2.fileToken,
         );
         await endpoint.repository.fileCloud.touchAttachment(
@@ -417,7 +415,6 @@ void main() {
         final u2a1 = await endpoint.repository.fileCloud.createAttachment(
           mailbox2.user,
           bytes: bytes,
-          fileName: 'attachment.txt',
           fileToken: u2f1.fileToken,
         );
         await endpoint.repository.fileCloud.touchAttachment(

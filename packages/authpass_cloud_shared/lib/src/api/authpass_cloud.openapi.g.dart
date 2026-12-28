@@ -355,6 +355,101 @@ Map<String, dynamic> _$AttachmentTouchToJson(AttachmentTouch instance) =>
       'attachmentTokens': instance.attachmentTokens,
     };
 
+AttachmentTokens _$AttachmentTokensFromJson(Map<String, dynamic> json) =>
+    AttachmentTokens(
+      attachmentTokens: (json['attachmentTokens'] as List<dynamic>)
+          .map((e) => e as String)
+          .toList(),
+    );
+
+Map<String, dynamic> _$AttachmentTokensToJson(AttachmentTokens instance) =>
+    <String, dynamic>{'attachmentTokens': instance.attachmentTokens};
+
+AttachmentUsage _$AttachmentUsageFromJson(Map<String, dynamic> json) =>
+    AttachmentUsage(
+      file: FileId.fromJson(json['file'] as Map<String, dynamic>),
+      versionToken: json['versionToken'] as String,
+      inUse: (json['inUse'] as List<dynamic>).map((e) => e as String).toList(),
+      earlierVersions: (json['earlierVersions'] as List<dynamic>)
+          .map((e) => e as String)
+          .toList(),
+      remembered: (json['remembered'] as List<dynamic>)
+          .map((e) => e as String)
+          .toList(),
+    );
+
+Map<String, dynamic> _$AttachmentUsageToJson(AttachmentUsage instance) =>
+    <String, dynamic>{
+      'file': instance.file,
+      'versionToken': instance.versionToken,
+      'inUse': instance.inUse,
+      'earlierVersions': instance.earlierVersions,
+      'remembered': instance.remembered,
+    };
+
+AttachmentName _$AttachmentNameFromJson(Map<String, dynamic> json) =>
+    AttachmentName(
+      attachmentToken: json['attachmentToken'] as String,
+      name: json['name'] as String,
+    );
+
+Map<String, dynamic> _$AttachmentNameToJson(AttachmentName instance) =>
+    <String, dynamic>{
+      'attachmentToken': instance.attachmentToken,
+      'name': instance.name,
+    };
+
+AttachmentFile _$AttachmentFileFromJson(Map<String, dynamic> json) =>
+    AttachmentFile(
+      fileToken: json['fileToken'] as String?,
+      name: json['name'] as String?,
+      usage: $enumDecode(_$AttachmentFileUsageEnumMap, json['usage']),
+    );
+
+Map<String, dynamic> _$AttachmentFileToJson(AttachmentFile instance) =>
+    <String, dynamic>{
+      'fileToken': ?instance.fileToken,
+      'name': ?instance.name,
+      'usage': _$AttachmentFileUsageEnumMap[instance.usage]!,
+    };
+
+const _$AttachmentFileUsageEnumMap = {
+  AttachmentFileUsage.inUse: 'inUse',
+  AttachmentFileUsage.earlierVersion: 'earlierVersion',
+  AttachmentFileUsage.savedState: 'savedState',
+  AttachmentFileUsage.unknown: 'unknown',
+};
+
+AttachmentInfo _$AttachmentInfoFromJson(Map<String, dynamic> json) =>
+    AttachmentInfo(
+      attachmentToken: json['attachmentToken'] as String,
+      name: json['name'] as String?,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      size: (json['size'] as num).toInt(),
+      seenAt: json['seenAt'] == null
+          ? null
+          : DateTime.parse(json['seenAt'] as String),
+      deletedUntil: json['deletedUntil'] == null
+          ? null
+          : DateTime.parse(json['deletedUntil'] as String),
+      deletable: json['deletable'] as bool,
+      files: (json['files'] as List<dynamic>)
+          .map((e) => AttachmentFile.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$AttachmentInfoToJson(AttachmentInfo instance) =>
+    <String, dynamic>{
+      'attachmentToken': instance.attachmentToken,
+      'name': ?instance.name,
+      'createdAt': instance.createdAt.toIso8601String(),
+      'size': instance.size,
+      'seenAt': ?instance.seenAt?.toIso8601String(),
+      'deletedUntil': ?instance.deletedUntil?.toIso8601String(),
+      'deletable': instance.deletable,
+      'files': instance.files,
+    };
+
 FileTokenInfo _$FileTokenInfoFromJson(Map<String, dynamic> json) =>
     FileTokenInfo(
       fileToken: json['fileToken'] as String,
@@ -606,3 +701,47 @@ _$FilecloudAttachmentPostResponseBody200FromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$FilecloudAttachmentPostResponseBody200ToJson(
   FilecloudAttachmentPostResponseBody200 instance,
 ) => <String, dynamic>{'attachmentToken': instance.attachmentToken};
+
+FilecloudAttachmentUsagePostResponseBody200
+_$FilecloudAttachmentUsagePostResponseBody200FromJson(
+  Map<String, dynamic> json,
+) => FilecloudAttachmentUsagePostResponseBody200(
+  storedNames: (json['storedNames'] as List<dynamic>)
+      .map((e) => AttachmentName.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  missingTokens: (json['missingTokens'] as List<dynamic>)
+      .map((e) => e as String)
+      .toList(),
+);
+
+Map<String, dynamic> _$FilecloudAttachmentUsagePostResponseBody200ToJson(
+  FilecloudAttachmentUsagePostResponseBody200 instance,
+) => <String, dynamic>{
+  'storedNames': instance.storedNames,
+  'missingTokens': instance.missingTokens,
+};
+
+FilecloudAttachmentListPostResponseBody200
+_$FilecloudAttachmentListPostResponseBody200FromJson(
+  Map<String, dynamic> json,
+) => FilecloudAttachmentListPostResponseBody200(
+  attachments: (json['attachments'] as List<dynamic>)
+      .map((e) => AttachmentInfo.fromJson(e as Map<String, dynamic>))
+      .toList(),
+);
+
+Map<String, dynamic> _$FilecloudAttachmentListPostResponseBody200ToJson(
+  FilecloudAttachmentListPostResponseBody200 instance,
+) => <String, dynamic>{'attachments': instance.attachments};
+
+FilecloudAttachmentListPostSchema _$FilecloudAttachmentListPostSchemaFromJson(
+  Map<String, dynamic> json,
+) => FilecloudAttachmentListPostSchema(
+  fileTokens: (json['fileTokens'] as List<dynamic>)
+      .map((e) => e as String)
+      .toList(),
+);
+
+Map<String, dynamic> _$FilecloudAttachmentListPostSchemaToJson(
+  FilecloudAttachmentListPostSchema instance,
+) => <String, dynamic>{'fileTokens': instance.fileTokens};
