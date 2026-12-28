@@ -94,7 +94,8 @@ abstract class EmailServiceImpl extends EmailService {
         ],
         button: 'Sign in here',
         url: url,
-        codeIntro: 'You read it somewhere else? Type this code there:',
+        codeIntro:
+            'You read it somewhere else? Type this code on the other device:',
         code: code,
         outro: [
           'Link and code work once, for 10 minutes. Never tell the code to '
