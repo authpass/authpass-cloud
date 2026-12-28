@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:authpass_cloud_backend/src/cli/serve_command.dart';
 import 'package:authpass_cloud_backend/src/cli/smtpd_command.dart';
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/email_change_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/sent_email_tables.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/sign_in_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/endpoint/authpass_endpoint.dart';
 import 'package:authpass_cloud_backend/src/env/config.dart';
@@ -686,6 +688,10 @@ class _Tables extends Fake implements AuthPassTables {
   final fileCloud = _Files();
   @override
   final sentEmail = _SentEmail();
+  @override
+  final emailChange = _EmailChange();
+  @override
+  final signIn = _SignIn();
 }
 
 class _SentEmail extends Fake implements SentEmailTable {
@@ -734,6 +740,29 @@ class _Email extends Fake implements EmailTable {
     stored = message;
     return ApiUuid.secure();
   }
+}
+
+class _EmailChange extends Fake implements EmailChangeTable {
+  @override
+  Future<List<EmailChangeEntity>> findDue(
+    DatabaseTransactionBase db, {
+    String? address,
+  }) async => [];
+
+  @override
+  Future<bool> stop(
+    DatabaseTransactionBase db,
+    UserEntity user, {
+    Set<String>? deviceIds,
+  }) async => false;
+}
+
+class _SignIn extends Fake implements SignInTable {
+  @override
+  Future<void> deleteAllForUser(
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) async {}
 }
 
 class _User extends Fake implements UserTable {

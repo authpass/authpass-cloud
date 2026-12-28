@@ -205,6 +205,33 @@ Map<String, dynamic> _$UserEmailToJson(UserEmail instance) => <String, dynamic>{
   'confirmedAt': instance.confirmedAt.toIso8601String(),
 };
 
+EmailChange _$EmailChangeFromJson(Map<String, dynamic> json) => EmailChange(
+  address: json['address'] as String,
+  requestedAt: DateTime.parse(json['requestedAt'] as String),
+  changesAt: DateTime.parse(json['changesAt'] as String),
+  system: $enumDecode(_$EmailChangeSystemEnumMap, json['system']),
+  isCurrentDevice: json['isCurrentDevice'] as bool,
+);
+
+Map<String, dynamic> _$EmailChangeToJson(EmailChange instance) =>
+    <String, dynamic>{
+      'address': instance.address,
+      'requestedAt': instance.requestedAt.toIso8601String(),
+      'changesAt': instance.changesAt.toIso8601String(),
+      'system': _$EmailChangeSystemEnumMap[instance.system]!,
+      'isCurrentDevice': instance.isCurrentDevice,
+    };
+
+const _$EmailChangeSystemEnumMap = {
+  EmailChangeSystem.android: 'android',
+  EmailChangeSystem.ios: 'ios',
+  EmailChangeSystem.macos: 'macos',
+  EmailChangeSystem.windows: 'windows',
+  EmailChangeSystem.linux: 'linux',
+  EmailChangeSystem.web: 'web',
+  EmailChangeSystem.unknown: 'unknown',
+};
+
 UserInfo _$UserInfoFromJson(Map<String, dynamic> json) => UserInfo(
   id: _$JsonConverterFromJson<String, ApiUuid>(
     json['id'],
@@ -213,6 +240,9 @@ UserInfo _$UserInfoFromJson(Map<String, dynamic> json) => UserInfo(
   emails: (json['emails'] as List<dynamic>)
       .map((e) => UserEmail.fromJson(e as Map<String, dynamic>))
       .toList(),
+  emailChange: json['emailChange'] == null
+      ? null
+      : EmailChange.fromJson(json['emailChange'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$UserInfoToJson(UserInfo instance) => <String, dynamic>{
@@ -221,6 +251,7 @@ Map<String, dynamic> _$UserInfoToJson(UserInfo instance) => <String, dynamic>{
     const ApiUuidJsonConverter().toJson,
   ),
   'emails': instance.emails,
+  'emailChange': ?instance.emailChange,
 };
 
 Value? _$JsonConverterFromJson<Json, Value>(
@@ -232,6 +263,99 @@ Json? _$JsonConverterToJson<Json, Value>(
   Value? value,
   Json? Function(Value value) toJson,
 ) => value == null ? null : toJson(value);
+
+AccountCodeRequest _$AccountCodeRequestFromJson(Map<String, dynamic> json) =>
+    AccountCodeRequest(
+      purpose: $enumDecode(_$AccountCodeRequestPurposeEnumMap, json['purpose']),
+      secret: json['secret'] as String?,
+    );
+
+Map<String, dynamic> _$AccountCodeRequestToJson(AccountCodeRequest instance) =>
+    <String, dynamic>{
+      'purpose': _$AccountCodeRequestPurposeEnumMap[instance.purpose]!,
+      'secret': ?instance.secret,
+    };
+
+const _$AccountCodeRequestPurposeEnumMap = {
+  AccountCodeRequestPurpose.changeEmail: 'changeEmail',
+};
+
+AccountCodeSent _$AccountCodeSentFromJson(Map<String, dynamic> json) =>
+    AccountCodeSent(
+      secret: json['secret'] as String,
+      codeLength: (json['codeLength'] as num).toInt(),
+      expiresInSeconds: (json['expiresInSeconds'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$AccountCodeSentToJson(AccountCodeSent instance) =>
+    <String, dynamic>{
+      'secret': instance.secret,
+      'codeLength': instance.codeLength,
+      'expiresInSeconds': instance.expiresInSeconds,
+    };
+
+EmailChangeRequest _$EmailChangeRequestFromJson(Map<String, dynamic> json) =>
+    EmailChangeRequest(
+      email: json['email'] as String,
+      secret: json['secret'] as String?,
+    );
+
+Map<String, dynamic> _$EmailChangeRequestToJson(EmailChangeRequest instance) =>
+    <String, dynamic>{'email': instance.email, 'secret': ?instance.secret};
+
+EmailAddressRefused _$EmailAddressRefusedFromJson(Map<String, dynamic> json) =>
+    EmailAddressRefused(
+      reason: $enumDecode(_$EmailAddressRefusedReasonEnumMap, json['reason']),
+    );
+
+Map<String, dynamic> _$EmailAddressRefusedToJson(
+  EmailAddressRefused instance,
+) => <String, dynamic>{
+  'reason': _$EmailAddressRefusedReasonEnumMap[instance.reason]!,
+};
+
+const _$EmailAddressRefusedReasonEnumMap = {
+  EmailAddressRefusedReason.ownAddress: 'ownAddress',
+  EmailAddressRefusedReason.currentAddress: 'currentAddress',
+};
+
+EmailChangeCodes _$EmailChangeCodesFromJson(Map<String, dynamic> json) =>
+    EmailChangeCodes(
+      secret: json['secret'] as String,
+      code: json['code'] as String,
+      currentSecret: json['currentSecret'] as String?,
+      currentCode: json['currentCode'] as String?,
+    );
+
+Map<String, dynamic> _$EmailChangeCodesToJson(EmailChangeCodes instance) =>
+    <String, dynamic>{
+      'secret': instance.secret,
+      'code': instance.code,
+      'currentSecret': ?instance.currentSecret,
+      'currentCode': ?instance.currentCode,
+    };
+
+EmailChangeRefused _$EmailChangeRefusedFromJson(Map<String, dynamic> json) =>
+    EmailChangeRefused(
+      reason: $enumDecode(_$EmailChangeRefusedReasonEnumMap, json['reason']),
+      isCurrentAddress: json['isCurrentAddress'] as bool,
+      triesLeft: (json['triesLeft'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$EmailChangeRefusedToJson(EmailChangeRefused instance) =>
+    <String, dynamic>{
+      'reason': _$EmailChangeRefusedReasonEnumMap[instance.reason]!,
+      'isCurrentAddress': instance.isCurrentAddress,
+      'triesLeft': instance.triesLeft,
+    };
+
+const _$EmailChangeRefusedReasonEnumMap = {
+  EmailChangeRefusedReason.wrongCode: 'wrongCode',
+  EmailChangeRefusedReason.expired: 'expired',
+  EmailChangeRefusedReason.ended: 'ended',
+  EmailChangeRefusedReason.deviceWithoutCode: 'deviceWithoutCode',
+  EmailChangeRefusedReason.addressInUse: 'addressInUse',
+};
 
 UserDevice _$UserDeviceFromJson(Map<String, dynamic> json) => UserDevice(
   id: const ApiUuidJsonConverter().fromJson(json['id'] as String),
@@ -551,6 +675,14 @@ Map<String, dynamic> _$FileTokenInfoToJson(FileTokenInfo instance) =>
       'label': instance.label,
       'readOnly': instance.readOnly,
     };
+
+UserEmailChangeStopPostSchema _$UserEmailChangeStopPostSchemaFromJson(
+  Map<String, dynamic> json,
+) => UserEmailChangeStopPostSchema(token: json['token'] as String);
+
+Map<String, dynamic> _$UserEmailChangeStopPostSchemaToJson(
+  UserEmailChangeStopPostSchema instance,
+) => <String, dynamic>{'token': instance.token};
 
 UserDeviceEndPostSchema _$UserDeviceEndPostSchemaFromJson(
   Map<String, dynamic> json,

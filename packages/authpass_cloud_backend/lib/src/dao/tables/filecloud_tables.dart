@@ -1222,6 +1222,18 @@ class FileCloudTable({required final CryptoService cryptoService})
     );
   }
 
+  /// Whether [user] has a vault or an attachment, also a deleted one.
+  Future<bool> hasFiles(DatabaseTransactionBase db, UserEntity user) => db
+      .query(
+        '''
+        SELECT EXISTS (SELECT 1 FROM $tableFile WHERE $columnUserId = @userId)
+          OR EXISTS (SELECT 1 FROM $tableAttachment WHERE $columnUserId = @userId)
+        ''',
+        values: {'userId': user.id},
+      )
+      .single
+      .then((row) => row[0] as bool);
+
   Future<DbUpdateTracker> deleteAllForUser(
     DatabaseTransactionBase db,
     UserEntity user,

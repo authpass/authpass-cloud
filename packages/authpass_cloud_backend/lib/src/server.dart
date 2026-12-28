@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
+import 'package:authpass_cloud_backend/src/dao/email_change_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/email_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/filecloud_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/user_repository.dart';
@@ -171,6 +172,15 @@ class Server extends BackendServer {
         if (ended > 0) {
           _logger.info('Signed out $ended devices which are not used.');
         }
+        final changes = await databaseAccess
+            .run((db) => db.tables.emailChange.findDue(db))
+            .timeout(_cleanupTimeout);
+        for (final change in changes) {
+          // Each on its own, as they lock several accounts.
+          await databaseAccess
+              .run((db) => EmailChangeRepository(db).finish(change))
+              .timeout(_cleanupTimeout);
+        }
       } finally {
         await databaseAccess.dispose();
       }
@@ -203,6 +213,8 @@ class RepositoryProviderImpl(
     cryptoService: serviceProvider.cryptoService,
     env: serviceProvider.env,
   );
+  @override
+  late final EmailChangeRepository emailChange = EmailChangeRepository(db);
   @override
   late final UserRepository user = UserRepository(db);
   @override

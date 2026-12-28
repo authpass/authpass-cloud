@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
+import 'package:authpass_cloud_backend/src/dao/email_change_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/email_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/filecloud_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/system_dao.dart';
@@ -28,6 +29,7 @@ import 'package:smtpd/smtpd.dart';
 final _logger = Logger('authpass.endpoint');
 
 abstract class RepositoryProvider {
+  EmailChangeRepository get emailChange;
   UserRepository get user;
   EmailRepository get email;
   WebsiteRepository get website;
@@ -167,9 +169,13 @@ class AuthPassCloudImpl(
       request.headerParameter(HttpHeaders.userAgentHeader).firstOrNull ??
       'unknown';
 
+  /// Emails show a code in groups.
+  static String _withoutSpaces(String code) =>
+      code.replaceAll(RegExp(r'\s'), '');
+
   @override
   Future<UserSigninCodePostResponse> userSigninCodePost(SignInCode body) async {
-    final code = body.code.replaceAll(RegExp(r'\s'), '');
+    final code = _withoutSpaces(body.code);
     // Refusing it must not undo the count.
     final (:state, :triesLeft) = await serviceProvider.inOwnTransaction(
       (db) => db.tables.signIn.check(db, secret: body.secret, code: code),
@@ -270,6 +276,223 @@ class AuthPassCloudImpl(
         device: deviceName(userAgent, language),
         language: language,
       ),
+    );
+  }
+
+  @override
+  Future<UserCodePostResponse> userCodePost(AccountCodeRequest body) async {
+    final token = await _requireAuthToken();
+    final email = await repository.user.findAddress(token.user);
+    final nextAt = await serviceProvider.inOwnTransaction(
+      (db) => _countEmail(db, _env, email, _senderHash()),
+    );
+    if (nextAt != null) {
+      return UserCodePostResponse.response429(
+        EmailLimitReached(nextAt: nextAt),
+      );
+    }
+    final request = await repository.emailChange.startCurrentAddress(
+      token.user,
+      email,
+      purpose: switch (body.purpose) {
+        AccountCodeRequestPurpose.changeEmail => CodePurpose.changeAddress,
+      },
+      secret: body.secret,
+    );
+    await serviceProvider.emailService.sendChangeAddressCode(
+      email,
+      code: request.code,
+      device: deviceName(token.userAgent, _language),
+      language: _language,
+    );
+    return UserCodePostResponse.response200(_codeSent(request));
+  }
+
+  static AccountCodeSent _codeSent(SignInRequestEntity request) =>
+      AccountCodeSent(
+        secret: request.secret,
+        codeLength: request.code.length,
+        expiresInSeconds: SignInTable.lifetime.inSeconds,
+      );
+
+  @override
+  Future<UserEmailChangePostResponse> userEmailChangePost(
+    EmailChangeRequest body,
+  ) async {
+    final token = await _requireAuthToken();
+    final email = body.email.trim().toLowerCase();
+    if (!isEmailAddress(email)) {
+      return UserEmailChangePostResponse.response400();
+    }
+    final refused = _isOwnAddress(email)
+        ? EmailAddressRefusedReason.ownAddress
+        : email == await repository.user.findAddress(token.user)
+        ? EmailAddressRefusedReason.currentAddress
+        : null;
+    if (refused != null) {
+      return UserEmailChangePostResponse.response403(
+        EmailAddressRefused(reason: refused),
+      );
+    }
+    final nextAt = await serviceProvider.inOwnTransaction(
+      (db) => _countEmail(db, _env, email, _senderHash()),
+    );
+    if (nextAt != null) {
+      return UserEmailChangePostResponse.response429(
+        EmailLimitReached(nextAt: nextAt),
+      );
+    }
+    final started = await repository.emailChange.startNewAddress(
+      token.user,
+      email,
+      secret: body.secret,
+    );
+    final request = started.request;
+    if (request == null) {
+      return UserEmailChangePostResponse.response429(
+        EmailLimitReached(nextAt: _nextFullHour(started.nextAt!)),
+      );
+    }
+    // Whether it has an account already is told only after its code.
+    await serviceProvider.emailService.sendNewAddressCode(
+      email,
+      code: request.code,
+      device: deviceName(token.userAgent, _language),
+      language: _language,
+    );
+    return UserEmailChangePostResponse.response200(_codeSent(request));
+  }
+
+  @override
+  Future<UserEmailChangeConfirmPostResponse> userEmailChangeConfirmPost(
+    EmailChangeCodes body,
+  ) async {
+    final token = await _requireAuthToken();
+    UserEmailChangeConfirmPostResponse refuse(
+      EmailChangeRefusedReason reason, {
+      bool isCurrentAddress = false,
+      int triesLeft = 0,
+    }) {
+      _logger.warning('New address refused (${reason.name}).');
+      return UserEmailChangeConfirmPostResponse.response403(
+        EmailChangeRefused(
+          reason: reason,
+          isCurrentAddress: isCurrentAddress,
+          triesLeft: triesLeft,
+        ),
+      );
+    }
+
+    final newCode = (secret: body.secret, code: _withoutSpaces(body.code));
+    final currentCode = switch ((body.currentSecret, body.currentCode)) {
+      (final secret?, final code?) => (
+        secret: secret,
+        code: _withoutSpaces(code),
+      ),
+      _ => null,
+    };
+    if (currentCode == null && !token.withCode) {
+      return refuse(EmailChangeRefusedReason.deviceWithoutCode);
+    }
+    for (final (code, purpose) in [
+      (newCode, CodePurpose.newAddress),
+      if (currentCode != null) ...[(currentCode, CodePurpose.changeAddress)],
+    ]) {
+      // Refusing it must not undo the count.
+      final (:state, :triesLeft) = await serviceProvider.inOwnTransaction(
+        (db) => db.tables.signIn.check(
+          db,
+          secret: code.secret,
+          code: code.code,
+          purpose: purpose,
+          user: token.user,
+        ),
+      );
+      if (state != SignInState.right) {
+        return refuse(
+          switch (state) {
+            SignInState.wrongCode => EmailChangeRefusedReason.wrongCode,
+            SignInState.expired => EmailChangeRefusedReason.expired,
+            SignInState.ended ||
+            SignInState.right => EmailChangeRefusedReason.ended,
+          },
+          isCurrentAddress: purpose == CodePurpose.changeAddress,
+          triesLeft: triesLeft,
+        );
+      }
+    }
+    switch (await repository.emailChange.confirm(
+      token,
+      newCode: newCode,
+      currentCode: currentCode,
+    )) {
+      case EmailChangeOutdated(:final isCurrentAddress):
+        return refuse(
+          EmailChangeRefusedReason.ended,
+          isCurrentAddress: isCurrentAddress,
+        );
+      case EmailAddressInUse():
+        return refuse(EmailChangeRefusedReason.addressInUse);
+      case EmailChangeWaits(:final change, :final stopToken):
+        // If this fails, nothing waits. The same codes still work then.
+        await serviceProvider.emailService.sendEmailChangeWaits(
+          stopToken.email.emailAddress,
+          AuthPassCloudUrlResolve()
+              .userEmailChangeStopGet(token: stopToken.token)
+              .resolveUri(_env.baseUri)
+              .toString(),
+          newAddress: shortenAddress(change.address),
+          changesAt: change.changesAt,
+          device: deviceName(change.userAgent, _language),
+          language: _language,
+        );
+      case EmailChanged():
+        break;
+    }
+    return UserEmailChangeConfirmPostResponse.response200(
+      await repository.user.findUserInfo(authToken: token),
+    );
+  }
+
+  @override
+  Future<UserEmailChangeCancelPostResponse> userEmailChangeCancelPost() async {
+    final token = await _requireAuthToken();
+    await repository.emailChange.stop(token.user);
+    return UserEmailChangeCancelPostResponse.response200();
+  }
+
+  @override
+  Future<UserEmailChangeStopGetResponse> userEmailChangeStopGet({
+    required String token,
+  }) async {
+    final state = await repository.user.findEmailTokenState(
+      token,
+      EmailTokenPurpose.stopEmailChange,
+    );
+    if (state != EmailTokenState.valid) {
+      return UserEmailChangeStopGetResponse.response400(
+        stopEmailChangeError(state, _language),
+      );
+    }
+    return UserEmailChangeStopGetResponse.response200(
+      stopEmailChangePage(token, language: _language),
+    );
+  }
+
+  @override
+  Future<UserEmailChangeStopPostResponse> userEmailChangeStopPost(
+    UserEmailChangeStopPostSchema body,
+  ) async {
+    final state = await repository.user.stopEmailChangeForEmailToken(
+      body.token,
+    );
+    if (state != EmailTokenState.valid) {
+      return UserEmailChangeStopPostResponse.response400(
+        stopEmailChangeError(state, _language),
+      );
+    }
+    return UserEmailChangeStopPostResponse.response200(
+      stopEmailChangeSuccessPage(_language),
     );
   }
 
@@ -1005,7 +1228,11 @@ class AuthPassCloudImpl(
       return null;
     }
     _logger.warning('Email not sent, as there were too many.');
-    final utc = nextAt.toUtc();
+    return _nextFullHour(nextAt);
+  }
+
+  static DateTime _nextFullHour(DateTime time) {
+    final utc = time.toUtc();
     return DateTime.utc(utc.year, utc.month, utc.day, utc.hour + 1);
   }
 

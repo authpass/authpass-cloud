@@ -37,6 +37,33 @@ abstract class EmailService {
     required String device,
     required Language language,
   });
+
+  /// The [code] with which the [recipient] becomes the address of an account.
+  Future<void> sendNewAddressCode(
+    String recipient, {
+    required String code,
+    required String device,
+    required Language language,
+  });
+
+  /// The [code] with which the account of the [recipient] gets another address.
+  Future<void> sendChangeAddressCode(
+    String recipient, {
+    required String code,
+    required String device,
+    required Language language,
+  });
+
+  /// Tells that the account gets [newAddress] on the day of [changesAt]. The
+  /// page at [url] stops that.
+  Future<void> sendEmailChangeWaits(
+    String recipient,
+    String url, {
+    required String newAddress,
+    required DateTime changesAt,
+    required String device,
+    required Language language,
+  });
   Future<void> sendEmailConfirmationForUserDeleteToken(
     String recipient,
     String url,
@@ -138,6 +165,154 @@ abstract class EmailServiceImpl extends EmailService {
                 'kommt hinein.',
           ],
         ),
+      ),
+    );
+  }
+
+  static String _typeThere(Language language) => language.pick(
+    en: 'Was this you? Type this code there:',
+    de: 'Warst du das? Dann gib dort diesen Code ein:',
+  );
+
+  static String _onlyOnce(Language language) => language.pick(
+    en:
+        'It works once, for 10 minutes. Never tell it to anybody. Nobody from '
+        'AuthPass will ask you for it.',
+    de:
+        'Er funktioniert nur einmal, 10 Minuten lang. Gib ihn nie weiter. '
+        'Niemand von AuthPass fragt dich danach.',
+  );
+
+  @override
+  Future<void> sendNewAddressCode(
+    String recipient, {
+    required String code,
+    required String device,
+    required Language language,
+  }) async {
+    await sendEmail(
+      recipient: recipient,
+      email: EmailText(
+        language: language,
+        subject: language.pick(
+          en: 'A new address for an AuthPass Cloud account',
+          de: 'Eine neue Adresse für ein AuthPass-Cloud-Konto',
+        ),
+        intro: [
+          language.pick(
+            en:
+                '$device asked to use this address for an AuthPass Cloud '
+                'account.',
+            de:
+                '$device möchte diese Adresse für ein AuthPass-Cloud-Konto '
+                'verwenden.',
+          ),
+        ],
+        codeIntro: _typeThere(language),
+        code: code,
+        outro: [
+          _onlyOnce(language),
+          language.pick(
+            en: 'Not you? Ignore this email, and nothing happens.',
+            de:
+                'Das warst nicht du? Dann ignoriere diese E-Mail, und nichts '
+                'passiert.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<void> sendChangeAddressCode(
+    String recipient, {
+    required String code,
+    required String device,
+    required Language language,
+  }) async {
+    await sendEmail(
+      recipient: recipient,
+      email: EmailText(
+        language: language,
+        subject: language.pick(
+          en: 'Change the address of your AuthPass Cloud account',
+          de: 'Adresse deines AuthPass-Cloud-Kontos ändern',
+        ),
+        intro: [
+          language.pick(
+            en:
+                '$device asked to change the address of your AuthPass Cloud '
+                'account.',
+            de:
+                '$device möchte die Adresse deines AuthPass-Cloud-Kontos '
+                'ändern.',
+          ),
+        ],
+        codeIntro: _typeThere(language),
+        code: code,
+        outro: [
+          _onlyOnce(language),
+          language.pick(
+            en:
+                'Not you? Then keep the code to yourself. That device is signed '
+                'in to your account. Sign it out in AuthPass, in the settings '
+                'of AuthPass Cloud.',
+            de:
+                'Das warst nicht du? Dann behalte den Code für dich. Das Gerät '
+                'ist bei deinem Konto angemeldet. Melde es in AuthPass ab, in '
+                'den Einstellungen von AuthPass Cloud.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<void> sendEmailChangeWaits(
+    String recipient,
+    String url, {
+    required String newAddress,
+    required DateTime changesAt,
+    required String device,
+    required Language language,
+  }) async {
+    final day = language.day(changesAt.toUtc());
+    await sendEmail(
+      recipient: recipient,
+      email: EmailText(
+        language: language,
+        subject: language.pick(
+          en: 'The address of your AuthPass Cloud account will change',
+          de: 'Die Adresse deines AuthPass-Cloud-Kontos wird geändert',
+        ),
+        intro: language.pick(
+          en: [
+            '$device asked to change the address of your account to '
+                '$newAddress. It did not confirm that with a code from this '
+                'mailbox. So it only happens on $day.',
+            'That was you? Then there is nothing to do.',
+            'That wasn’t you? Stop it here. Then sign out that device in '
+                'AuthPass, in the settings of AuthPass Cloud.',
+          ],
+          de: [
+            '$device möchte die Adresse deines Kontos auf $newAddress ändern. '
+                'Das wurde nicht mit einem Code aus diesem Postfach bestätigt. '
+                'Darum passiert es erst am $day.',
+            'Das warst du? Dann ist nichts zu tun.',
+            'Das warst nicht du? Dann stoppe es hier. Melde danach das Gerät '
+                'in AuthPass ab, in den Einstellungen von AuthPass Cloud.',
+          ],
+        ),
+        button: language.pick(en: 'Stop it', de: 'Stoppen'),
+        url: url,
+        outro: [
+          language.pick(
+            en: 'The button opens a page of AuthPass Cloud, which asks again.',
+            de:
+                'Der Knopf öffnet eine Seite von AuthPass Cloud, die noch '
+                'einmal fragt.',
+          ),
+        ],
       ),
     );
   }

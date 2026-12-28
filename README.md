@@ -51,6 +51,20 @@ which the proxy has to send here, too. Older versions of AuthPass use
 `/check/status` has `signIn.isUnusual`, which monitoring should warn about: within
 24 hours, 10 or more addresses had three or more wrong codes each.
 
+## Changing the address of an account
+
+`POST /user/email/change` sends a code to the new address, and `POST /user/code`
+one to the current address. `POST /user/email/change/confirm` takes both, and the
+address changes at once.
+
+Without the code from the current address, it changes after three days. Only a
+device which signed in with a code can ask for that. The current address gets an
+email with a link to stop it, and so can every device of the account. Until then,
+`GET /user` has the new address in `emailChange` and still the current one in
+`emails`, as older versions of AuthPass expect only one there.
+
+An account can ask for five new addresses a day.
+
 ## Backend CI and releases
 
 Pull requests and branch pushes (except `track-schema`) run the PostgreSQL

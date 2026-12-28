@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:crypto/crypto.dart';
 import 'package:postgres_utils/postgres_utils.dart';
@@ -15,6 +16,17 @@ enum SignInState {
 
   /// Used, replaced, tried too often, or never known.
   ended,
+}
+
+/// What a code is for. It works for nothing else. The names are stored.
+enum CodePurpose {
+  signIn,
+
+  /// Goes to an address which an account wants to have.
+  newAddress,
+
+  /// Goes to the address of the account, before it changes.
+  changeAddress,
 }
 
 /// Somebody who waits for a code from an email. Whoever asks gets a secret, and
@@ -35,6 +47,10 @@ class SignInTable({required final CryptoService cryptoService})
   static const _columnWrongTries = 'wrong_tries';
   static const _columnExpiresAt = 'expires_at';
   static const _columnEndedAt = 'ended_at';
+  static const _columnPurpose = 'purpose';
+
+  /// Who asked. Null for signing in, as nobody knows that yet.
+  static const _columnUserId = UserTable.columnUserId;
 
   static const _tableWrongTries = 'sign_in_wrong_tries';
   static const _columnLastAt = 'last_at';
@@ -53,6 +69,9 @@ class SignInTable({required final CryptoService cryptoService})
 
   /// How long a request is kept to be counted, without address and code.
   static const _window = "INTERVAL '1 day'";
+
+  /// For how many new addresses an account can ask for a code within [_window].
+  static const newAddressesPerAccount = 5;
 
   /// If there are so many addresses with so many wrong codes, somebody is
   /// guessing.
@@ -91,6 +110,17 @@ class SignInTable({required final CryptoService cryptoService})
     ''');
   }
 
+  Future<void> migrate27(DatabaseTransactionBase db) async {
+    // The default stays, as the previous version still runs during an update.
+    await db.execute('''
+    ALTER TABLE $_tableSignIn
+      ADD COLUMN $_columnPurpose VARCHAR
+        NOT NULL DEFAULT '${CodePurpose.signIn.name}',
+      ADD COLUMN $_columnUserId uuid NULL
+        REFERENCES ${UserTable.tableUser} ($columnId);
+    ''');
+  }
+
   static String _hash(String value) =>
       sha256.convert(utf8.encode(value)).toString();
 
@@ -105,11 +135,14 @@ class SignInTable({required final CryptoService cryptoService})
     );
   }
 
-  /// Makes a code for [email], and a secret for whoever asked.
+  /// Makes a code for [email], and a secret for whoever asked. That is [user],
+  /// unless it is for signing in.
   Future<SignInRequestEntity> insert(
     DatabaseTransactionBase db,
-    String email,
-  ) async {
+    String email, {
+    CodePurpose purpose = CodePurpose.signIn,
+    UserEntity? user,
+  }) async {
     final request = SignInRequestEntity(
       secret: cryptoService.createSecureToken(type: TokenType.emailConfirm),
       linkId: cryptoService.createSecureToken(
@@ -123,8 +156,10 @@ class SignInTable({required final CryptoService cryptoService})
     await db.execute(
       '''
       INSERT INTO $_tableSignIn ($_columnSecretHash, $_columnLinkId,
-        $_columnEmailHash, $_columnEmailAddress, $_columnCode, $_columnExpiresAt)
-      VALUES (@secretHash, @linkId, @emailHash, @email, @code, $_newExpiry)
+        $_columnEmailHash, $_columnEmailAddress, $_columnCode, $_columnExpiresAt,
+        $_columnPurpose, $_columnUserId)
+      VALUES (@secretHash, @linkId, @emailHash, @email, @code, $_newExpiry,
+        @purpose, @userId)
       ''',
       values: {
         'secretHash': _hash(request.secret),
@@ -132,6 +167,8 @@ class SignInTable({required final CryptoService cryptoService})
         'emailHash': _emailHash(email),
         'email': email.toLowerCase(),
         'code': request.code,
+        'purpose': purpose.name,
+        'userId': user?.id,
       },
     );
     return request;
@@ -151,22 +188,49 @@ class SignInTable({required final CryptoService cryptoService})
     return tries != null && tries >= triesBeforeLongCode;
   }
 
+  /// Whether [user] asked for too many new addresses. Then returns when that is
+  /// possible again. Lock the user before, or requests which arrive together
+  /// don't see each other.
+  Future<DateTime?> nextNewAddressAt(
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) => db
+      .query(
+        '''
+        SELECT $columnCreatedAt + $_window FROM $_tableSignIn
+        WHERE $_columnUserId = @userId AND $_columnPurpose = @purpose
+          AND $columnCreatedAt > CURRENT_TIMESTAMP - $_window
+        ORDER BY $columnCreatedAt DESC
+        OFFSET ${newAddressesPerAccount - 1} LIMIT 1
+        ''',
+        values: {'userId': user.id, 'purpose': CodePurpose.newAddress.name},
+      )
+      .singleOrNull((row) => row[0] as DateTime);
+
   /// Gives the request with this [secret] its full time again, if it still waits
   /// for a code to [email]. Otherwise ends it and returns null.
   Future<SignInRequestEntity?> renewOrEnd(
     DatabaseTransactionBase db,
     String secret,
-    String email,
-  ) async {
+    String email, {
+    CodePurpose purpose = CodePurpose.signIn,
+    UserEntity? user,
+  }) async {
     final renewed = await db
         .query(
           '''
           UPDATE $_tableSignIn SET $_columnExpiresAt = $_newExpiry
           WHERE $_columnSecretHash = @secretHash AND $_works
-            AND $_columnEmailAddress = @email
+            AND $_columnEmailAddress = @email AND $_columnPurpose = @purpose
+            AND $_columnUserId IS NOT DISTINCT FROM @userId::uuid
           RETURNING $_columnLinkId, $_columnCode
           ''',
-          values: {'secretHash': _hash(secret), 'email': email.toLowerCase()},
+          values: {
+            'secretHash': _hash(secret),
+            'email': email.toLowerCase(),
+            'purpose': purpose.name,
+            'userId': user?.id,
+          },
         )
         .singleOrNull(
           (row) => SignInRequestEntity(
@@ -202,6 +266,8 @@ class SignInTable({required final CryptoService cryptoService})
     DatabaseTransactionBase db, {
     required String secret,
     required String code,
+    CodePurpose purpose = CodePurpose.signIn,
+    UserEntity? user,
   }) async {
     final secretHash = _hash(secret);
     // Tries which arrive together wait for each other here.
@@ -211,10 +277,16 @@ class SignInTable({required final CryptoService cryptoService})
           SELECT $_columnCode, $_columnEmailHash, $_columnWrongTries,
             $_columnEndedAt IS NULL,
             $_columnExpiresAt > CURRENT_TIMESTAMP
-          FROM $_tableSignIn WHERE $_columnSecretHash = @secretHash
+          FROM $_tableSignIn
+          WHERE $_columnSecretHash = @secretHash AND $_columnPurpose = @purpose
+            AND $_columnUserId IS NOT DISTINCT FROM @userId::uuid
           FOR UPDATE
           ''',
-          values: {'secretHash': secretHash},
+          values: {
+            'secretHash': secretHash,
+            'purpose': purpose.name,
+            'userId': user?.id,
+          },
         )
         .singleOrNull(
           (row) => (
@@ -266,6 +338,8 @@ class SignInTable({required final CryptoService cryptoService})
     DatabaseTransactionBase db, {
     required String secret,
     required String code,
+    CodePurpose purpose = CodePurpose.signIn,
+    UserEntity? user,
   }) => db
       .query(
         '''
@@ -274,15 +348,28 @@ class SignInTable({required final CryptoService cryptoService})
         FROM (
           SELECT $_columnSecretHash, $_columnEmailAddress FROM $_tableSignIn
           WHERE $_columnSecretHash = @secretHash AND $_works
-            AND $_columnCode = @code
+            AND $_columnCode = @code AND $_columnPurpose = @purpose
+            AND $_columnUserId IS NOT DISTINCT FROM @userId::uuid
           FOR UPDATE
         ) waiting
         WHERE s.$_columnSecretHash = waiting.$_columnSecretHash
         RETURNING waiting.$_columnEmailAddress
         ''',
-        values: {'secretHash': _hash(secret), 'code': code},
+        values: {
+          'secretHash': _hash(secret),
+          'code': code,
+          'purpose': purpose.name,
+          'userId': user?.id,
+        },
       )
       .singleOrNull((row) => row[0] as String);
+
+  /// Forgets what [user] asked for. For deleting the account.
+  Future<void> deleteAllForUser(DatabaseTransactionBase db, UserEntity user) =>
+      db.execute(
+        'DELETE FROM $_tableSignIn WHERE $_columnUserId = @userId',
+        values: {'userId': user.id},
+      );
 
   /// Somebody signed in with this address.
   Future<void> forgetWrongTries(DatabaseTransactionBase db, String email) =>
@@ -337,7 +424,8 @@ class SignInRequestEntity({
   /// Only for the device which asked.
   required final String secret,
 
-  /// Tells which email a link is from. It isn't secret.
+  /// Tells which email a link is from. It isn't secret. Only signing in has a
+  /// link.
   required final String linkId,
 
   /// Only for the email.

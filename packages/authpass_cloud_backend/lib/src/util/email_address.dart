@@ -7,3 +7,7 @@ final _emailAddress = RegExp(
 /// whether it exists.
 bool isEmailAddress(String value) =>
     value.length <= 254 && _emailAddress.hasMatch(value);
+
+/// Enough of [address] to recognize the own one, for example `a…@example.org`.
+String shortenAddress(String address) =>
+    '${address.substring(0, 1)}…${address.substring(address.lastIndexOf('@'))}';
