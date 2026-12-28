@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:authpass_cloud_backend/src/util/language.dart';
+
 /// An email with one button, and maybe a code, as plain text and as HTML. It
 /// loads nothing.
 class EmailText({
@@ -18,9 +20,15 @@ class EmailText({
 
   /// At the end.
   required final List<String> outro,
+  final Language language = Language.en,
 }) {
-  static const _hello = 'Hello,';
-  static const _team = 'Your AuthPass team';
+  String get _hello => language.pick(en: 'Hello,', de: 'Hallo,');
+  String get _team =>
+      language.pick(en: 'Your AuthPass team', de: 'Dein AuthPass-Team');
+  String get _ifButtonFails => language.pick(
+    en: 'If the button does nothing, open this address:',
+    de: 'Falls der Knopf nichts tut, öffne diese Adresse:',
+  );
 
   /// Leaves slashes as they are, so an address stays readable for programs.
   static const _escape = HtmlEscape(
@@ -59,7 +67,7 @@ class EmailText({
     ].join('\n');
     return '''
 <!DOCTYPE html>
-<html lang="en">
+<html lang="${language.name}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,7 +80,7 @@ ${intro.map(paragraph).join('\n')}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr><td bgcolor="#4b52ae" style="padding:14px 24px;border-radius:12px"><a href="$link" style="color:#ffffff;font-weight:bold;text-decoration:none">${_escape.convert(button)}</a></td></tr></table>
 $belowButton
 ${paragraph(_team)}
-<p style="margin:0;font-size:13px">If the button does nothing, open this address:<br><a href="$link" style="word-break:break-all">$link</a></p>
+<p style="margin:0;font-size:13px">$_ifButtonFails<br><a href="$link" style="word-break:break-all">$link</a></p>
 </div>
 </body>
 </html>

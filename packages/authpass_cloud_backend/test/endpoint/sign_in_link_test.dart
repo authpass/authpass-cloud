@@ -61,6 +61,16 @@ void main() {
     expect(page.body, isNot(contains('http')));
   });
 
+  serverTest('the page goes by the language of the browser', (server) async {
+    final page = await server.get(
+      '/signin',
+      headers: {'accept-language': 'de-AT,de;q=0.9,en;q=0.8'},
+    );
+    expect(page.headers['vary'], 'Accept-Language');
+    expect(page.body, contains('<html lang="de">'));
+    expect(page.body, contains('Gib diesen Code auf dem Gerät ein'));
+  });
+
   serverTest('the files for Android and iPhone name AuthPass', (server) async {
     final android = await server.get('/.well-known/assetlinks.json');
     expect(android.headers['content-type'], 'application/json');

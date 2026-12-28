@@ -148,6 +148,63 @@ void main() {
     expect((await server.get('/user', authToken: done.authToken)).status, 401);
   });
 
+  _signInTest('emails are in the language of AuthPass', (server) async {
+    const headers = {'user-agent': _android, 'accept-language': 'de-AT'};
+    Future<void> signIn(String intro) async {
+      final request = await server.postJson('/user/signin', {
+        'email': _address,
+      }, headers: headers);
+      final email = server.emails.sent.last;
+      expect(email.email.subject, 'Bei AuthPass Cloud anmelden');
+      expect(email.email.text, contains('Ein Android-Gerät möchte $intro'));
+      expect(email.email.html, contains('<html lang="de">'));
+      final done = await server.postJson('/user/signin/code', {
+        'secret': request.jsonBody['secret'],
+        'code': email.code,
+      }, headers: headers);
+      expect(done.status, 200);
+      await server.background();
+    }
+
+    await signIn('für diese Adresse ein Konto');
+    await signIn('sich bei deinem AuthPass-Cloud-Konto');
+    final newDevice = server.emails.sent.last;
+    expect(newDevice.email.subject, startsWith('Neues Gerät'));
+
+    // The page goes by the browser.
+    final path = '/user/device/end?token=${newDevice.token}';
+    final english = await server.get(path);
+    expect(english.body, contains('Sign out the new device?'));
+    final german = await server.get(path, headers: headers);
+    expect(german.body, contains('Neues Gerät abmelden?'));
+    expect(german.body, contains('Ein Android-Gerät ist bei deinem Konto'));
+    for (final title in [
+      'Das Gerät ist abgemeldet',
+      'Dieses Gerät ist schon abgemeldet',
+    ]) {
+      final page = await server.postForm('/user/device/end', {
+        'token': newDevice.token,
+      }, headers: headers);
+      expect(page.body, contains(title));
+    }
+  });
+
+  _signInTest('emails of older apps are all in English', (server) async {
+    await server.signInWithLink();
+    await server.postJson('/user/register', {'email': _address});
+    await server.postForm(
+      '/email/confirm',
+      {'token': server.emails.sent.last.token},
+      headers: {'accept-language': 'de-AT'},
+    );
+    await server.background();
+    expect(server.emails.sent, hasLength(3));
+    for (final sent in server.emails.sent) {
+      expect(sent.email.html, contains('<html lang="en">'));
+    }
+    expect(server.emails.sent.last.email.subject, startsWith('New device'));
+  });
+
   _signInTest('only devices which used a code are noted as such', (
     server,
   ) async {
