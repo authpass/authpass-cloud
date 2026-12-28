@@ -171,6 +171,36 @@ class SystemStatusSentEmail implements OpenApiContent {
   String toString() => toJson().toString();
 }
 
+/// Codes for signing in, of the last 24 hours.
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class SystemStatusSignIn implements OpenApiContent {
+  const SystemStatusSignIn({
+    required this.wrongTries,
+    required this.addressesWithWrongTries,
+    required this.isUnusual,
+  });
+
+  factory SystemStatusSignIn.fromJson(Map<String, dynamic> jsonMap) =>
+      _$SystemStatusSignInFromJson(jsonMap);
+
+  @JsonKey(name: 'wrongTries', includeIfNull: false)
+  final int wrongTries;
+
+  /// For how many addresses there were three or more wrong codes.
+  @JsonKey(name: 'addressesWithWrongTries', includeIfNull: false)
+  final int addressesWithWrongTries;
+
+  /// Whether so many of them look like somebody is guessing.
+  @JsonKey(name: 'isUnusual', includeIfNull: false)
+  final bool isUnusual;
+
+  Map<String, dynamic> toJson() => _$SystemStatusSignInToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SystemStatus implements OpenApiContent {
@@ -180,6 +210,7 @@ class SystemStatus implements OpenApiContent {
     required this.mailbox,
     required this.fileCloud,
     required this.sentEmail,
+    required this.signIn,
     required this.queryTime,
   });
 
@@ -202,10 +233,150 @@ class SystemStatus implements OpenApiContent {
   @JsonKey(name: 'sentEmail', includeIfNull: false)
   final SystemStatusSentEmail sentEmail;
 
+  /// Codes for signing in, of the last 24 hours.
+  @JsonKey(name: 'signIn', includeIfNull: false)
+  final SystemStatusSignIn signIn;
+
   @JsonKey(name: 'queryTime', includeIfNull: false)
   final int queryTime;
 
   Map<String, dynamic> toJson() => _$SystemStatusToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class SignInRequest implements OpenApiContent {
+  const SignInRequest({required this.email, this.secret});
+
+  factory SignInRequest.fromJson(Map<String, dynamic> jsonMap) =>
+      _$SignInRequestFromJson(jsonMap);
+
+  @JsonKey(name: 'email', includeIfNull: false)
+  final String email;
+
+  /// From an earlier request of this device. If that one still waits for a code to the same address, the same code is sent again. Otherwise it ends.
+  @JsonKey(name: 'secret', includeIfNull: false)
+  final String? secret;
+
+  Map<String, dynamic> toJson() => _$SignInRequestToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class SignInStarted implements OpenApiContent {
+  const SignInStarted({
+    required this.secret,
+    required this.linkId,
+    required this.codeLength,
+    required this.expiresInSeconds,
+  });
+
+  factory SignInStarted.fromJson(Map<String, dynamic> jsonMap) =>
+      _$SignInStartedFromJson(jsonMap);
+
+  /// The code only works together with it. It must stay on the device.
+  @JsonKey(name: 'secret', includeIfNull: false)
+  final String secret;
+
+  /// The link in the email ends with this, a dot and the code. Another one is from another email.
+  @JsonKey(name: 'linkId', includeIfNull: false)
+  final String linkId;
+
+  @JsonKey(name: 'codeLength', includeIfNull: false)
+  final int codeLength;
+
+  @JsonKey(name: 'expiresInSeconds', includeIfNull: false)
+  final int expiresInSeconds;
+
+  Map<String, dynamic> toJson() => _$SignInStartedToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class SignInCode implements OpenApiContent {
+  const SignInCode({required this.secret, required this.code});
+
+  factory SignInCode.fromJson(Map<String, dynamic> jsonMap) =>
+      _$SignInCodeFromJson(jsonMap);
+
+  @JsonKey(name: 'secret', includeIfNull: false)
+  final String secret;
+
+  @JsonKey(name: 'code', includeIfNull: false)
+  final String code;
+
+  Map<String, dynamic> toJson() => _$SignInCodeToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class SignInDone implements OpenApiContent {
+  const SignInDone({required this.authToken, required this.isNewAccount});
+
+  factory SignInDone.fromJson(Map<String, dynamic> jsonMap) =>
+      _$SignInDoneFromJson(jsonMap);
+
+  @JsonKey(name: 'authToken', includeIfNull: false)
+  final String authToken;
+
+  @JsonKey(name: 'isNewAccount', includeIfNull: false)
+  final bool isNewAccount;
+
+  Map<String, dynamic> toJson() => _$SignInDoneToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+enum SignInRefusedReason {
+  @JsonValue('wrongCode')
+  wrongCode,
+  @JsonValue('expired')
+  expired,
+  @JsonValue('ended')
+  ended,
+}
+
+extension SignInRefusedReasonExt on SignInRefusedReason {
+  static final Map<String, SignInRefusedReason> _names = {
+    'wrongCode': SignInRefusedReason.wrongCode,
+    'expired': SignInRefusedReason.expired,
+    'ended': SignInRefusedReason.ended,
+  };
+  static SignInRefusedReason fromName(String name) =>
+      _names[name] ??
+      _throwStateError('Invalid enum name: $name for SignInRefusedReason');
+  String get name => toString().substring(20);
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class SignInRefused implements OpenApiContent {
+  const SignInRefused({required this.reason, required this.triesLeft});
+
+  factory SignInRefused.fromJson(Map<String, dynamic> jsonMap) =>
+      _$SignInRefusedFromJson(jsonMap);
+
+  /// After wrongCode there are more tries. The others need a new email. ended means that it was used, replaced or tried too often.
+  @JsonKey(name: 'reason', includeIfNull: false)
+  final SignInRefusedReason reason;
+
+  @JsonKey(name: 'triesLeft', includeIfNull: false)
+  final int triesLeft;
+
+  Map<String, dynamic> toJson() => _$SignInRefusedToJson(this);
 
   @override
   String toString() => toJson().toString();
@@ -1465,6 +1636,224 @@ sealed class UserRegisterPostResponse extends OpenApiResponse
   RegisterResponse requireSuccess() {
     if (this is UserRegisterPostResponse200) {
       return (this as UserRegisterPostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserSigninPostResponse200 extends UserSigninPostResponse
+    implements OpenApiResponseBodyJson {
+  /// The email is on its way. Says the same whether there is an account or not.
+  UserSigninPostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final SignInStarted body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserSigninPostResponse400 extends UserSigninPostResponse {
+  /// This is not an email address.
+  UserSigninPostResponse400.response400() : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+class UserSigninPostResponse429 extends UserSigninPostResponse
+    implements OpenApiResponseBodyJson {
+  /// No email can be sent at the moment. An earlier request goes on.
+  UserSigninPostResponse429.response429(this.body)
+    : status = 429,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final EmailLimitReached body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserSigninPostResponse extends OpenApiResponse
+    implements HasSuccessResponse<SignInStarted> {
+  UserSigninPostResponse();
+
+  /// The email is on its way. Says the same whether there is an account or not.
+  factory UserSigninPostResponse.response200(SignInStarted body) =>
+      UserSigninPostResponse200.response200(body);
+
+  /// This is not an email address.
+  factory UserSigninPostResponse.response400() =>
+      UserSigninPostResponse400.response400();
+
+  /// No email can be sent at the moment. An earlier request goes on.
+  factory UserSigninPostResponse.response429(EmailLimitReached body) =>
+      UserSigninPostResponse429.response429(body);
+
+  R map<R>({
+    required ResponseMap<UserSigninPostResponse200, R> on200,
+    required ResponseMap<UserSigninPostResponse400, R> on400,
+    required ResponseMap<UserSigninPostResponse429, R> on429,
+    ResponseMap<UserSigninPostResponse, R>? onElse,
+  }) {
+    if (this is UserSigninPostResponse200) {
+      return on200((this as UserSigninPostResponse200));
+    } else if (this is UserSigninPostResponse400) {
+      return on400((this as UserSigninPostResponse400));
+    } else if (this is UserSigninPostResponse429) {
+      return on429((this as UserSigninPostResponse429));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The email is on its way. Says the same whether there is an account or not.
+  @override
+  SignInStarted requireSuccess() {
+    if (this is UserSigninPostResponse200) {
+      return (this as UserSigninPostResponse200).body;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserSigninCodePostResponse200 extends UserSigninCodePostResponse
+    implements OpenApiResponseBodyJson {
+  /// The device is signed in.
+  UserSigninCodePostResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final SignInDone body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserSigninCodePostResponse403 extends UserSigninCodePostResponse
+    implements OpenApiResponseBodyJson {
+  /// The code doesn't count.
+  UserSigninCodePostResponse403.response403(this.body)
+    : status = 403,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final SignInRefused body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserSigninCodePostResponse extends OpenApiResponse
+    implements HasSuccessResponse<SignInDone> {
+  UserSigninCodePostResponse();
+
+  /// The device is signed in.
+  factory UserSigninCodePostResponse.response200(SignInDone body) =>
+      UserSigninCodePostResponse200.response200(body);
+
+  /// The code doesn't count.
+  factory UserSigninCodePostResponse.response403(SignInRefused body) =>
+      UserSigninCodePostResponse403.response403(body);
+
+  R map<R>({
+    required ResponseMap<UserSigninCodePostResponse200, R> on200,
+    required ResponseMap<UserSigninCodePostResponse403, R> on403,
+    ResponseMap<UserSigninCodePostResponse, R>? onElse,
+  }) {
+    if (this is UserSigninCodePostResponse200) {
+      return on200((this as UserSigninCodePostResponse200));
+    } else if (this is UserSigninCodePostResponse403) {
+      return on403((this as UserSigninCodePostResponse403));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The device is signed in.
+  @override
+  SignInDone requireSuccess() {
+    if (this is UserSigninCodePostResponse200) {
+      return (this as UserSigninCodePostResponse200).body;
     } else {
       throw StateError('Expected success response, but got $this');
     }
@@ -4262,6 +4651,14 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// post: /user/register
   Future<UserRegisterPostResponse> userRegisterPost(RegisterRequest body);
 
+  /// Sends an email with a link and a code for signing in. Also sends it again.
+  /// post: /user/signin
+  Future<UserSigninPostResponse> userSigninPost(SignInRequest body);
+
+  /// Signs in the device which asked, with the code from the email or its link.
+  /// post: /user/signin/code
+  Future<UserSigninCodePostResponse> userSigninCodePost(SignInCode body);
+
   /// Get the status of the current auth token (whether it was confirmed or not).
   /// get: /email/status
   Future<EmailStatusGetResponse> emailStatusGet();
@@ -4529,6 +4926,16 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// post: /user/register
   ///
   Future<UserRegisterPostResponse> userRegisterPost(RegisterRequest body);
+
+  /// Sends an email with a link and a code for signing in. Also sends it again.
+  /// post: /user/signin
+  ///
+  Future<UserSigninPostResponse> userSigninPost(SignInRequest body);
+
+  /// Signs in the device which asked, with the code from the email or its link.
+  /// post: /user/signin/code
+  ///
+  Future<UserSigninCodePostResponse> userSigninCodePost(SignInCode body);
 
   /// Get the status of the current auth token (whether it was confirmed or not).
   /// get: /email/status
@@ -4970,6 +5377,48 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
       '429': (OpenApiClientResponse response) async =>
           UserRegisterPostResponse429.response429(
             EmailLimitReached.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Sends an email with a link and a code for signing in. Also sends it again.
+  /// post: /user/signin
+  ///
+  @override
+  Future<UserSigninPostResponse> userSigninPost(SignInRequest body) async {
+    final request = OpenApiClientRequest('post', '/user/signin', []);
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserSigninPostResponse200.response200(
+            SignInStarted.fromJson(await response.responseBodyJson()),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserSigninPostResponse400.response400(),
+      '429': (OpenApiClientResponse response) async =>
+          UserSigninPostResponse429.response429(
+            EmailLimitReached.fromJson(await response.responseBodyJson()),
+          ),
+    });
+  }
+
+  /// Signs in the device which asked, with the code from the email or its link.
+  /// post: /user/signin/code
+  ///
+  @override
+  Future<UserSigninCodePostResponse> userSigninCodePost(SignInCode body) async {
+    final request = OpenApiClientRequest('post', '/user/signin/code', []);
+    request.setHeader('content-type', 'application/json');
+    request.setBody(OpenApiClientRequestBodyJson(body.toJson()));
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserSigninCodePostResponse200.response200(
+            SignInDone.fromJson(await response.responseBodyJson()),
+          ),
+      '403': (OpenApiClientResponse response) async =>
+          UserSigninCodePostResponse403.response403(
+            SignInRefused.fromJson(await response.responseBodyJson()),
           ),
     });
   }
@@ -6092,6 +6541,22 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     return request;
   }
 
+  /// Sends an email with a link and a code for signing in. Also sends it again.
+  /// post: /user/signin
+  ///
+  OpenApiClientRequest userSigninPost() {
+    final request = OpenApiClientRequest('post', '/user/signin', []);
+    return request;
+  }
+
+  /// Signs in the device which asked, with the code from the email or its link.
+  /// post: /user/signin/code
+  ///
+  OpenApiClientRequest userSigninCodePost() {
+    final request = OpenApiClientRequest('post', '/user/signin/code', []);
+    return request;
+  }
+
   /// Get the status of the current auth token (whether it was confirmed or not).
   /// get: /email/status
   ///
@@ -6872,6 +7337,22 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
         request,
         (AuthPassCloud impl) async => impl.userRegisterPost(
           RegisterRequest.fromJson(await request.readJsonBody()),
+        ),
+      );
+    }, security: []);
+    addRoute('/user/signin', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userSigninPost(
+          SignInRequest.fromJson(await request.readJsonBody()),
+        ),
+      );
+    }, security: []);
+    addRoute('/user/signin/code', 'post', (OpenApiRequest request) async {
+      return await impl.invoke(
+        request,
+        (AuthPassCloud impl) async => impl.userSigninCodePost(
+          SignInCode.fromJson(await request.readJsonBody()),
         ),
       );
     }, security: []);

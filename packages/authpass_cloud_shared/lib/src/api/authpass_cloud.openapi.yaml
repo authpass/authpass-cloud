@@ -142,6 +142,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EmailLimitReached'
+  /user/signin:
+    post:
+      summary: Sends an email with a link and a code for signing in. Also sends it again.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: The email is on its way. Says the same whether there is an account or not.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInStarted'
+        '400':
+          description: This is not an email address.
+        '429':
+          description: No email can be sent at the moment. An earlier request goes on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailLimitReached'
+  /user/signin/code:
+    post:
+      summary: Signs in the device which asked, with the code from the email or its link.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInCode'
+      responses:
+        '200':
+          description: The device is signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInDone'
+        '403':
+          description: The code doesn't count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInRefused'
   /email/status:
     get:
       summary: Get the status of the current auth token (whether it was confirmed or not).
@@ -928,8 +976,9 @@ components:
         mailbox: { $ref: '#/components/schemas/SystemStatusMailbox' }
         fileCloud: { $ref: '#/components/schemas/SystemStatusFileCloud' }
         sentEmail: { $ref: '#/components/schemas/SystemStatusSentEmail' }
+        signIn: { $ref: '#/components/schemas/SystemStatusSignIn' }
         queryTime: { type: integer }
-      required: [user, website, mailbox, queryTime, fileCloud, sentEmail]
+      required: [user, website, mailbox, queryTime, fileCloud, sentEmail, signIn]
     SystemStatusSentEmail:
       description: Emails of the last 24 hours which somebody asked for without being signed in.
       properties:
@@ -942,6 +991,17 @@ components:
           description: For how many of them the server doesn't know who asked. The limits for each sender don't apply to those.
           type: integer
       required: [count, limit, isLimitNear, withoutSender]
+    SystemStatusSignIn:
+      description: Codes for signing in, of the last 24 hours.
+      properties:
+        wrongTries: { type: integer }
+        addressesWithWrongTries:
+          description: For how many addresses there were three or more wrong codes.
+          type: integer
+        isUnusual:
+          description: Whether so many of them look like somebody is guessing.
+          type: boolean
+      required: [wrongTries, addressesWithWrongTries, isUnusual]
     SystemStatusUser:
       properties:
         emailConfirmed:
@@ -979,6 +1039,57 @@ components:
           description: Number of files older than 14 days, accessed within the last 7 days.
           type: integer
       required: [fileCount, fileContentCount, fileTotalLength, countRecentlyAccessed, countWeekAccessed, attachmentCount, attachmentLength, attachmentUntouchedMonth]
+    SignInRequest:
+      required: [email]
+      properties:
+        email:
+          type: string
+        secret:
+          description: >-
+            From an earlier request of this device. If that one still waits for a code to the same address, the same code
+            is sent again. Otherwise it ends.
+          type: string
+    SignInStarted:
+      required: [secret, linkId, codeLength, expiresInSeconds]
+      properties:
+        secret:
+          description: The code only works together with it. It must stay on the device.
+          type: string
+        linkId:
+          description: The link in the email ends with this, a dot and the code. Another one is from another email.
+          type: string
+        codeLength:
+          type: integer
+        expiresInSeconds:
+          type: integer
+    SignInCode:
+      required: [secret, code]
+      properties:
+        secret:
+          type: string
+        code:
+          type: string
+    SignInDone:
+      required: [authToken, isNewAccount]
+      properties:
+        authToken:
+          type: string
+        isNewAccount:
+          type: boolean
+    SignInRefused:
+      required: [reason, triesLeft]
+      properties:
+        reason:
+          description: >-
+            After wrongCode there are more tries. The others need a new email. ended means that it was used, replaced or
+            tried too often.
+          type: string
+          enum:
+            - wrongCode
+            - expired
+            - ended
+        triesLeft:
+          type: integer
     UserInfo:
       required: [emails]
       properties:

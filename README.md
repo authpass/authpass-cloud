@@ -40,6 +40,17 @@ of `inTotal` is used, so monitoring can warn before no email goes out.
 configured, monitoring should warn as soon as that isn't 0. Only on the first day
 after configuring it, emails from before still count there.
 
+## Codes for signing in
+
+`POST /user/signin` sends an email with a link and a code, and gives the device
+which asked a secret. `POST /user/signin/code` takes both and signs it in. The
+link has the same code behind a `#` and leads to `https://in.authpass.app/signin`,
+which the proxy has to send here, too. Older versions of AuthPass use
+`/user/register`, which goes on as before.
+
+`/check/status` has `signIn.isUnusual`, which monitoring should warn about: within
+24 hours, 10 or more addresses had three or more wrong codes each.
+
 ## Backend CI and releases
 
 Pull requests and branch pushes (except `track-schema`) run the PostgreSQL

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:authpass_cloud_backend/src/dao/tables/email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
+import 'package:authpass_cloud_backend/src/dao/user_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/authpass_endpoint.dart';
 import 'package:authpass_cloud_backend/src/server.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
@@ -88,11 +89,8 @@ class EndpointTestUtil {
   }) async {
     email ??= Faker().internet.email();
     final db = endpoint.db;
-    final confirm = await db.tables.user.insertUser(
-      endpoint.db,
-      email,
-      'unit test',
-    );
+    final confirm = await UserRepository(db)
+        .createUserOrConfirmEmail(email, 'unit test');
     await endpoint.repository.user.confirmEmailAddress(confirm.token);
     when(endpoint.request.headerParameter('Authorization'))
         .thenReturn(['Bearer ${confirm.authToken!.token}']);

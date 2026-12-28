@@ -19,6 +19,15 @@ abstract class EmailService {
     required bool isNew,
   });
 
+  /// The [code] for signing in, and the link at [url] which has it, too.
+  Future<void> sendSignInCode(
+    String recipient,
+    String url, {
+    required String code,
+    required String device,
+    required bool isNew,
+  });
+
   /// Tells that [device] is signed in now. The page at [url] ends that.
   Future<void> sendNewDevice(
     String recipient,
@@ -58,6 +67,39 @@ abstract class EmailServiceImpl extends EmailService {
         url: url,
         outro: [
           'The link works once, within one hour.',
+          'Not you? Ignore this email, and nobody gets in.',
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<void> sendSignInCode(
+    String recipient,
+    String url, {
+    required String code,
+    required String device,
+    required bool isNew,
+  }) async {
+    await sendEmail(
+      recipient: recipient,
+      email: EmailText(
+        subject: 'Sign in to AuthPass Cloud',
+        intro: [
+          isNew
+              ? '$device asked to create an AuthPass Cloud account for this '
+                    'address.'
+              : '$device asked to sign in to your AuthPass Cloud account.',
+          'You read this on that device?',
+        ],
+        button: 'Sign in here',
+        url: url,
+        codeIntro:
+            'You read it somewhere else? Type this code on the other device:',
+        code: code,
+        outro: [
+          'Link and code work once, for 10 minutes. Never tell the code to '
+              'anybody. Nobody from AuthPass will ask you for it.',
           'Not you? Ignore this email, and nobody gets in.',
         ],
       ),
