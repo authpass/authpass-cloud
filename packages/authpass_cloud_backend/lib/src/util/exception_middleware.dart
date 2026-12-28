@@ -1,5 +1,4 @@
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
-import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:logging/logging.dart';
 import 'package:openapi_base/openapi_base.dart';
 import 'package:shelf/shelf.dart' as shelf;
@@ -10,10 +9,9 @@ typedef OpenApiExceptionTransformer = String Function(
   OpenApiResponseException e,
 );
 
-shelf.Middleware handleOpenApiException(Env env) {
+shelf.Middleware handleOpenApiException() {
   return _handleOpenApiExceptions(
     (e) => genericErrorContent(
-      env,
       e.message,
       title: e.status == OpenApiHttpStatus.badRequest ? 'Bad Request' : null,
     ),

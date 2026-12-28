@@ -12,6 +12,9 @@ import 'package:authpass_cloud_backend/src/dao/website_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
+import 'package:authpass_cloud_backend/src/util/device_name.dart';
+import 'package:authpass_cloud_backend/src/util/email_address.dart';
+import 'package:authpass_cloud_backend/src/util/sender_address.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -56,9 +59,25 @@ class AuthPassCloudImpl(
   Future<UserRegisterPostResponse> userRegisterPost(
     RegisterRequest body,
   ) async {
+    final email = body.email.trim();
+    if (!isEmailAddress(email)) {
+      return UserRegisterPostResponse.response400();
+    }
+    final userAgent = request
+        .headerParameter(HttpHeaders.userAgentHeader)
+        .single;
+    final senderHash = _senderHash();
+    final nextAt = await serviceProvider.inOwnTransaction(
+      (db) => _countEmail(db, _env, email, senderHash),
+    );
+    if (nextAt != null) {
+      return UserRegisterPostResponse.response429(
+        EmailLimitReached(nextAt: nextAt),
+      );
+    }
     final emailConfirm = await repository.user.createUserOrConfirmEmail(
-      body.email,
-      request.headerParameter(HttpHeaders.userAgentHeader).single,
+      email,
+      userAgent,
     );
     final authToken = ArgumentError.checkNotNull(emailConfirm.authToken);
     final urlResolve = AuthPassCloudUrlResolve();
@@ -68,6 +87,8 @@ class AuthPassCloudImpl(
     await serviceProvider.emailService.sendEmailConfirmationToken(
       emailConfirm.email.emailAddress,
       url.toString(),
+      device: deviceName(userAgent),
+      isNew: emailConfirm.email.confirmedAt == null,
     );
     _logger.fine('Registration confirmation requested.');
     return UserRegisterPostResponse.response200(
@@ -83,31 +104,113 @@ class AuthPassCloudImpl(
   Future<EmailConfirmGetResponse> emailConfirmGet({
     required String token,
   }) async {
-    if (!await repository.user.isValidEmailConfirmToken(token)) {
+    final state = await repository.user.findEmailTokenState(
+      token,
+      EmailTokenPurpose.signIn,
+    );
+    if (state != EmailTokenState.valid) {
       return EmailConfirmGetResponse.response400(
-        emailConfirmationTokenError(serviceProvider.env),
+        emailTokenError(_env, state, EmailTokenPurpose.signIn),
       );
     }
+    final userAgent = await repository.user.findUserAgentOfEmailToken(token);
     return EmailConfirmGetResponse.response200(
-      emailConfirmationPage(serviceProvider.env, token),
+      emailConfirmationPage(token, device: deviceName(userAgent ?? '')),
     );
-    //    throw UnimplementedError();
   }
 
   @override
   Future<EmailConfirmPostResponse> emailConfirmPost(
     EmailConfirmPostSchema body,
   ) async {
-    final success = await serviceProvider.recaptchaService.verify(
-      body.gRecaptchaResponse,
+    final userAgent = await repository.user.findUserAgentOfEmailToken(
+      body.token,
     );
-    if (success) {
-      await repository.user.confirmEmailAddress(body.token);
-      return EmailConfirmPostResponse.response200(
-        emailConfirmationSuccess(serviceProvider.env),
+    final (state, endToken) = await repository.user.confirmEmailAddress(
+      body.token,
+    );
+    if (state != EmailTokenState.valid) {
+      return EmailConfirmPostResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.signIn),
       );
     }
-    return EmailConfirmPostResponse.response400();
+    if (endToken != null) {
+      _reportNewDevice(endToken, device: deviceName(userAgent ?? ''));
+    }
+    return EmailConfirmPostResponse.response200(emailConfirmationSuccess());
+  }
+
+  /// Always goes out, whatever the limits say.
+  void _reportNewDevice(EmailConfirmEntity endToken, {required String device}) {
+    final url = AuthPassCloudUrlResolve()
+        .userDeviceEndGet(token: endToken.token)
+        .resolveUri(_env.baseUri);
+    serviceProvider.background.run(
+      'Email about a new device',
+      () => serviceProvider.emailService.sendNewDevice(
+        endToken.email.emailAddress,
+        url.toString(),
+        device: device,
+      ),
+    );
+  }
+
+  @override
+  Future<UserDeviceGetResponse> userDeviceGet() async {
+    final token = await _requireAuthToken();
+    return UserDeviceGetResponse.response200(
+      UserDeviceList(devices: await repository.user.findDevices(token)),
+    );
+  }
+
+  @override
+  Future<UserDeviceSignoutPostResponse> userDeviceSignoutPost(
+    DeviceSignOutRequest body,
+  ) async {
+    final token = await _requireAuthToken();
+    final isSignedIn = await repository.user.endDevices(token, {
+      if (body.deviceIds case final deviceIds?) ...[
+        for (final id in deviceIds) ...[id.encodeToString().toLowerCase()],
+      ] else ...[
+        token.id,
+      ],
+    });
+    if (!isSignedIn) {
+      throw UnauthorizedException('No valid auth token.');
+    }
+    return UserDeviceSignoutPostResponse.response200();
+  }
+
+  @override
+  Future<UserDeviceEndGetResponse> userDeviceEndGet({
+    required String token,
+  }) async {
+    final state = await repository.user.findEmailTokenState(
+      token,
+      EmailTokenPurpose.endDevice,
+    );
+    if (state != EmailTokenState.valid) {
+      return UserDeviceEndGetResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.endDevice),
+      );
+    }
+    final userAgent = await repository.user.findUserAgentOfEmailToken(token);
+    return UserDeviceEndGetResponse.response200(
+      endDevicePage(token, device: deviceName(userAgent ?? '')),
+    );
+  }
+
+  @override
+  Future<UserDeviceEndPostResponse> userDeviceEndPost(
+    UserDeviceEndPostSchema body,
+  ) async {
+    final state = await repository.user.endDeviceForEmailToken(body.token);
+    if (state != EmailTokenState.valid) {
+      return UserDeviceEndPostResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.endDevice),
+      );
+    }
+    return UserDeviceEndPostResponse.response200(endDeviceSuccessPage());
   }
 
   @override
@@ -137,21 +240,50 @@ class AuthPassCloudImpl(
     if (bearerToken == null) {
       return null;
     }
-    return await repository.user.findValidAuthToken(
+    final validToken = await repository.user.findValidAuthToken(
       bearerToken,
       acceptUnconfirmed: acceptUnconfirmed,
+    );
+    if (validToken != null) {
+      _noteUse(validToken);
+    }
+    return validToken;
+  }
+
+  /// For the list of devices. The request doesn't wait for it.
+  void _noteUse(AuthTokenEntity token) {
+    if (token.status != AuthTokenStatus.active || !token.isUseDue) {
+      return;
+    }
+    final userAgent = request
+        .headerParameter(HttpHeaders.userAgentHeader)
+        .firstOrNull;
+    // An update changes the version, but a phone never becomes a computer.
+    final system = deviceSystem(token.userAgent);
+    final isSameSystem =
+        userAgent != null &&
+        (system == UserDeviceSystem.unknown ||
+            system == deviceSystem(userAgent));
+    serviceProvider.background.run(
+      'Noting the use of a device',
+      () => serviceProvider.inOwnTransaction(
+        (db) => db.tables.user.touchAuthToken(
+          db,
+          token.id,
+          userAgent: isSameSystem ? userAgent : null,
+        ),
+      ),
+      key: token.id,
     );
   }
 
   Future<AuthTokenEntity> _requireAuthToken({
     bool acceptUnconfirmed = false,
   }) async {
-    final bearerToken = _authTokenString();
-    if (bearerToken == null) {
+    if (_authTokenString() == null) {
       throw UnauthorizedException('Missing auth token.');
     }
-    final validToken = await repository.user.findValidAuthToken(
-      bearerToken,
+    final validToken = await _optionalAuthToken(
       acceptUnconfirmed: acceptUnconfirmed,
     );
 
@@ -406,7 +538,9 @@ class AuthPassCloudImpl(
       _logger.severe('System status request rejected. Invalid secret.');
       throw NotFoundException('Invalid.');
     }
-    return CheckStatusPostResponse.response200(await SystemDao(db).getStats());
+    return CheckStatusPostResponse.response200(
+      await SystemDao(db, _env.config).getStats(),
+    );
   }
 
   @override
@@ -584,20 +718,24 @@ class AuthPassCloudImpl(
 
   @override
   Future<UserDeleteGetResponse> userDeleteGet() async {
-    return UserDeleteGetResponse.response200(
-      deleteUserByEmailFormInput(serviceProvider.env),
-    );
+    return UserDeleteGetResponse.response200(deleteUserByEmailFormInput());
   }
 
   @override
   Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet({
     required String token,
   }) async {
-    if (!await repository.user.isValidEmailConfirmToken(token)) {
-      return UserDeleteConfirmGetResponse.response400('');
+    final state = await repository.user.findEmailTokenState(
+      token,
+      EmailTokenPurpose.deleteAccount,
+    );
+    if (state != EmailTokenState.valid) {
+      return UserDeleteConfirmGetResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.deleteAccount),
+      );
     }
     return UserDeleteConfirmGetResponse.response200(
-      deleteUserEmailConfirmationPage(serviceProvider.env, token),
+      deleteUserEmailConfirmationPage(token),
     );
   }
 
@@ -605,32 +743,89 @@ class AuthPassCloudImpl(
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
     UserDeleteConfirmPostSchema body,
   ) async {
-    final success = await serviceProvider.recaptchaService.verify(
-      body.gRecaptchaResponse,
-    );
-    if (!success) {
-      return UserDeleteConfirmPostResponse.response400();
+    final state = await repository.user.deleteAccountForEmailToken(body.token);
+    if (state != EmailTokenState.valid) {
+      return UserDeleteConfirmPostResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.deleteAccount),
+      );
     }
-    final token = await repository.user.deleteAccountForEmailToken(body.token);
-    if (token == null) {
-      return UserDeleteConfirmPostResponse.response400();
-    }
-    return UserDeleteConfirmPostResponse.response200(
-      deleteUserSuccessPage(serviceProvider.env, token.email),
-    );
+    return UserDeleteConfirmPostResponse.response200(deleteUserSuccessPage());
   }
 
   @override
   Future<UserDeletePostResponse> userDeletePost(
     UserDeletePostSchema body,
   ) async {
-    final emailConfirm = await repository.user.createUserOrConfirmEmail(
-      body.email,
-      request.headerParameter(HttpHeaders.userAgentHeader).single,
-      requireExistingUser: true,
+    final email = body.email.trim();
+    if (!isEmailAddress(email)) {
+      return UserDeletePostResponse.response400(noEmailAddressError());
+    }
+    final senderHash = _senderHash();
+    // The answer is the same for every address and doesn't wait for this.
+    serviceProvider.background.run(
+      'Email for deleting an account',
+      () => _sendDeleteEmail(serviceProvider, email, senderHash),
     );
-    final urlResolve = AuthPassCloudUrlResolve();
-    final url = urlResolve
+    return UserDeletePostResponse.response200(
+      deleteUserEmailVerificationSent(),
+    );
+  }
+
+  /// Who sent the request, or null if that isn't known.
+  String? _senderHash() => switch (_env.config.http.senderHeader) {
+    null => null,
+    final header => hashOfSender(
+      request.headerParameter(header),
+      secret: _env.config.secrets.emailReceiveToken,
+    ),
+  };
+
+  /// Returns null if an email to [address] can be sent now, or the full hour
+  /// from which on that is possible again. Counts it, so call this once for each
+  /// request.
+  static Future<DateTime?> _countEmail(
+    DatabaseTransaction db,
+    Env env,
+    String address,
+    String? senderHash,
+  ) async {
+    final nextAt = await db.tables.sentEmail.add(
+      db,
+      address,
+      senderHash: senderHash,
+      limits: env.config.email.limits,
+    );
+    if (nextAt == null) {
+      return null;
+    }
+    _logger.warning('Email not sent, as there were too many.');
+    final utc = nextAt.toUtc();
+    return DateTime.utc(utc.year, utc.month, utc.day, utc.hour + 1);
+  }
+
+  static Future<void> _sendDeleteEmail(
+    ServiceProvider serviceProvider,
+    String email,
+    String? senderHash,
+  ) async {
+    // The connection of the request is closed by now. Every address counts in
+    // the same way.
+    final nextAt = await serviceProvider.inOwnTransaction(
+      (db) => _countEmail(db, serviceProvider.env, email, senderHash),
+    );
+    if (nextAt != null) {
+      return;
+    }
+    final emailConfirm = await serviceProvider
+        .inOwnTransaction<EmailConfirmEntity?>(
+          (db) async => await db.tables.user.findUserByEmail(db, email) == null
+              ? null
+              : await UserRepository(db).createDeleteToken(email),
+        );
+    if (emailConfirm == null) {
+      return;
+    }
+    final url = AuthPassCloudUrlResolve()
         .userDeleteConfirmGet(token: emailConfirm.token)
         .resolveUri(serviceProvider.env.baseUri);
     await serviceProvider.emailService.sendEmailConfirmationForUserDeleteToken(
@@ -638,9 +833,6 @@ class AuthPassCloudImpl(
       url.toString(),
     );
     _logger.fine('Account deletion confirmation requested.');
-    return UserDeletePostResponse.response200(
-      deleteUserEmailVerificationSent(serviceProvider.env),
-    );
   }
 }
 

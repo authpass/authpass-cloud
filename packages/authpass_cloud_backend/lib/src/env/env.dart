@@ -4,20 +4,8 @@ import 'package:logging/logging.dart';
 import 'package:postgres_utils/postgres_utils.dart';
 
 final _logger = Logger('authpass.env');
-//
-//abstract class EnvSecrets {
-//  String get recaptchaSiteKey;
-//  String get recaptchaSecretKey;
-//  String get emailReceiveToken;
-//}
 
 class EmptySecrets implements SecretsConfig {
-  @override
-  String get recaptchaSecretKey => '';
-
-  @override
-  String get recaptchaSiteKey => '';
-
   @override
   String get emailReceiveToken => '';
 

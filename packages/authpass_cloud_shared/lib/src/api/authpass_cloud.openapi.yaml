@@ -43,6 +43,80 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserInfo' }
+  /user/device:
+    get:
+      summary: The devices which are signed in, the one used last first.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDeviceList'
+  /user/device/signout:
+    post:
+      summary: Signs out this device or others. Their auth tokens stop working.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceSignOutRequest'
+      responses:
+        '200':
+          description: They are signed out now, or were already.
+  /user/device/end:
+    get:
+      summary: Asks whether to sign out the device an email was about.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Unique token which was sent to email address.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Invalid token.
+          content:
+            text/html:
+              schema:
+                type: string
+    post:
+      summary: Confirm with the button of the page
+      security: []
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+              required:
+                - token
+      responses:
+        '200':
+          description: OK
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Invalid token.
+          content:
+            text/html:
+              schema:
+                type: string
   /user/register:
     post:
       summary: 'Create new user, or login the user using confirmation email.'
@@ -60,6 +134,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RegisterResponse'
+        '400':
+          description: This is not an email address.
+        '429':
+          description: No email can be sent at the moment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailLimitReached'
   /email/status:
     get:
       summary: Get the status of the current auth token (whether it was confirmed or not).
@@ -100,7 +182,7 @@ paths:
               schema:
                 type: string
     post:
-      summary: Confirm with recaptcha
+      summary: Confirm with the button of the page
       security: []
       requestBody:
         required: true
@@ -112,11 +194,8 @@ paths:
               properties:
                 token:
                   type: string
-                g-recaptcha-response:
-                  type: string
               required:
                 - token
-                - g-recaptcha-response
       responses:
         '200':
           description: OK
@@ -126,6 +205,10 @@ paths:
                 type: string
         '400':
           description: Invalid token or email address.
+          content:
+            text/html:
+              schema:
+                type: string
   /user/delete:
     get:
       summary: Shows a form to enter email address to start deletion process.
@@ -158,8 +241,12 @@ paths:
             text/html:
               schema:
                 type: string
-        '404':
-          description: 'No user found with that email.'
+        '400':
+          description: This is not an email address.
+          content:
+            text/html:
+              schema:
+                type: string
   /user/delete/confirm:
     get:
       summary: Confirm deleting of user/email address.
@@ -185,7 +272,7 @@ paths:
               schema:
                 type: string
     post:
-      summary: Confirm with recaptcha
+      summary: Confirm with the button of the page
       security: []
       requestBody:
         required: true
@@ -197,11 +284,8 @@ paths:
               properties:
                 token:
                   type: string
-                g-recaptcha-response:
-                  type: string
               required:
                 - token
-                - g-recaptcha-response
       responses:
         '200':
           description: OK
@@ -211,6 +295,10 @@ paths:
                 type: string
         '400':
           description: Invalid token or email address.
+          content:
+            text/html:
+              schema:
+                type: string
   /status:
     get:
       summary: Get status of the user account.
@@ -731,8 +819,21 @@ components:
         website: { $ref: '#/components/schemas/SystemStatusWebsite' }
         mailbox: { $ref: '#/components/schemas/SystemStatusMailbox' }
         fileCloud: { $ref: '#/components/schemas/SystemStatusFileCloud' }
+        sentEmail: { $ref: '#/components/schemas/SystemStatusSentEmail' }
         queryTime: { type: integer }
-      required: [user, website, mailbox, queryTime, fileCloud]
+      required: [user, website, mailbox, queryTime, fileCloud, sentEmail]
+    SystemStatusSentEmail:
+      description: Emails of the last 24 hours which somebody asked for without being signed in.
+      properties:
+        count: { type: integer }
+        limit: { type: integer }
+        isLimitNear:
+          description: Whether half of the limit is used up.
+          type: boolean
+        withoutSender:
+          description: For how many of them the server doesn't know who asked. The limits for each sender don't apply to those.
+          type: integer
+      required: [count, limit, isLimitNear, withoutSender]
     SystemStatusUser:
       properties:
         emailConfirmed:
@@ -773,10 +874,59 @@ components:
     UserInfo:
       required: [emails]
       properties:
+        id:
+          description: Stays the same if the email address changes.
+          type: string
+          format: uuid
         emails:
           type: array
           items:
             $ref: '#/components/schemas/UserEmail'
+    UserDeviceList:
+      required: [devices]
+      properties:
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserDevice'
+    UserDevice:
+      required: [id, system, signedInAt, isCurrent]
+      properties:
+        id:
+          type: string
+          format: uuid
+        system:
+          description: What the device says about itself.
+          type: string
+          enum:
+            - android
+            - ios
+            - macos
+            - windows
+            - linux
+            - web
+            - unknown
+        appVersion:
+          description: For example 2.0.0. Missing if the device doesn't tell.
+          type: string
+        signedInAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          description: Can be up to an hour older than the last use. Missing if the device wasn't used since the server records it.
+          type: string
+          format: date-time
+        isCurrent:
+          description: Whether this is the device which asks.
+          type: boolean
+    DeviceSignOutRequest:
+      properties:
+        deviceIds:
+          description: Which devices to sign out. If missing, the one which asks.
+          type: array
+          items:
+            type: string
+            format: uuid
     UserEmail:
       properties:
         address: { type: string }
@@ -789,6 +939,14 @@ components:
           description: Email address for the current user.
       required:
         - email
+    EmailLimitReached:
+      properties:
+        nextAt:
+          type: string
+          format: date-time
+          description: When the next email can be sent.
+      required:
+        - nextAt
     RegisterResponse:
       properties:
         userUuid:

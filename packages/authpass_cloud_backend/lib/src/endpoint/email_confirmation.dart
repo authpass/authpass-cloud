@@ -2,175 +2,256 @@ import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
+import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 
-String pageScaffold(
-  Env env, {
-  String Function()? script,
-  required String Function() body,
-}) {
-  // language=html
-  return '''<!DOCTYPE html>
+const _escape = HtmlEscape();
+
+// The colors of AuthPass.
+// language=css
+const _style = '''
+:root {
+  color-scheme: light dark;
+  --page: #f4f5fb;
+  --box: #ffffff;
+  --text: #1b1c25;
+  --quiet: #5a5c6e;
+  --line: #75778a;
+  --button: #4b52ae;
+  --on-button: #ffffff;
+  --danger: #ba1a1a;
+  --on-danger: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #12131a;
+    --box: #1e1f29;
+    --text: #e4e5f1;
+    --quiet: #b4b6c8;
+    --line: #8f91a5;
+    --button: #bec2ff;
+    --on-button: #1b2178;
+    --danger: #ffb4ab;
+    --on-danger: #690005;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+main {
+  max-width: 440px;
+  margin: 8vh auto 0;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--box);
+}
+.name { margin: 0 0 12px; color: var(--quiet); font-size: 14px; }
+h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.25; }
+p { margin: 0 0 16px; }
+.quiet { margin: 16px 0 0; color: var(--quiet); font-size: 14px; }
+a { color: var(--button); }
+label { display: block; margin-bottom: 6px; font-weight: 600; }
+input {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+button {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--button);
+  color: var(--on-button);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.danger { background: var(--danger); color: var(--on-danger); }
+:focus-visible { outline: 3px solid var(--line); outline-offset: 2px; }
+''';
+
+/// The pages have secrets in their address and in their forms. So they load
+/// nothing, tell no other page their address and don't work in a frame.
+const pageHeaders = {
+  'Content-Security-Policy':
+      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
+      "frame-ancestors 'none'; base-uri 'none'",
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+};
+
+/// The [body] is HTML.
+String _page({required String title, required String body}) =>
+    // language=html
+    '''
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AuthPass: Confirm email address</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.3/css/bulma.min.css">
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-DXFKFQSWDG"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-DXFKFQSWDG');
-</script>
-<script src="https://www.google.com/recaptcha/api.js" async defer></script>
-${script?.call() ?? ''}
+<title>${_escape.convert(title)}</title>
 <style>
-body {
-background-color: white;
-}
-input[type=email] {
-padding: 8px;
-    border-radius: 4px;
-    border: 1px solid black;
-    box-shadow: 1px 1px 4px rgba(0,0,0,0.5);
-    display: block;
-    width: 100%;
-}
-input[type=submit] {
-    padding: 8px;
-    margin-top: 16px;
-    box-shadow: 1px 1px 4px rgba(0,0,0,0.5);
-}
-</style>
+$_style</style>
 </head>
 <body>
-<div class="modal is-active">
-  <div class="modal-background"></div>
-  <div class="modal-content">
-  <div class="box content">
-    ${body()}
-  </div>
-  </div>
-</div>
+<main>
+<p class="name">AuthPass Cloud</p>
+<h1>${_escape.convert(title)}</h1>
+$body
+</main>
 </body>
-  ''';
-}
+</html>
+''';
 
-String emailConfirmationPage(Env env, String? token) {
-  return pageScaffold(
-    env,
-    script: () => '''
-<script>
-function onReturnCallback() {
-  document.forms[0].submit();
-}
-</script>
-''',
-    body: () =>
-        '''
-    <form action="?" method="POST">
-      <input type="hidden" name="token" value="$token" />
-      <h2>Confirm your email address</h2>
-      <p>Click the checkbox to confirm your email address.</p>
-      <div class="g-recaptcha" data-sitekey="${env.config.secrets.recaptchaSiteKey}" data-callback="onReturnCallback"></div>
-    </form>
-  ''',
-  );
-}
-
-String emailConfirmationSuccess(Env env) {
-  return pageScaffold(
-    env,
-    body: () => ''' 
-<p>Successfully confirmed your email address. Please go back to AuthPass app. 
-You are now successfully authenticated.</p>
-''',
-  );
-}
-
-String emailConfirmationTokenError(Env env) {
-  return pageScaffold(
-    env,
-    body: () => '''
-<p>
-<strong>Invalid email token</strong>: Token was not found, or it was already confirmed.
-</p>
-<p>
-  If the problem persists <a href="https://forum.authpass.app/c/user-help/error-reports/11" target="_blank">please contact support</a>.
-</p>
-''',
-  );
-}
-
-String deleteUserByEmailFormInput(Env env) {
-  return pageScaffold(
-    env,
-    body: () => '''
-  <h1>AuthPass Cloud: Delete user data</h1> 
-<p>
-To delete your user account please enter your email address.
-</p>
-<p>Afterwards you will receive an email to confirm your deletion process.</p>
+/// Asks before anything happens, as mail programs open links by themselves.
+/// The [device] comes from `deviceName`.
+String emailConfirmationPage(String token, {required String device}) => _page(
+  title: 'Sign in to AuthPass Cloud?',
+  body:
+      '''
+<p>${_escape.convert(device)} wants to sign in. Then it can open your vaults and your AuthPass mail.</p>
 <form action="?" method="POST">
-<input type="email" name="email" placeholder="your.email@address.com" />
-<input type="submit" value="Delete account" />
+<input type="hidden" name="token" value="${_escape.convert(token)}">
+<button>Yes, sign in</button>
 </form>
-''',
-  );
-}
+<p class="quiet">Not you? Close this page, and nobody gets in.</p>''',
+);
 
-String deleteUserEmailVerificationSent(Env env) {
-  return pageScaffold(
-    env,
-    body: () => '''
-<p>
-  To delete your email address check your emails and click the link in the email to confirm your email address.
-</p>
-''',
-  );
-}
+String emailConfirmationSuccess() => _page(
+  title: 'You are signed in',
+  body: '''
+<p>Go back to AuthPass, on the device where you asked. It goes on by itself.</p>
+<p class="quiet">You can close this page.</p>''',
+);
 
-String deleteUserEmailConfirmationPage(Env env, String? token) {
-  return pageScaffold(
-    env,
-    script: () => '''
-<script>
-function onReturnCallback() {
-  document.forms[0].submit();
-}
-</script>
-''',
-    body: () =>
+/// The [device] comes from `deviceName`.
+String endDevicePage(String token, {required String device}) => _page(
+  title: 'Sign out the new device?',
+  body:
+      '''
+<p>${_escape.convert(device)} is signed in to your account. If you sign it out, it needs a new sign-in to get there again.</p>
+<p>What it already has stays on it. The vaults there are encrypted.</p>
+<form action="?" method="POST">
+<input type="hidden" name="token" value="${_escape.convert(token)}">
+<button class="danger">Sign it out</button>
+</form>
+<p class="quiet">It is yours? Close this page, and nothing happens.</p>''',
+);
+
+String endDeviceSuccessPage() => _page(
+  title: 'The device is signed out',
+  body: '''
+<p>It needs a new sign-in to get to your account again. You can close this page.</p>''',
+);
+
+/// Explains why a link in an email doesn't work.
+String emailTokenError(
+  Env env,
+  EmailTokenState state,
+  EmailTokenPurpose purpose,
+) {
+  assert(state != EmailTokenState.valid);
+  final askAgain = switch (purpose) {
+    EmailTokenPurpose.signIn => 'go back to AuthPass and ask for a new email',
+    EmailTokenPurpose.deleteAccount =>
+      '<a href="${AuthPassCloudUrlResolve().userDeleteGet().resolveUri(env.baseUri)}">ask for a new email</a>',
+    EmailTokenPurpose.endDevice => 'write to us in the forum',
+  };
+  final (title, text) = switch ((state, purpose)) {
+    (EmailTokenState.used, EmailTokenPurpose.endDevice) => (
+      'That device is signed out already',
+      'It needs a new sign-in to get to your account again.',
+    ),
+    (EmailTokenState.expired, EmailTokenPurpose.endDevice) => (
+      'This link has expired',
+      'It works for three days. If the device isn’t yours, please sign it out '
+          'in AuthPass, or $askAgain.',
+    ),
+    (EmailTokenState.used, _) => (
+      'This link was used already',
+      'It works only once. If AuthPass did not go on by itself, $askAgain.',
+    ),
+    (EmailTokenState.expired, _) => (
+      'This link has expired',
+      'It works for one hour. Please $askAgain.',
+    ),
+    // Nothing is left of an account, also not the link which deleted it.
+    (_, EmailTokenPurpose.deleteAccount) => (
+      'This link does not work',
+      'If you deleted your account with it, everything is done. '
+          'Otherwise check that you opened the whole link, or $askAgain.',
+    ),
+    (_, EmailTokenPurpose.signIn || EmailTokenPurpose.endDevice) => (
+      'This link does not work',
+      'Please check that you opened the whole link. '
+          'If that does not help, $askAgain.',
+    ),
+  };
+  return _page(
+    title: title,
+    body:
         '''
-    <form action="?" method="POST">
-      <input type="hidden" name="token" value="$token" />
-      <h2>Delete your account</h2>
-      <p>Click the checkbox to confirm deleting your account. <strong>This can't be undone.</strong></p>
-      <div class="g-recaptcha" data-sitekey="${env.config.secrets.recaptchaSiteKey}" data-callback="onReturnCallback"></div>
-    </form>
-  ''',
+<p>$text</p>
+<p class="quiet">It still doesn’t work? <a href="https://forum.authpass.app/c/user-help/error-reports/11" target="_blank" rel="noopener">Ask in our forum</a>.</p>''',
   );
 }
 
-String deleteUserSuccessPage(Env env, EmailEntity email) {
-  return pageScaffold(
-    env,
-    body: () => '''
-<strong>Successfully deleted user data.</strong>
-  ''',
-  );
-}
+String noEmailAddressError() => genericErrorContent(
+  'Please go back and check what you typed.',
+  title: 'This is not an email address',
+);
 
-const _htmlEscape = HtmlEscape(HtmlEscapeMode.element);
+String deleteUserByEmailFormInput() => _page(
+  title: 'Delete your account',
+  body: '''
+<p>Which address do you sign in to AuthPass Cloud with? We send you an email, so you can confirm it.</p>
+<form action="?" method="POST">
+<label for="email">Email address</label>
+<input type="email" id="email" name="email" autocomplete="email" required>
+<button>Send the email</button>
+</form>''',
+);
 
-String genericErrorContent(Env env, String message, {String? title}) {
-  return pageScaffold(
-    env,
-    body: () =>
-        '''
-          <h2>${title ?? 'Error while processing request'}</h2>
-          <p>${_htmlEscape.convert(message)}</p>''',
-  );
-}
+String deleteUserEmailVerificationSent() => _page(
+  title: 'Check your email',
+  body: '''
+<p>If there is an account for this address, you get an email now. To delete the account, open the link in it. It works for one hour.</p>
+<p class="quiet">If none arrives, please check the address and the spam folder. There is also a limit of emails for one day, so it can work again tomorrow.</p>''',
+);
+
+String deleteUserEmailConfirmationPage(String token) => _page(
+  title: 'Delete your account?',
+  body:
+      '''
+<p>This deletes your vaults, your mail addresses and your mail in AuthPass Cloud. <strong>You can’t undo it.</strong></p>
+<p>Copies of a vault on your devices stay.</p>
+<form action="?" method="POST">
+<input type="hidden" name="token" value="${_escape.convert(token)}">
+<button class="danger">Delete the account</button>
+</form>
+<p class="quiet">You want to keep it? Close this page, and nothing happens.</p>''',
+);
+
+String deleteUserSuccessPage() => _page(
+  title: 'Your account is deleted',
+  body: '''
+<p>Its vaults, mail addresses and mail are gone, too. You can close this page.</p>''',
+);
+
+String genericErrorContent(String message, {String? title}) => _page(
+  title: title ?? 'Something went wrong',
+  body: '<p>${_escape.convert(message)}</p>',
+);

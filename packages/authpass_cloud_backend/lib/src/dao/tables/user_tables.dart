@@ -7,11 +7,24 @@ import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:crypto/crypto.dart';
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 import 'package:postgres_utils/postgres_utils.dart';
 
 final _logger = Logger('authpass.user_tables');
 
 enum AuthTokenStatus { created, active, disabled }
+
+/// What a link in an email is for, and how long it works. The names are stored.
+enum EmailTokenPurpose(final Duration lifetime) {
+  signIn(Duration(hours: 1)),
+  deleteAccount(Duration(hours: 1)),
+
+  /// Ends the sign-in of the device which the email was about. Nobody waits for
+  /// that email, so it has more time.
+  endDevice(Duration(days: 3)),
+}
+
+enum EmailTokenState { valid, used, expired, unknown }
 
 const _missingValue = '____';
 
@@ -29,10 +42,13 @@ class UserTable({required final CryptoService cryptoService})
   /// reference from email token to auth token.
   static const _columnAuthTokenId = 'auth_token_id';
   static const _columnEmailId = 'email_id';
+  static const _columnPurpose = 'purpose';
   static const _columnEmailAddress = 'email_address';
   static const _columnConfirmedAt = 'confirmed_at';
   static const _typeStatus = 'AuthTokenStatus';
   static const _columnUserAgent = 'user_agent';
+  static const _columnLastUsedAt = 'last_used_at';
+  static const _columnEndedAt = 'ended_at';
   // sha-256 hash of email address used when deleting.
   static const _columnDeletedBy = 'deleted_by';
 
@@ -97,6 +113,23 @@ class UserTable({required final CryptoService cryptoService})
     ''');
   }
 
+  Future<void> migrate19(DatabaseTransactionBase db) async {
+    // The default stays, as the previous version still runs during an update.
+    await db.execute('''
+    ALTER TABLE $_tableEmailConfirm ADD COLUMN $_columnPurpose VARCHAR
+      NOT NULL DEFAULT '${EmailTokenPurpose.signIn.name}';
+    ''');
+  }
+
+  Future<void> migrate21(DatabaseTransactionBase db) async {
+    await db.execute('''
+    ALTER TABLE $_tableAuthToken
+      ADD COLUMN $_columnLastUsedAt TIMESTAMP WITH TIME ZONE NULL,
+      ADD COLUMN $_columnEndedAt TIMESTAMP WITH TIME ZONE NULL;
+    CREATE INDEX ON $_tableAuthToken ($columnUserId);
+    ''');
+  }
+
   String _normalizeEmail(String email) {
     return email.toLowerCase();
   }
@@ -147,27 +180,32 @@ class UserTable({required final CryptoService cryptoService})
       token: authToken,
       status: AuthTokenStatus.created,
       user: user,
+      userAgent: userAgent,
     );
   }
 
+  /// The [authToken] is what the link is about. It starts to work once a link
+  /// for signing in is used, or ends.
   Future<EmailConfirmEntity> insertEmailConfirmToken(
     DatabaseTransactionBase db,
-    EmailEntity email,
-    AuthTokenEntity authToken,
-  ) async {
+    EmailEntity email, {
+    required EmailTokenPurpose purpose,
+    AuthTokenEntity? authToken,
+  }) async {
     final emailToken = cryptoService.createSecureToken(
       type: TokenType.emailConfirm,
     );
     await db.execute(
       '''
           INSERT INTO $_tableEmailConfirm 
-          ($_columnEmailId, $_columnToken, $_columnAuthTokenId)
-        values (@emailUuid, @emailToken, @authTokenId);
+          ($_columnEmailId, $_columnToken, $_columnAuthTokenId, $_columnPurpose)
+        values (@emailUuid, @emailToken, @authTokenId, @purpose);
     ''',
       values: {
         'emailUuid': email.id,
         'emailToken': emailToken,
-        'authTokenId': authToken.id,
+        'authTokenId': authToken?.id,
+        'purpose': purpose.name,
       },
     );
     return EmailConfirmEntity(
@@ -178,24 +216,110 @@ class UserTable({required final CryptoService cryptoService})
     );
   }
 
-  Future<bool> isValidEmailToken(
+  /// By the clock of the database, which also set [columnCreatedAt].
+  static String _emailTokenIsNew(EmailTokenPurpose purpose) =>
+      "$_tableEmailConfirm.created_at > LOCALTIMESTAMP - INTERVAL '"
+      "${purpose.lifetime.inMinutes} minutes'";
+
+  Future<EmailTokenState> findEmailTokenState(
     DatabaseTransactionBase db,
     String token,
+    EmailTokenPurpose purpose,
   ) async {
-    final result = await db.query(
-      '''SELECT $_columnConfirmedAt FROM $_tableEmailConfirm WHERE token = @token''',
+    final result = await db
+        .query(
+          '''
+      SELECT $_columnConfirmedAt IS NULL, ${_emailTokenIsNew(purpose)}
+      FROM $_tableEmailConfirm
+      WHERE $_columnToken = @token AND $_columnPurpose = @purpose
+      ''',
+          values: {'token': token, 'purpose': purpose.name},
+        )
+        .singleOrNull((row) => (row[0] as bool, row[1] as bool));
+    return switch (result) {
+      null => EmailTokenState.unknown,
+      (false, _) => EmailTokenState.used,
+      (true, false) => EmailTokenState.expired,
+      (true, true) => EmailTokenState.valid,
+    };
+  }
+
+  /// What the device sent about itself which the link is about. Null if there is
+  /// none.
+  Future<String?> findUserAgentOfEmailToken(
+    DatabaseTransactionBase db,
+    String token,
+  ) => db
+      .query(
+        '''
+        SELECT a.$_columnUserAgent FROM $_tableAuthToken a
+        INNER JOIN $_tableEmailConfirm c ON c.$_columnAuthTokenId = a.$columnId
+        WHERE c.$_columnToken = @token
+        ''',
+        values: {'token': token},
+      )
+      .singleOrNull((row) => row[0] as String);
+
+  /// Also waits for whoever adds something to the user. Only deleting needs that.
+  /// Asking for a link takes as long as its email.
+  static const _lockForDeleting = 'FOR UPDATE';
+  static const _lockForChanging = 'FOR NO KEY UPDATE';
+
+  /// Until the end of the transaction, whoever else wants to lock or delete the
+  /// user has to wait.
+  Future<void> lockUser(DatabaseTransactionBase db, UserEntity user) async {
+    await db.query(
+      'SELECT 1 FROM $tableUser WHERE $columnId = @id $_lockForChanging',
+      values: {'id': user.id},
+    );
+  }
+
+  /// Like [lockUser], for the one who got the link.
+  Future<void> lockUserOfEmailToken(
+    DatabaseTransactionBase db,
+    String token, {
+    required bool forDeleting,
+  }) async {
+    await db.query(
+      '''
+      SELECT 1 FROM $tableUser WHERE $columnId = (
+        SELECT e.$columnUserId FROM $_tableEmail e
+        INNER JOIN $_tableEmailConfirm c ON c.$_columnEmailId = e.$columnId
+        WHERE c.$_columnToken = @token
+      ) ${forDeleting ? _lockForDeleting : _lockForChanging}
+      ''',
       values: {'token': token},
     );
-    if (result.isEmpty) {
-      return false;
-    }
-    final tokenResult = result.single;
-    if (tokenResult[0] != null) {
-      _logger.fine('Token validated which was already confirmed.');
-      return false;
-    }
-    return true;
   }
+
+  /// Marks a link as used. Returns [EmailTokenState.valid] only once, also if
+  /// several requests arrive at the same time.
+  Future<EmailTokenState> useEmailToken(
+    DatabaseTransactionBase db,
+    String token,
+    EmailTokenPurpose purpose,
+  ) async {
+    final updated = await db.execute(
+      '''
+      UPDATE $_tableEmailConfirm SET $_columnConfirmedAt = LOCALTIMESTAMP
+      WHERE $_columnToken = @token AND $_columnPurpose = @purpose
+        AND $_columnConfirmedAt IS NULL AND ${_emailTokenIsNew(purpose)}
+      ''',
+      values: {'token': token, 'purpose': purpose.name},
+    );
+    return updated == 1
+        ? EmailTokenState.valid
+        : await findEmailTokenState(db, token, purpose);
+  }
+
+  /// Never part of a key, as those are base64.
+  static const _hashPrefix = 'sha256:';
+
+  /// How the next version stores the key [authToken]. This one only reads it,
+  /// as both run at the same time during an update.
+  @visibleForTesting
+  static String hashOfAuthToken(String authToken) =>
+      '$_hashPrefix${sha256.convert(utf8.encode(authToken))}';
 
   Future<AuthTokenEntity?> findAuthToken(
     DatabaseTransactionBase db, {
@@ -206,8 +330,12 @@ class UserTable({required final CryptoService cryptoService})
     late Map<String, Object?> values;
 
     if (!identical(authToken, _missingValue)) {
-      where = ' $_columnToken = @token ';
-      values = {'token': authToken};
+      // What is stored as a hash must not work as a key itself.
+      if (authToken.startsWith(_hashPrefix)) {
+        return null;
+      }
+      where = '$_columnToken IN (@token, @hash)';
+      values = {'token': authToken, 'hash': hashOfAuthToken(authToken)};
     } else if (!identical(tokenId, _missingValue)) {
       where = '$columnId = @id ';
       values = {'id': tokenId};
@@ -217,16 +345,19 @@ class UserTable({required final CryptoService cryptoService})
       );
     }
     return db
-        .query(
-          '''select $columnId, $columnUserId, $_columnToken, $_columnStatus::text FROM $_tableAuthToken WHERE $where''',
-          values: values,
-        )
+        .query('''
+          SELECT $columnId, $columnUserId, $_columnToken, $_columnStatus::text,
+            $_isUseDue, $_columnUserAgent
+          FROM $_tableAuthToken WHERE $where
+          ''', values: values)
         .singleOrNull((row) {
           return AuthTokenEntity(
             id: row[0] as String,
             token: row[2] as String,
             status: AuthTokenStatus.values.byName(row[3] as String),
             user: UserEntity(id: row[1] as String),
+            isUseDue: row[4] as bool,
+            userAgent: row[5] as String,
           );
         });
   }
@@ -304,37 +435,100 @@ class UserTable({required final CryptoService cryptoService})
         user: user,
         confirmedAt: null,
       ),
-      authToken,
+      purpose: EmailTokenPurpose.signIn,
+      authToken: authToken,
     );
   }
 
-  Future<void> updateAuthToken(
+  /// Signs in the device with the key [id]. Never brings back one which ended.
+  Future<void> activateAuthToken(DatabaseTransactionBase db, String id) async {
+    await db.execute(
+      '''
+      UPDATE $_tableAuthToken SET $_columnStatus = @active
+      WHERE $columnId = @id AND $_columnStatus = @created
+      ''',
+      values: {
+        'id': id,
+        'active': AuthTokenStatus.active.name,
+        'created': AuthTokenStatus.created.name,
+      },
+      expectedResultCount: 1,
+    );
+  }
+
+  /// How exact the last use of a device is. Otherwise each request would write.
+  static const lastUsedPrecision = Duration(hours: 1);
+  static final _isUseDue =
+      '($_columnLastUsedAt IS NULL OR $_columnLastUsedAt < CURRENT_TIMESTAMP '
+      "- INTERVAL '${lastUsedPrecision.inMinutes} minutes')";
+
+  /// Notes that the device with the key [id] is used now, and what it says about
+  /// itself, as that changes with an update. Give this a transaction of its own,
+  /// or requests of the same device wait for each other.
+  Future<void> touchAuthToken(
     DatabaseTransactionBase db,
     String id, {
-    required AuthTokenStatus status,
-  }) async {
-    await db.execute(
-      '''UPDATE $_tableAuthToken SET $_columnStatus = @status WHERE $columnId = @id''',
-      values: {'status': status.name, 'id': id},
-      expectedResultCount: 1,
+    required String? userAgent,
+  }) => db.execute(
+    '''
+      UPDATE $_tableAuthToken SET
+        $_columnLastUsedAt = CURRENT_TIMESTAMP,
+        $_columnUserAgent = COALESCE(@userAgent, $_columnUserAgent)
+      WHERE $columnId = @id AND $_isUseDue
+      ''',
+    values: {'id': id, 'userAgent': userAgent},
+  );
+
+  /// The devices which are signed in, the one used last first.
+  Future<List<DeviceEntity>> findDevices(
+    DatabaseTransactionBase db,
+    UserEntity user,
+  ) async {
+    final result = await db.query(
+      '''
+      SELECT $columnId, $_columnUserAgent,
+        $columnCreatedAt AT TIME ZONE current_setting('TimeZone'),
+        $_columnLastUsedAt
+      FROM $_tableAuthToken
+      WHERE $columnUserId = @userId AND $_columnStatus = @active
+      ORDER BY $_columnLastUsedAt DESC NULLS LAST, $columnCreatedAt DESC
+      ''',
+      values: {'userId': user.id, 'active': AuthTokenStatus.active.name},
     );
+    return [
+      for (final row in result) ...[
+        DeviceEntity(
+          id: row[0] as String,
+          userAgent: row[1] as String,
+          signedInAt: row[2] as DateTime,
+          lastUsedAt: row[3] as DateTime?,
+        ),
+      ],
+    ];
   }
 
-  Future<void> updateEmailConfirmToken(
+  /// The key [id] never works again. Whoever deletes the account also deletes
+  /// what is left of it.
+  Future<void> endAuthToken(DatabaseTransactionBase db, String id) =>
+      db.execute(
+        '''
+        UPDATE $_tableAuthToken SET
+          $_columnStatus = @disabled, $_columnEndedAt = CURRENT_TIMESTAMP
+        WHERE $columnId = @id AND $_columnStatus <> @disabled
+        ''',
+        values: {'id': id, 'disabled': AuthTokenStatus.disabled.name},
+      );
+
+  Future<void> confirmEmail(
     DatabaseTransactionBase db,
-    EmailConfirmEntity emailConfirm, {
-    DateTime? confirmedAt,
-  }) async {
-    await db.execute(
-      '''UPDATE $_tableEmailConfirm SET $_columnConfirmedAt = @confirmedAt WHERE token = @token''',
-      values: {'confirmedAt': confirmedAt, 'token': emailConfirm.token},
-      expectedResultCount: 1,
-    );
-    if (emailConfirm.email.confirmedAt == null && confirmedAt != null) {
+    EmailEntity email,
+    DateTime confirmedAt,
+  ) async {
+    if (email.confirmedAt == null) {
       await db.executeUpdate(
         _tableEmail,
         set: {_columnConfirmedAt: confirmedAt},
-        where: {columnId: emailConfirm.email.id},
+        where: {columnId: email.id},
       );
     }
   }
@@ -377,10 +571,9 @@ class UserTable({required final CryptoService cryptoService})
 
   Future<DbUpdateTracker> deleteUserAndAllReferences(
     DatabaseTransactionBase db,
-    EmailConfirmEntity emailConfirmEntity,
-    AuthTokenEntity authToken,
+    EmailEntity email,
   ) async {
-    final user = authToken.user;
+    final user = email.user;
     final ret = DbUpdateTracker('user');
     await ret.track(
       _tableEmailConfirm,
@@ -404,9 +597,7 @@ class UserTable({required final CryptoService cryptoService})
       ),
     );
     final now = clock.now().toUtc();
-    final deletedByEmailBytes = utf8.encode(
-      emailConfirmEntity.email.emailAddress,
-    );
+    final deletedByEmailBytes = utf8.encode(email.emailAddress);
     final deletedBySha = sha256.convert(deletedByEmailBytes);
     await db.executeUpdate(
       tableUser,
@@ -422,6 +613,20 @@ class AuthTokenEntity({
   required final String token,
   required final AuthTokenStatus status,
   required final UserEntity user,
+
+  /// What the device says about itself, see `deviceSystem`.
+  required final String userAgent,
+
+  /// Whether the last use on record is so old that this one has to be noted.
+  final bool isUseDue = false,
+});
+
+/// A device which is signed in. Its [id] is the one of its [AuthTokenEntity].
+class DeviceEntity({
+  required final String id,
+  required final String userAgent,
+  required final DateTime signedInAt,
+  required final DateTime? lastUsedAt,
 });
 
 class UserEntity({required final String id}) {

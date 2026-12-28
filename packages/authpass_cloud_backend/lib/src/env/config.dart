@@ -53,7 +53,7 @@ class MailboxConfig {
 
 @JsonSerializable(anyMap: true, checked: true)
 class HttpConfig {
-  const HttpConfig({required this.host, required this.port});
+  const HttpConfig({required this.host, required this.port, this.senderHeader});
   factory HttpConfig.fromJson(Map<String, dynamic> json) =>
       _$HttpConfigFromJson(json);
   factory HttpConfig.defaults() => HttpConfig.fromJson(<String, dynamic>{});
@@ -63,11 +63,20 @@ class HttpConfig {
   final String host;
   @JsonKey(defaultValue: 8080)
   final int port;
+
+  /// The header in which the proxy says who sent a request. It has to replace
+  /// whatever the request says there itself.
+  final String? senderHeader;
 }
 
 @JsonSerializable(anyMap: true, checked: true)
 class EmailConfig {
-  EmailConfig({required this.fromAddress, this.fromName, this.smtp});
+  EmailConfig({
+    required this.fromAddress,
+    this.fromName,
+    this.smtp,
+    EmailLimitConfig? limits,
+  }) : limits = limits ?? EmailLimitConfig();
   factory EmailConfig.fromJson(Map<dynamic, dynamic> json) =>
       _$EmailConfigFromJson(json);
   Map<String, dynamic> toJson() => _$EmailConfigToJson(this);
@@ -76,6 +85,43 @@ class EmailConfig {
   @JsonKey(required: true)
   final String fromAddress;
   final String? fromName;
+  final EmailLimitConfig limits;
+}
+
+/// How many emails can be asked for within 24 hours without being signed in.
+@JsonSerializable(anyMap: true, checked: true)
+class EmailLimitConfig {
+  EmailLimitConfig({
+    this.perAddress = 15,
+    this.inTotal = 1000,
+    this.perSenderAndAddress = 5,
+    this.addressesPerSender = 30,
+    this.addressesPerSenderAndHour = 10,
+  }) {
+    // The server must not start with these, as nobody could sign in.
+    for (final (value, name) in [
+      (perAddress, 'perAddress'),
+      (inTotal, 'inTotal'),
+      (perSenderAndAddress, 'perSenderAndAddress'),
+      (addressesPerSender, 'addressesPerSender'),
+      (addressesPerSenderAndHour, 'addressesPerSenderAndHour'),
+    ]) {
+      RangeError.checkValueInInterval(value, 1, 1 << 31, name);
+    }
+  }
+  factory EmailLimitConfig.fromJson(Map<dynamic, dynamic> json) =>
+      _$EmailLimitConfigFromJson(json);
+  Map<String, dynamic> toJson() => _$EmailLimitConfigToJson(this);
+
+  final int perAddress;
+  final int inTotal;
+
+  /// How many of them one sender can ask for to the same address.
+  final int perSenderAndAddress;
+
+  /// To how many different addresses.
+  final int addressesPerSender;
+  final int addressesPerSenderAndHour;
 }
 
 @JsonSerializable(anyMap: true, checked: true)
@@ -107,18 +153,12 @@ class EmailSmtpConfig {
 @JsonSerializable(anyMap: true, checked: true)
 class SecretsConfig {
   SecretsConfig({
-    required this.recaptchaSecretKey,
-    required this.recaptchaSiteKey,
     required this.emailReceiveToken,
     required this.systemStatusSecret,
   });
   factory SecretsConfig.fromJson(Map<dynamic, dynamic> json) =>
       _$SecretsConfigFromJson(json);
   Map<String, dynamic> toJson() => _$SecretsConfigToJson(this);
-
-  final String recaptchaSecretKey;
-
-  final String recaptchaSiteKey;
 
   final String emailReceiveToken;
 

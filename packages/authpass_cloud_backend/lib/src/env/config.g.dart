@@ -53,12 +53,17 @@ HttpConfig _$HttpConfigFromJson(Map json) =>
       final val = HttpConfig(
         host: $checkedConvert('host', (v) => v as String? ?? 'localhost'),
         port: $checkedConvert('port', (v) => (v as num?)?.toInt() ?? 8080),
+        senderHeader: $checkedConvert('senderHeader', (v) => v as String?),
       );
       return val;
     });
 
 Map<String, dynamic> _$HttpConfigToJson(HttpConfig instance) =>
-    <String, dynamic>{'host': instance.host, 'port': instance.port};
+    <String, dynamic>{
+      'host': instance.host,
+      'port': instance.port,
+      'senderHeader': instance.senderHeader,
+    };
 
 EmailConfig _$EmailConfigFromJson(Map json) =>
     $checkedCreate('EmailConfig', json, ($checkedConvert) {
@@ -70,6 +75,10 @@ EmailConfig _$EmailConfigFromJson(Map json) =>
           'smtp',
           (v) => v == null ? null : EmailSmtpConfig.fromJson(v as Map),
         ),
+        limits: $checkedConvert(
+          'limits',
+          (v) => v == null ? null : EmailLimitConfig.fromJson(v as Map),
+        ),
       );
       return val;
     });
@@ -79,6 +88,43 @@ Map<String, dynamic> _$EmailConfigToJson(EmailConfig instance) =>
       'smtp': instance.smtp,
       'fromAddress': instance.fromAddress,
       'fromName': instance.fromName,
+      'limits': instance.limits,
+    };
+
+EmailLimitConfig _$EmailLimitConfigFromJson(Map json) => $checkedCreate(
+  'EmailLimitConfig',
+  json,
+  ($checkedConvert) {
+    final val = EmailLimitConfig(
+      perAddress: $checkedConvert(
+        'perAddress',
+        (v) => (v as num?)?.toInt() ?? 15,
+      ),
+      inTotal: $checkedConvert('inTotal', (v) => (v as num?)?.toInt() ?? 1000),
+      perSenderAndAddress: $checkedConvert(
+        'perSenderAndAddress',
+        (v) => (v as num?)?.toInt() ?? 5,
+      ),
+      addressesPerSender: $checkedConvert(
+        'addressesPerSender',
+        (v) => (v as num?)?.toInt() ?? 30,
+      ),
+      addressesPerSenderAndHour: $checkedConvert(
+        'addressesPerSenderAndHour',
+        (v) => (v as num?)?.toInt() ?? 10,
+      ),
+    );
+    return val;
+  },
+);
+
+Map<String, dynamic> _$EmailLimitConfigToJson(EmailLimitConfig instance) =>
+    <String, dynamic>{
+      'perAddress': instance.perAddress,
+      'inTotal': instance.inTotal,
+      'perSenderAndAddress': instance.perSenderAndAddress,
+      'addressesPerSender': instance.addressesPerSender,
+      'addressesPerSenderAndHour': instance.addressesPerSenderAndHour,
     };
 
 EmailSmtpConfig _$EmailSmtpConfigFromJson(Map json) =>
@@ -113,28 +159,23 @@ Map<String, dynamic> _$EmailSmtpConfigToJson(EmailSmtpConfig instance) =>
       'ignoreBadCertificate': instance.ignoreBadCertificate,
     };
 
-SecretsConfig _$SecretsConfigFromJson(
-  Map json,
-) => $checkedCreate('SecretsConfig', json, ($checkedConvert) {
-  final val = SecretsConfig(
-    recaptchaSecretKey: $checkedConvert(
-      'recaptchaSecretKey',
-      (v) => v as String,
-    ),
-    recaptchaSiteKey: $checkedConvert('recaptchaSiteKey', (v) => v as String),
-    emailReceiveToken: $checkedConvert('emailReceiveToken', (v) => v as String),
-    systemStatusSecret: $checkedConvert(
-      'systemStatusSecret',
-      (v) => v as String,
-    ),
-  );
-  return val;
-});
+SecretsConfig _$SecretsConfigFromJson(Map json) =>
+    $checkedCreate('SecretsConfig', json, ($checkedConvert) {
+      final val = SecretsConfig(
+        emailReceiveToken: $checkedConvert(
+          'emailReceiveToken',
+          (v) => v as String,
+        ),
+        systemStatusSecret: $checkedConvert(
+          'systemStatusSecret',
+          (v) => v as String,
+        ),
+      );
+      return val;
+    });
 
 Map<String, dynamic> _$SecretsConfigToJson(SecretsConfig instance) =>
     <String, dynamic>{
-      'recaptchaSecretKey': instance.recaptchaSecretKey,
-      'recaptchaSiteKey': instance.recaptchaSiteKey,
       'emailReceiveToken': instance.emailReceiveToken,
       'systemStatusSecret': instance.systemStatusSecret,
     };

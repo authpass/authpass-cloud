@@ -6,6 +6,7 @@ import 'package:authpass_cloud_backend/src/dao/filecloud_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/user_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/website_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/authpass_endpoint.dart';
+import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
 import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
@@ -87,26 +88,7 @@ class Server extends BackendServer {
 
     final serviceProvider = await prepareServiceProviderAndDatabase();
 
-    final server = BackendHttpServer(
-      AuthPassCloudRouter(AuthPassEndpointProvider(serviceProvider)),
-      customizePipeline: (pipeline) => pipeline
-          .addMiddleware(
-            customizeHeaders({HttpHeaders.serverHeader: 'AuthPass Cloud'}),
-          )
-          .addMiddleware(
-            corsHeaders(
-              exposeHeaders: ['etag'],
-              allowHeaders: ['filetoken', 'versiontoken'],
-              originChecker: originOneOfPrefix([
-                'https://web.authpass.app',
-                'https://authpass.github.io',
-                // FIXME remove localhost.
-                'http://localhost',
-              ]),
-            ),
-          )
-          .addMiddleware(handleOpenApiException(env)),
-    );
+    final server = createHttpServer(serviceProvider);
     final scheduler = _prepareScheduler(serviceProvider)..start();
     final process = await withSafeHttpErrors(() => startListener(server));
     _logger.info('HTTP server listening.');
@@ -115,6 +97,35 @@ class Server extends BackendServer {
     await scheduler.stop();
     _logger.fine('Stopped scheduler.');
   }
+
+  @visibleForTesting
+  BackendHttpServer createHttpServer(ServiceProvider serviceProvider) =>
+      BackendHttpServer(
+        AuthPassCloudRouter(AuthPassEndpointProvider(serviceProvider)),
+        customizePipeline: (pipeline) => pipeline
+            .addMiddleware(
+              customizeHeaders({HttpHeaders.serverHeader: 'AuthPass Cloud'}),
+            )
+            .addMiddleware(
+              customizeHeaders(
+                pageHeaders,
+                mimeType: ContentType.html.mimeType,
+              ),
+            )
+            .addMiddleware(
+              corsHeaders(
+                exposeHeaders: ['etag'],
+                allowHeaders: ['filetoken', 'versiontoken'],
+                originChecker: originOneOfPrefix([
+                  'https://web.authpass.app',
+                  'https://authpass.github.io',
+                  // FIXME remove localhost.
+                  'http://localhost',
+                ]),
+              ),
+            )
+            .addMiddleware(handleOpenApiException()),
+      );
 
   @protected
   Future<StoppableProcessBase> startListener(BackendHttpServer server) => server
@@ -131,6 +142,10 @@ class Server extends BackendServer {
     return _cleanupFailures.run(() async {
       final databaseAccess = serviceProvider.createDatabaseAccess();
       try {
+        // On its own, as nobody can ask for an email until this is committed.
+        await databaseAccess
+            .run((db) => db.tables.sentEmail.cleanup(db))
+            .timeout(_cleanupTimeout);
         // The scheduler also enforces this deadline, but swallows timeouts.
         await databaseAccess
             .run((db) async {

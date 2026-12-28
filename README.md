@@ -11,6 +11,35 @@ to reply from those addresses or forward them.
 Basically. Not a lot to see here, move along. But make sure to check out 
 [AuthPass](https://authpass.app/).
 
+## Limits for emails
+
+Emails which anybody can ask for without being signed in are counted for 24
+hours. The configuration can change the limits, and a restart applies them:
+
+```yaml
+email:
+  limits:
+    perAddress: 15
+    inTotal: 1000
+    # For whoever asks for them:
+    perSenderAndAddress: 5
+    addressesPerSender: 30
+    addressesPerSenderAndHour: 10
+http:
+  senderHeader: X-Real-IP
+```
+
+`senderHeader` is the header in which the proxy says who sent a request. The
+proxy has to replace whatever a request says there itself, and every request has
+to come through it. Without the header, or with an internal address in it, the
+limits for a sender don't apply. IPv6 addresses count by their first 64 bits.
+
+`/check/status` has the count in `sentEmail`. `isLimitNear` is true once half
+of `inTotal` is used, so monitoring can warn before no email goes out.
+`withoutSender` counts those without a known sender. If the header is
+configured, monitoring should warn as soon as that isn't 0. Only on the first day
+after configuring it, emails from before still count there.
+
 ## Backend CI and releases
 
 Pull requests and branch pushes (except `track-schema`) run the PostgreSQL

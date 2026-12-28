@@ -1,5 +1,6 @@
 import 'package:authpass_cloud_backend/src/dao/tables/email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/sent_email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/website_tables.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
@@ -31,6 +32,28 @@ class DatabaseAccess
   ) {
     return DatabaseTransaction(conn, tables);
   }
+
+  /// Several processes start at the same time. Only one of them may migrate,
+  /// and the others have to see its result.
+  @override
+  Future<void> prepareDatabase() async {
+    const key = "hashtext('database.migration')";
+    // Belongs to the connection, so it outlasts the transactions.
+    await run((db) => db.query('SELECT 1 FROM pg_advisory_lock($key)'));
+    try {
+      await super.prepareDatabase();
+    } catch (_) {
+      // Without the connection the lock is gone, too. What went wrong before
+      // that is more interesting.
+      await _unlock(key).catchError((Object _) {});
+      rethrow;
+    }
+    await _unlock(key);
+  }
+
+  Future<void> _unlock(String key) async {
+    await run((db) => db.query('SELECT pg_advisory_unlock($key)'));
+  }
 }
 
 class AuthPassTables({required final CryptoService cryptoService})
@@ -41,9 +64,10 @@ class AuthPassTables({required final CryptoService cryptoService})
   late final FileCloudTable fileCloud = FileCloudTable(
     cryptoService: cryptoService,
   );
+  final SentEmailTable sentEmail = SentEmailTable();
 
   @override
-  List<TableBase> get tables => [user, email, website];
+  List<TableBase> get tables => [user, email, website, sentEmail];
 }
 
 class AuthPassMigrationsProvider
@@ -89,6 +113,13 @@ class AuthPassMigrationsProvider
       Migrations(id: 16, up: (db) async => db.tables.fileCloud.migrate16(db)),
       Migrations(id: 17, up: (db) async => db.tables.fileCloud.migrate17(db)),
       Migrations(id: 18, up: (db) async => db.tables.user.migrate18(db)),
+      Migrations(id: 19, up: (db) async => db.tables.user.migrate19(db)),
+      Migrations(
+        id: 20,
+        up: (db) async => db.tables.sentEmail.createTables(db),
+      ),
+      Migrations(id: 21, up: (db) async => db.tables.user.migrate21(db)),
+      Migrations(id: 22, up: (db) async => db.tables.sentEmail.migrate22(db)),
     ];
   }
 }
