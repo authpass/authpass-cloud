@@ -89,8 +89,7 @@ button {
   text-decoration: none;
 }
 .code {
-  font: 600 34px/1.3 ui-monospace, monospace;
-  letter-spacing: 1px;
+  font: 600 28px/1.3 ui-monospace, monospace;
   text-align: center;
 }
 [hidden] { display: none !important; }
