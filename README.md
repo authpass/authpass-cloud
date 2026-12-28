@@ -49,7 +49,7 @@ which the proxy has to send here, too. Older versions of AuthPass use
 `/user/register`, which goes on as before.
 
 `/check/status` has `signIn.isUnusual`, which monitoring should warn about: within
-24 hours, the codes for 10 or more addresses were tried until they ended.
+24 hours, 10 or more addresses had three or more wrong codes each.
 
 ## Backend CI and releases
 

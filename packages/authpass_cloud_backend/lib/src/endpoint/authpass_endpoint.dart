@@ -105,7 +105,8 @@ class AuthPassCloudImpl(
 
   @override
   Future<UserSigninPostResponse> userSigninPost(SignInRequest body) async {
-    final email = body.email.trim();
+    // The code has to go to exactly the address whose account it opens.
+    final email = body.email.trim().toLowerCase();
     if (!isEmailAddress(email)) {
       return UserSigninPostResponse.response400();
     }
@@ -153,7 +154,7 @@ class AuthPassCloudImpl(
   }
 
   /// Mail to these arrives in AuthPass itself. Whoever isn't signed in yet can't
-  /// read it, so nobody can create an account with one.
+  /// read it, so nobody can create an account for one with a code.
   bool _isOwnAddress(String email) => email.toLowerCase().endsWith(
     '@${_env.config.mailbox.defaultHost.toLowerCase()}',
   );
@@ -179,12 +180,13 @@ class AuthPassCloudImpl(
             secret: body.secret,
             code: code,
             userAgent: _userAgent,
+            mayCreateAccount: (email) => !_isOwnAddress(email),
           );
     if (signedIn == null) {
       final reason = switch (state) {
         SignInState.wrongCode => SignInRefusedReason.wrongCode,
         SignInState.expired => SignInRefusedReason.expired,
-        // It was right, but another request was faster.
+        // It was right, but another request was faster, or the account is gone.
         SignInState.right || SignInState.ended => SignInRefusedReason.ended,
       };
       _logger.warning('Code refused (${reason.name}).');

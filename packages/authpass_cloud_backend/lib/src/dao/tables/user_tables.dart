@@ -455,8 +455,24 @@ class UserTable({required final CryptoService cryptoService})
         });
   }
 
-  /// Creates an account. Nobody proved yet that the address is theirs.
-  Future<EmailEntity> insertUser(
+  /// Creates an account if there is none. Then nobody proved yet that the address
+  /// is theirs.
+  Future<EmailEntity> findOrInsertUser(
+    DatabaseTransactionBase db,
+    String email,
+  ) async {
+    while (true) {
+      // Another request can create or delete it at the same time.
+      final found =
+          await findUserByEmail(db, email) ?? await _insertUser(db, email);
+      if (found != null) {
+        return found;
+      }
+    }
+  }
+
+  /// Waits for whoever creates the same account. Returns null if that was done.
+  Future<EmailEntity?> _insertUser(
     DatabaseTransactionBase db,
     String email,
   ) async {
@@ -464,11 +480,21 @@ class UserTable({required final CryptoService cryptoService})
     final userUuid = cryptoService.createSecureUuid();
     final emailUuid = cryptoService.createSecureUuid();
     await db.executeInsert(tableUser, {columnId: userUuid});
-    await db.executeInsert(_tableEmail, {
-      columnId: emailUuid,
-      columnUserId: userUuid,
-      _columnEmailAddress: email,
-    });
+    final inserted = await db.execute(
+      '''
+      INSERT INTO $_tableEmail ($columnId, $columnUserId, $_columnEmailAddress)
+      VALUES (@id, @userId, @email)
+      ON CONFLICT ($_columnEmailAddress) DO NOTHING
+      ''',
+      values: {'id': emailUuid, 'userId': userUuid, 'email': email},
+    );
+    if (inserted == 0) {
+      await db.execute(
+        'DELETE FROM $tableUser WHERE $columnId = @id',
+        values: {'id': userUuid},
+      );
+      return null;
+    }
     _logger.fine('Inserted new user.');
     return EmailEntity(
       id: emailUuid,
