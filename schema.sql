@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict cwMcfQJkpcNU1BwNOXAex1k37acgLKDZQIjJg0VtquGlUFePmvtdAAEgtSinnBf
+\restrict FGgpPVC2shsXQ85YfZ9biA3rml7N8SBE7YVM0k5O1uxnKplAjitGIrqVIaSZlC2
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg12+5)
 -- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg12+5)
@@ -323,6 +323,22 @@ CREATE TABLE public."user" (
 ALTER TABLE public."user" OWNER TO authpass;
 
 --
+-- Name: user_account_deletion; Type: TABLE; Schema: public; Owner: authpass
+--
+
+CREATE TABLE public.user_account_deletion (
+    user_id uuid NOT NULL,
+    auth_token_id uuid,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    closes_at timestamp with time zone NOT NULL,
+    closed_at timestamp with time zone,
+    language character varying
+);
+
+
+ALTER TABLE public.user_account_deletion OWNER TO authpass;
+
+--
 -- Name: user_email; Type: TABLE; Schema: public; Owner: authpass
 --
 
@@ -532,6 +548,14 @@ ALTER TABLE ONLY public.sign_in
 
 ALTER TABLE ONLY public.sign_in_wrong_tries
     ADD CONSTRAINT sign_in_wrong_tries_pkey PRIMARY KEY (email_hash);
+
+
+--
+-- Name: user_account_deletion user_account_deletion_pkey; Type: CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.user_account_deletion
+    ADD CONSTRAINT user_account_deletion_pkey PRIMARY KEY (user_id);
 
 
 --
@@ -804,6 +828,22 @@ ALTER TABLE ONLY public.sign_in
 
 
 --
+-- Name: user_account_deletion user_account_deletion_auth_token_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.user_account_deletion
+    ADD CONSTRAINT user_account_deletion_auth_token_id_fkey FOREIGN KEY (auth_token_id) REFERENCES public.auth_token(id);
+
+
+--
+-- Name: user_account_deletion user_account_deletion_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.user_account_deletion
+    ADD CONSTRAINT user_account_deletion_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id);
+
+
+--
 -- Name: user_email_change user_email_change_auth_token_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
 --
 
@@ -863,5 +903,5 @@ ALTER TABLE ONLY public.website_image
 -- PostgreSQL database dump complete
 --
 
-\unrestrict cwMcfQJkpcNU1BwNOXAex1k37acgLKDZQIjJg0VtquGlUFePmvtdAAEgtSinnBf
+\unrestrict FGgpPVC2shsXQ85YfZ9biA3rml7N8SBE7YVM0k5O1uxnKplAjitGIrqVIaSZlC2
 
