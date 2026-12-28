@@ -143,6 +143,7 @@ class FileCloudRepository({
     UserEntity user, {
     required Uint8List bytes,
     required String fileToken,
+    bool unsaved = false,
   }) async {
     final file = await _requireFile(
       user,
@@ -154,8 +155,49 @@ class FileCloudRepository({
       userEntity: user,
       fileId: file.fileId,
       bytes: bytes,
+      unsaved: unsaved,
     );
   }
+
+  /// Returns those of the given attachments which don't exist.
+  Future<List<String>> reportAttachmentUsage(
+    UserEntity user,
+    AttachmentUsage usage,
+  ) async {
+    // The attachments of others can be deleted because of this, so only those
+    // who could also remove them from the file may tell.
+    final file = await _requireFile(
+      user,
+      fileToken: usage.file.fileToken,
+      forWriting: true,
+    );
+    return await db.tables.fileCloud.reportAttachmentUsage(
+      db,
+      userEntity: user,
+      fileId: file.fileId,
+      contentId: usage.versionToken,
+      inUse: usage.inUse,
+      earlierVersions: usage.earlierVersions,
+      remembered: usage.remembered,
+    );
+  }
+
+  Future<List<AttachmentInfo>> listAttachments(
+    UserEntity user, {
+    required List<String> fileTokens,
+  }) => db.tables.fileCloud.listAttachments(db, user, fileTokens: fileTokens);
+
+  /// Returns the ids of those which are deleted.
+  Future<List<String>> deleteAttachments(
+    UserEntity user,
+    List<String> attachmentIds,
+  ) => db.tables.fileCloud.deleteAttachments(db, user, attachmentIds);
+
+  /// Returns the ids of those which are not deleted any more.
+  Future<List<String>> restoreAttachments(
+    UserEntity user,
+    List<String> attachmentIds,
+  ) => db.tables.fileCloud.restoreAttachments(db, user, attachmentIds);
 
   Future<void> touchAttachment(
     UserEntity user, {

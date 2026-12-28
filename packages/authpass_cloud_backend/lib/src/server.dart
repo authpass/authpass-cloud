@@ -136,6 +136,7 @@ class Server extends BackendServer {
             .run((db) async {
               _logger.fine('Running fileCloud cleanup.');
               await db.tables.fileCloud.cleanup(db, timeout: _cleanupTimeout);
+              await db.tables.fileCloud.cleanupAttachments(db);
             })
             .timeout(_cleanupTimeout);
       } finally {

@@ -30,6 +30,9 @@ class FileCloudTable({required final CryptoService cryptoService})
   static const tableAttachment = 'filecloud_attachment';
   static const tableAttachmentTouch = 'filecloud_attachment_touch';
 
+  /// What the versions of a file contain, see [_columnAttachmentsKnown].
+  static const tableAttachmentUsage = 'filecloud_attachment_usage';
+
   /// enum of [VersionSignificance].
   static const typeVersionSignificance = 'version_significance';
 
@@ -61,8 +64,24 @@ class FileCloudTable({required final CryptoService cryptoService})
   String get specColumnUpdatedAt => '$_columnUpdatedAt $typeTimestampNotNull ';
   static const _columnToken = 'token';
   static const _columnAttachmentId = 'attachment_id';
+  static const _columnContentId = 'content_id';
   static const _columnTouchAt = 'touch_at';
   static const _columnUnlinkAt = 'unlink_at';
+
+  /// Uploaded for an entry which was not saved yet.
+  static const _columnUnsaved = 'unsaved';
+  static const _columnInUse = 'in_use';
+
+  /// Whether [tableAttachmentUsage] has the attachments of this content.
+  static const _columnAttachmentsKnown = 'attachments_known';
+
+  /// How long deleted attachments can be brought back, and how long those wait
+  /// which were not saved yet.
+  static const attachmentRetention = Duration(days: 30);
+
+  /// Newer attachments can't be deleted. Older apps don't say that an
+  /// attachment is not saved yet.
+  static const attachmentMinAge = Duration(days: 1);
 
   @override
   List<String> get tables => [tableFile, tableFileContent, tableFileToken];
@@ -197,11 +216,33 @@ class FileCloudTable({required final CryptoService cryptoService})
     ''');
   }
 
+  Future<void> migrate24(DatabaseTransactionBase db) async {
+    await db.execute('''
+    ALTER TABLE $tableAttachment
+      ADD COLUMN $_columnUnsaved BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN $_columnDeletedAt $typeTimestamp;
+    ALTER TABLE $tableFileContent
+      ADD COLUMN $_columnAttachmentsKnown BOOLEAN NOT NULL DEFAULT FALSE;
+
+    CREATE TABLE $tableAttachmentUsage (
+      $_columnContentId uuid NOT NULL
+        REFERENCES $tableFileContent ($columnId) ON DELETE CASCADE,
+      $_columnAttachmentId uuid NOT NULL
+        REFERENCES $tableAttachment ($columnId) ON DELETE CASCADE,
+      $_columnInUse BOOLEAN NOT NULL,
+
+      PRIMARY KEY ($_columnContentId, $_columnAttachmentId)
+    );
+    CREATE INDEX ON $tableAttachmentUsage ($_columnAttachmentId);
+    ''');
+  }
+
   Future<String> insertAttachment(
     DatabaseTransactionBase db, {
     required UserEntity userEntity,
     required String fileId,
     required Uint8List bytes,
+    bool unsaved = false,
   }) async {
     final now = clock.now().toUtc();
     final attachmentId = cryptoService.createSecureUuid();
@@ -218,6 +259,7 @@ class FileCloudTable({required final CryptoService cryptoService})
         base64.encode(bytes),
       ),
       _columnLength: bytes.length,
+      _columnUnsaved: unsaved,
     });
     await db.executeInsert(tableAttachmentTouch, {
       _columnAttachmentId: attachmentId,
@@ -237,7 +279,7 @@ class FileCloudTable({required final CryptoService cryptoService})
     required List<String> attachmentIds,
   }) async {
     final now = clock.now().toUtc();
-    for (final attachmentId in attachmentIds) {
+    for (final attachmentId in _validIds(attachmentIds)) {
       await db.execute(
         '''
         INSERT INTO $tableAttachmentTouch ($_columnAttachmentId,
@@ -256,6 +298,13 @@ class FileCloudTable({required final CryptoService cryptoService})
         },
       );
     }
+    await db.execute(
+      '''
+      UPDATE $tableAttachment SET $_columnUnsaved = FALSE
+      WHERE $columnId = ANY(@attachmentIds) AND $_columnUnsaved
+      ''',
+      values: {'attachmentIds': _validIds(attachmentIds)},
+    );
   }
 
   /// Marks the attachments as no longer used by the file. Like
@@ -287,6 +336,299 @@ class FileCloudTable({required final CryptoService cryptoService})
         },
       );
     }
+  }
+
+  /// The files which are not deleted and contain an attachment or might do so,
+  /// with an [AttachmentFileUsage]. Without a usage, the file no longer needs
+  /// the attachment.
+  late final _attachmentFiles =
+      '''
+      SELECT r.$_columnAttachmentId, f.$columnId AS $_columnFileId, CASE
+        WHEN NOT c.$_columnAttachmentsKnown
+          THEN '${AttachmentFileUsage.unknown.name}'
+        WHEN u.$_columnInUse THEN '${AttachmentFileUsage.inUse.name}'
+        WHEN u.$_columnAttachmentId IS NOT NULL
+          THEN '${AttachmentFileUsage.earlierVersion.name}'
+        WHEN r.saved THEN '${AttachmentFileUsage.savedState.name}'
+      END AS usage
+      FROM (
+        SELECT $_columnAttachmentId, $_columnFileId, bool_or(saved) AS saved
+        FROM (
+          SELECT $_columnAttachmentId, $_columnFileId, FALSE AS saved
+          FROM $tableAttachmentTouch WHERE $_columnUnlinkAt IS NULL
+          UNION ALL
+          SELECT au.$_columnAttachmentId, fc.$_columnFileId, TRUE
+          FROM $tableAttachmentUsage au
+          INNER JOIN $tableFileContent fc
+            ON fc.$columnId = au.$_columnContentId
+        ) relation
+        GROUP BY $_columnAttachmentId, $_columnFileId
+      ) r
+      INNER JOIN $tableFile f
+        ON f.$columnId = r.$_columnFileId AND f.$_columnDeletedAt IS NULL
+      INNER JOIN $tableFileContent c ON c.$columnId = f.$_columnLastContentId
+      LEFT JOIN $tableAttachmentUsage u
+        ON u.$_columnContentId = c.$columnId
+          AND u.$_columnAttachmentId = r.$_columnAttachmentId
+      ''';
+
+  /// Whether no file needs attachment `a`, or might need it.
+  late final _attachmentIsFree =
+      '''
+      NOT EXISTS (
+        SELECT 1 FROM ($_attachmentFiles) af
+        WHERE af.$_columnAttachmentId = a.$columnId AND af.usage IN (
+          '${AttachmentFileUsage.inUse.name}',
+          '${AttachmentFileUsage.unknown.name}'
+        )
+      )
+      ''';
+
+  /// Locks the attachments until the end of the transaction, so that nobody
+  /// deletes one while a file starts to use it. The statements afterwards see
+  /// what others have changed until then. Returns those which exist.
+  Future<List<String>> _lockAttachments(
+    DatabaseTransactionBase db,
+    Iterable<String> attachmentIds,
+  ) async {
+    final result = await db.query(
+      '''
+      SELECT $columnId::text FROM $tableAttachment
+      WHERE $columnId = ANY(@attachmentIds)
+      ORDER BY $columnId FOR UPDATE
+      ''',
+      values: {'attachmentIds': _validIds(attachmentIds)},
+    );
+    return result.map((row) => row[0] as String).toList();
+  }
+
+  /// The ids come from vaults, so they can be anything.
+  static List<String> _validIds(Iterable<String> ids) =>
+      ids.where(_uuidPattern.hasMatch).toSet().toList();
+
+  static final _uuidPattern = RegExp(
+    r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
+  );
+
+  /// Stores which attachments the version [contentId] of the file contains.
+  /// Brings back deleted ones which are in use. Returns those which don't
+  /// exist.
+  Future<List<String>> reportAttachmentUsage(
+    DatabaseTransactionBase db, {
+    required UserEntity userEntity,
+    required String fileId,
+    required String contentId,
+    required List<String> inUse,
+    required List<String> earlierVersions,
+    required List<String> remembered,
+  }) async {
+    final all = {...inUse, ...earlierVersions, ...remembered};
+    final existing = await _lockAttachments(db, all);
+    final contained = {
+      ...inUse,
+      ...earlierVersions,
+    }.where(existing.contains).toList();
+    // The content never changes, so what is known stays.
+    final isNew =
+        _uuidPattern.hasMatch(contentId) &&
+        await db.execute(
+              '''
+              UPDATE $tableFileContent SET $_columnAttachmentsKnown = TRUE
+              WHERE $columnId = @contentId AND $_columnFileId = @fileId
+                AND NOT $_columnAttachmentsKnown
+              ''',
+              values: {'contentId': contentId, 'fileId': fileId},
+            ) ==
+            1;
+    if (isNew) {
+      await db.execute(
+        '''
+        INSERT INTO $tableAttachmentUsage ($_columnContentId,
+          $_columnAttachmentId, $_columnInUse)
+        SELECT @contentId, $columnId, $columnId = ANY(@inUse)
+        FROM $tableAttachment WHERE $columnId = ANY(@contained)
+        ''',
+        values: {
+          'contentId': contentId,
+          'inUse': _validIds(inUse),
+          'contained': contained,
+        },
+      );
+    }
+    await touchAttachment(
+      db,
+      userEntity: userEntity,
+      fileId: fileId,
+      attachmentIds: contained,
+    );
+    await db.execute(
+      '''
+      UPDATE $tableAttachment SET $_columnDeletedAt = NULL
+      WHERE $columnId = ANY(@inUse) AND $_columnDeletedAt IS NOT NULL
+      ''',
+      values: {'inUse': _validIds(inUse)},
+    );
+    return all.whereNot(existing.contains).toList();
+  }
+
+  /// The attachments [user] has added, without those which are not saved yet.
+  Future<List<AttachmentInfo>> listAttachments(
+    DatabaseTransactionBase db,
+    UserEntity user, {
+    required List<String> fileTokens,
+  }) async {
+    final files = await db.query(
+      '''
+      SELECT af.$_columnAttachmentId::text, af.usage, t.$_columnToken,
+        CASE WHEN t.$_columnToken IS NOT NULL THEN f.$_columnName END
+      FROM ($_attachmentFiles) af
+      INNER JOIN $tableAttachment a ON a.$columnId = af.$_columnAttachmentId
+      INNER JOIN $tableFile f ON f.$columnId = af.$_columnFileId
+      LEFT JOIN LATERAL (
+        SELECT ft.$_columnToken FROM $tableFileToken ft
+        WHERE ft.$_columnFileId = f.$columnId AND (
+          (f.$columnUserId = @userId
+            AND ft.$_columnToken = f.$_columnOwnerToken)
+          OR (ft.$_columnToken = ANY(@fileTokens)
+            AND ft.$_columnTokenType <> '${FileTokenType.creator.name}')
+        )
+        ORDER BY ft.$_columnToken = ANY(@fileTokens) DESC
+        LIMIT 1
+      ) t ON TRUE
+      WHERE a.$columnUserId = @userId AND af.usage IS NOT NULL
+      ''',
+      values: {'userId': user.id, 'fileTokens': fileTokens},
+    );
+    final filesOf = files.groupListsBy((row) => row[0] as String);
+    final now = clock.now().toUtc();
+    final attachments = await db.query(
+      '''
+      SELECT a.$columnId::text, a.$columnCreatedAt, a.$_columnLength,
+        a.$_columnDeletedAt, (
+          SELECT MAX(at.$_columnTouchAt) FROM $tableAttachmentTouch at
+          WHERE at.$_columnAttachmentId = a.$columnId
+        ),
+        a.$columnCreatedAt < @minAge AND $_attachmentIsFree
+      FROM $tableAttachment a
+      WHERE a.$columnUserId = @userId AND NOT a.$_columnUnsaved
+      ORDER BY a.$_columnLength DESC, a.$columnId
+      ''',
+      values: {'userId': user.id, 'minAge': now.subtract(attachmentMinAge)},
+    );
+    return attachments.map((row) {
+      final id = row[0] as String;
+      final deletedAt = row[3] as DateTime?;
+      return AttachmentInfo(
+        attachmentToken: id,
+        createdAt: row[1] as DateTime,
+        size: row[2] as int,
+        deletedUntil: deletedAt?.add(attachmentRetention),
+        seenAt: row[4] as DateTime?,
+        deletable: deletedAt == null && row[5] as bool,
+        files: [
+          for (final file in filesOf[id] ?? const <ResultRow>[]) ...[
+            AttachmentFile(
+              usage: AttachmentFileUsage.values.byName(file[1] as String),
+              fileToken: file[2] as String?,
+              name: file[3] as String?,
+            ),
+          ],
+        ],
+      );
+    }).toList();
+  }
+
+  /// Deletes the attachments which [user] has added, unless a file needs them
+  /// or might need them. They can still be opened, and brought back until
+  /// [attachmentRetention] is over. Returns those which are deleted.
+  Future<List<String>> deleteAttachments(
+    DatabaseTransactionBase db,
+    UserEntity user,
+    List<String> attachmentIds,
+  ) async {
+    final existing = await _lockAttachments(db, attachmentIds);
+    final now = clock.now().toUtc();
+    final result = await db.query(
+      '''
+      UPDATE $tableAttachment a
+      SET $_columnDeletedAt = COALESCE(a.$_columnDeletedAt, @now)
+      WHERE a.$columnId = ANY(@attachmentIds) AND a.$columnUserId = @userId
+        AND a.$columnCreatedAt < @minAge AND $_attachmentIsFree
+      RETURNING a.$columnId::text
+      ''',
+      values: {
+        'attachmentIds': existing,
+        'userId': user.id,
+        'now': now,
+        'minAge': now.subtract(attachmentMinAge),
+      },
+    );
+    return result.map((row) => row[0] as String).toList();
+  }
+
+  /// Returns those of [attachmentIds] which are not deleted any more.
+  Future<List<String>> restoreAttachments(
+    DatabaseTransactionBase db,
+    UserEntity user,
+    List<String> attachmentIds,
+  ) async {
+    final result = await db.query(
+      '''
+      UPDATE $tableAttachment SET $_columnDeletedAt = NULL
+      WHERE $columnId = ANY(@attachmentIds) AND $columnUserId = @userId
+      RETURNING $columnId::text
+      ''',
+      values: {'attachmentIds': _validIds(attachmentIds), 'userId': user.id},
+    );
+    return result.map((row) => row[0] as String).toList();
+  }
+
+  /// Removes attachments which were deleted, or never saved, more than
+  /// [attachmentRetention] ago. Returns how many.
+  Future<int> cleanupAttachments(DatabaseTransactionBase db) async {
+    final outdated =
+        '''
+        (a.$_columnDeletedAt < @until
+          OR (a.$_columnUnsaved AND a.$columnCreatedAt < @until))
+        AND $_attachmentIsFree
+        ''';
+    final until = clock.now().toUtc().subtract(attachmentRetention);
+    final candidates = await db.query(
+      '''
+      SELECT a.$columnId::text FROM $tableAttachment a WHERE $outdated
+      ORDER BY a.$columnId LIMIT 1000
+      ''',
+      values: {'until': until},
+    );
+    if (candidates.isEmpty) {
+      return 0;
+    }
+    final locked = await _lockAttachments(
+      db,
+      candidates.map((row) => row[0] as String),
+    );
+    // Somebody might have started to use one until it was locked.
+    final confirmed = await db.query(
+      '''
+      SELECT a.$columnId::text FROM $tableAttachment a
+      WHERE a.$columnId = ANY(@attachmentIds) AND $outdated
+      ''',
+      values: {'attachmentIds': locked, 'until': until},
+    );
+    final ids = confirmed.map((row) => row[0] as String).toList();
+    await db.execute(
+      '''
+      DELETE FROM $tableAttachmentTouch
+      WHERE $_columnAttachmentId = ANY(@attachmentIds)
+      ''',
+      values: {'attachmentIds': ids},
+    );
+    final count = await db.execute(
+      'DELETE FROM $tableAttachment WHERE $columnId = ANY(@attachmentIds)',
+      values: {'attachmentIds': ids},
+    );
+    _logger.info('Removed $count attachments.');
+    return count;
   }
 
   Future<Uint8List?> loadAttachment(
