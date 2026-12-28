@@ -135,6 +135,10 @@ class Server extends BackendServer {
     return _cleanupFailures.run(() async {
       final databaseAccess = serviceProvider.createDatabaseAccess();
       try {
+        // On its own, as nobody can ask for an email until this is committed.
+        await databaseAccess
+            .run((db) => db.tables.sentEmail.cleanup(db))
+            .timeout(_cleanupTimeout);
         // The scheduler also enforces this deadline, but swallows timeouts.
         await databaseAccess
             .run((db) async {

@@ -9,6 +9,7 @@ import 'package:authpass_cloud_backend/src/service/email_service.dart';
 import 'package:authpass_cloud_backend/src/service/recaptcha_service.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:meta/meta.dart';
+import 'package:postgres_utils/postgres_utils.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:test/test.dart';
 
@@ -19,12 +20,13 @@ import 'test_utils.dart';
 @isTest
 void serverTest(
   String description,
-  Future<void> Function(TestServer server) callback,
-) {
+  Future<void> Function(TestServer server) callback, {
+  EmailLimitConfig? limits,
+}) {
   test(description, () async {
     final db = await TestUtils.setUpDatabase();
     try {
-      final server = TestServer(db);
+      final server = TestServer(db, limits: limits);
       await callback(server);
       await server.background();
     } finally {
@@ -34,12 +36,13 @@ void serverTest(
 }
 
 class TestServer {
-  TestServer(this.db);
+  TestServer(this.db, {EmailLimitConfig? limits})
+    : _env = TestEnv(db.config, limits: limits);
 
   final DatabaseAccess db;
   final emails = RecordingEmailService();
   final captcha = FakeRecaptchaService();
-  late final _env = _TestEnv(db);
+  final TestEnv _env;
   late final _provider = ServiceProvider(
     env: _env,
     cryptoService: CryptoService(),
@@ -75,9 +78,15 @@ class TestServer {
     body: Uri(queryParameters: body).query,
   );
 
+  Future<TestResponse> post(
+    String path, {
+    Map<String, String> headers = const {},
+  }) => _send('POST', path, headers: headers);
+
   Future<TestResponse> _send(
     String method,
     String path, {
+    Map<String, String> headers = const {},
     String? authToken,
     String? contentType,
     String? body,
@@ -88,6 +97,7 @@ class TestServer {
         _env.baseUri.resolve(path),
         headers: {
           'user-agent': 'AuthPass test',
+          ...headers,
           'content-type': ?contentType,
           if (authToken != null) ...{'authorization': 'Bearer $authToken'},
         },
@@ -157,10 +167,11 @@ class FakeRecaptchaService extends RecaptchaService {
   Future<bool> verify(String response, [String? remoteIp]) async => isSuccess;
 }
 
-class _TestEnv extends Env {
-  _TestEnv(this._db);
+class TestEnv extends Env {
+  TestEnv(this.database, {this.limits});
 
-  final DatabaseAccess _db;
+  final DatabaseConfig database;
+  final EmailLimitConfig? limits;
 
   @override
   bool get debug => true;
@@ -172,8 +183,8 @@ class _TestEnv extends Env {
   late final config = ConfigFileRoot(
     mailbox: MailboxConfig(defaultHost: 'localhost'),
     http: HttpConfig.defaults(),
-    email: EmailConfig(fromAddress: 'fake@example.com'),
+    email: EmailConfig(fromAddress: 'fake@example.com', limits: limits),
     secrets: EmptySecrets(),
-    database: _db.config,
+    database: database,
   );
 }

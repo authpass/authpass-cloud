@@ -74,6 +74,22 @@ Map<String, dynamic> _$SystemStatusFileCloudToJson(
   'countWeekAccessed': instance.countWeekAccessed,
 };
 
+SystemStatusSentEmail _$SystemStatusSentEmailFromJson(
+  Map<String, dynamic> json,
+) => SystemStatusSentEmail(
+  count: (json['count'] as num).toInt(),
+  limit: (json['limit'] as num).toInt(),
+  isLimitNear: json['isLimitNear'] as bool,
+);
+
+Map<String, dynamic> _$SystemStatusSentEmailToJson(
+  SystemStatusSentEmail instance,
+) => <String, dynamic>{
+  'count': instance.count,
+  'limit': instance.limit,
+  'isLimitNear': instance.isLimitNear,
+};
+
 SystemStatus _$SystemStatusFromJson(Map<String, dynamic> json) => SystemStatus(
   user: SystemStatusUser.fromJson(json['user'] as Map<String, dynamic>),
   website: SystemStatusWebsite.fromJson(
@@ -85,6 +101,9 @@ SystemStatus _$SystemStatusFromJson(Map<String, dynamic> json) => SystemStatus(
   fileCloud: SystemStatusFileCloud.fromJson(
     json['fileCloud'] as Map<String, dynamic>,
   ),
+  sentEmail: SystemStatusSentEmail.fromJson(
+    json['sentEmail'] as Map<String, dynamic>,
+  ),
   queryTime: (json['queryTime'] as num).toInt(),
 );
 
@@ -94,6 +113,7 @@ Map<String, dynamic> _$SystemStatusToJson(SystemStatus instance) =>
       'website': instance.website,
       'mailbox': instance.mailbox,
       'fileCloud': instance.fileCloud,
+      'sentEmail': instance.sentEmail,
       'queryTime': instance.queryTime,
     };
 
@@ -122,6 +142,12 @@ RegisterRequest _$RegisterRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$RegisterRequestToJson(RegisterRequest instance) =>
     <String, dynamic>{'email': instance.email};
+
+EmailLimitReached _$EmailLimitReachedFromJson(Map<String, dynamic> json) =>
+    EmailLimitReached(nextAt: DateTime.parse(json['nextAt'] as String));
+
+Map<String, dynamic> _$EmailLimitReachedToJson(EmailLimitReached instance) =>
+    <String, dynamic>{'nextAt': instance.nextAt.toIso8601String()};
 
 RegisterResponse _$RegisterResponseFromJson(Map<String, dynamic> json) =>
     RegisterResponse(

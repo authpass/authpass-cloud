@@ -1,5 +1,6 @@
 import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:checked_yaml/checked_yaml.dart';
+import 'package:json_annotation/json_annotation.dart';
 import 'package:test/test.dart';
 
 const _required = '''
@@ -48,5 +49,27 @@ void main() {
       'username': 'u',
       'password': 'p',
     });
+  });
+
+  test('has limits for emails, which the config can change', () {
+    final defaults = _parse('{host: h}').email.limits;
+    expect((defaults.perAddress, defaults.inTotal), (15, 1000));
+    final changed = EmailConfig.fromJson({
+      'fromAddress': 'a@example.com',
+      'limits': {'inTotal': 50},
+    }).limits;
+    expect((changed.perAddress, changed.inTotal), (15, 50));
+  });
+
+  test('refuses limits which let nobody in', () {
+    for (final limits in [
+      {'perAddress': 0},
+      {'inTotal': -1},
+    ]) {
+      expect(
+        () => EmailLimitConfig.fromJson(limits),
+        throwsA(isA<CheckedFromJsonException>()),
+      );
+    }
   });
 }

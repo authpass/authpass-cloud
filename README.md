@@ -11,6 +11,21 @@ to reply from those addresses or forward them.
 Basically. Not a lot to see here, move along. But make sure to check out 
 [AuthPass](https://authpass.app/).
 
+## Limits for emails
+
+Emails which anybody can ask for without being signed in are counted for 24
+hours. The configuration can change the limits, and a restart applies them:
+
+```yaml
+email:
+  limits:
+    perAddress: 15
+    inTotal: 1000
+```
+
+`/check/status` has the count in `sentEmail`. `isLimitNear` is true once half
+of `inTotal` is used, so monitoring can warn before no email goes out.
+
 ## Backend CI and releases
 
 Pull requests and branch pushes (except `track-schema`) run the PostgreSQL

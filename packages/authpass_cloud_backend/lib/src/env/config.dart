@@ -67,7 +67,12 @@ class HttpConfig {
 
 @JsonSerializable(anyMap: true, checked: true)
 class EmailConfig {
-  EmailConfig({required this.fromAddress, this.fromName, this.smtp});
+  EmailConfig({
+    required this.fromAddress,
+    this.fromName,
+    this.smtp,
+    EmailLimitConfig? limits,
+  }) : limits = limits ?? EmailLimitConfig();
   factory EmailConfig.fromJson(Map<dynamic, dynamic> json) =>
       _$EmailConfigFromJson(json);
   Map<String, dynamic> toJson() => _$EmailConfigToJson(this);
@@ -76,6 +81,23 @@ class EmailConfig {
   @JsonKey(required: true)
   final String fromAddress;
   final String? fromName;
+  final EmailLimitConfig limits;
+}
+
+/// How many emails can be asked for within 24 hours without being signed in.
+@JsonSerializable(anyMap: true, checked: true)
+class EmailLimitConfig {
+  EmailLimitConfig({this.perAddress = 15, this.inTotal = 1000}) {
+    // The server must not start with these, as nobody could sign in.
+    RangeError.checkValueInInterval(perAddress, 1, 1 << 31, 'perAddress');
+    RangeError.checkValueInInterval(inTotal, 1, 1 << 31, 'inTotal');
+  }
+  factory EmailLimitConfig.fromJson(Map<dynamic, dynamic> json) =>
+      _$EmailLimitConfigFromJson(json);
+  Map<String, dynamic> toJson() => _$EmailLimitConfigToJson(this);
+
+  final int perAddress;
+  final int inTotal;
 }
 
 @JsonSerializable(anyMap: true, checked: true)

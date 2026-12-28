@@ -137,6 +137,35 @@ class SystemStatusFileCloud implements OpenApiContent {
   String toString() => toJson().toString();
 }
 
+/// Emails of the last 24 hours which somebody asked for without being signed in.
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class SystemStatusSentEmail implements OpenApiContent {
+  const SystemStatusSentEmail({
+    required this.count,
+    required this.limit,
+    required this.isLimitNear,
+  });
+
+  factory SystemStatusSentEmail.fromJson(Map<String, dynamic> jsonMap) =>
+      _$SystemStatusSentEmailFromJson(jsonMap);
+
+  @JsonKey(name: 'count', includeIfNull: false)
+  final int count;
+
+  @JsonKey(name: 'limit', includeIfNull: false)
+  final int limit;
+
+  /// Whether half of the limit is used up.
+  @JsonKey(name: 'isLimitNear', includeIfNull: false)
+  final bool isLimitNear;
+
+  Map<String, dynamic> toJson() => _$SystemStatusSentEmailToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class SystemStatus implements OpenApiContent {
@@ -145,6 +174,7 @@ class SystemStatus implements OpenApiContent {
     required this.website,
     required this.mailbox,
     required this.fileCloud,
+    required this.sentEmail,
     required this.queryTime,
   });
 
@@ -162,6 +192,10 @@ class SystemStatus implements OpenApiContent {
 
   @JsonKey(name: 'fileCloud', includeIfNull: false)
   final SystemStatusFileCloud fileCloud;
+
+  /// Emails of the last 24 hours which somebody asked for without being signed in.
+  @JsonKey(name: 'sentEmail', includeIfNull: false)
+  final SystemStatusSentEmail sentEmail;
 
   @JsonKey(name: 'queryTime', includeIfNull: false)
   final int queryTime;
@@ -222,6 +256,24 @@ class RegisterRequest implements OpenApiContent {
   final String email;
 
   Map<String, dynamic> toJson() => _$RegisterRequestToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class EmailLimitReached implements OpenApiContent {
+  const EmailLimitReached({required this.nextAt});
+
+  factory EmailLimitReached.fromJson(Map<String, dynamic> jsonMap) =>
+      _$EmailLimitReachedFromJson(jsonMap);
+
+  /// When the next email can be sent.
+  @JsonKey(name: 'nextAt', includeIfNull: false)
+  final DateTime nextAt;
+
+  Map<String, dynamic> toJson() => _$EmailLimitReachedToJson(this);
 
   @override
   String toString() => toJson().toString();
@@ -734,6 +786,52 @@ class UserRegisterPostResponse200 extends UserRegisterPostResponse
   };
 }
 
+class UserRegisterPostResponse400 extends UserRegisterPostResponse {
+  /// This is not an email address.
+  UserRegisterPostResponse400.response400() : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+class UserRegisterPostResponse429 extends UserRegisterPostResponse
+    implements OpenApiResponseBodyJson {
+  /// No email can be sent at the moment.
+  UserRegisterPostResponse429.response429(this.body)
+    : status = 429,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final EmailLimitReached body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
 sealed class UserRegisterPostResponse extends OpenApiResponse
     implements HasSuccessResponse<RegisterResponse> {
   UserRegisterPostResponse();
@@ -742,12 +840,26 @@ sealed class UserRegisterPostResponse extends OpenApiResponse
   factory UserRegisterPostResponse.response200(RegisterResponse body) =>
       UserRegisterPostResponse200.response200(body);
 
+  /// This is not an email address.
+  factory UserRegisterPostResponse.response400() =>
+      UserRegisterPostResponse400.response400();
+
+  /// No email can be sent at the moment.
+  factory UserRegisterPostResponse.response429(EmailLimitReached body) =>
+      UserRegisterPostResponse429.response429(body);
+
   R map<R>({
     required ResponseMap<UserRegisterPostResponse200, R> on200,
+    required ResponseMap<UserRegisterPostResponse400, R> on400,
+    required ResponseMap<UserRegisterPostResponse429, R> on429,
     ResponseMap<UserRegisterPostResponse, R>? onElse,
   }) {
     if (this is UserRegisterPostResponse200) {
       return on200((this as UserRegisterPostResponse200));
+    } else if (this is UserRegisterPostResponse400) {
+      return on400((this as UserRegisterPostResponse400));
+    } else if (this is UserRegisterPostResponse429) {
+      return on429((this as UserRegisterPostResponse429));
     } else if (onElse != null) {
       return onElse(this);
     } else {
@@ -1132,6 +1244,28 @@ class UserDeletePostResponse200 extends UserDeletePostResponse
   };
 }
 
+class UserDeletePostResponse400 extends UserDeletePostResponse
+    implements OpenApiResponseBodyString {
+  /// This is not an email address.
+  UserDeletePostResponse400.response400(this.body) : status = 400;
+
+  @override
+  final int status;
+
+  @override
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'contentType': contentType,
+  };
+}
+
 sealed class UserDeletePostResponse extends OpenApiResponse
     implements HasSuccessResponse<String> {
   UserDeletePostResponse();
@@ -1140,12 +1274,19 @@ sealed class UserDeletePostResponse extends OpenApiResponse
   factory UserDeletePostResponse.response200(String body) =>
       UserDeletePostResponse200.response200(body);
 
+  /// This is not an email address.
+  factory UserDeletePostResponse.response400(String body) =>
+      UserDeletePostResponse400.response400(body);
+
   R map<R>({
     required ResponseMap<UserDeletePostResponse200, R> on200,
+    required ResponseMap<UserDeletePostResponse400, R> on400,
     ResponseMap<UserDeletePostResponse, R>? onElse,
   }) {
     if (this is UserDeletePostResponse200) {
       return on200((this as UserDeletePostResponse200));
+    } else if (this is UserDeletePostResponse400) {
+      return on400((this as UserDeletePostResponse400));
     } else if (onElse != null) {
       return onElse(this);
     } else {
@@ -3731,6 +3872,12 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
           UserRegisterPostResponse200.response200(
             RegisterResponse.fromJson(await response.responseBodyJson()),
           ),
+      '400': (OpenApiClientResponse response) async =>
+          UserRegisterPostResponse400.response400(),
+      '429': (OpenApiClientResponse response) async =>
+          UserRegisterPostResponse429.response429(
+            EmailLimitReached.fromJson(await response.responseBodyJson()),
+          ),
     });
   }
 
@@ -3830,6 +3977,10 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     return await sendRequest(request, {
       '200': (OpenApiClientResponse response) async =>
           UserDeletePostResponse200.response200(
+            await response.responseBodyString(),
+          ),
+      '400': (OpenApiClientResponse response) async =>
+          UserDeletePostResponse400.response400(
             await response.responseBodyString(),
           ),
     });

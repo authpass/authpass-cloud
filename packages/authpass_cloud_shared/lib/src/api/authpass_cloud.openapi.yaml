@@ -60,6 +60,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RegisterResponse'
+        '400':
+          description: This is not an email address.
+        '429':
+          description: No email can be sent at the moment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailLimitReached'
   /email/status:
     get:
       summary: Get the status of the current auth token (whether it was confirmed or not).
@@ -158,6 +166,12 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: This is not an email address.
           content:
             text/html:
               schema:
@@ -742,8 +756,18 @@ components:
         website: { $ref: '#/components/schemas/SystemStatusWebsite' }
         mailbox: { $ref: '#/components/schemas/SystemStatusMailbox' }
         fileCloud: { $ref: '#/components/schemas/SystemStatusFileCloud' }
+        sentEmail: { $ref: '#/components/schemas/SystemStatusSentEmail' }
         queryTime: { type: integer }
-      required: [user, website, mailbox, queryTime, fileCloud]
+      required: [user, website, mailbox, queryTime, fileCloud, sentEmail]
+    SystemStatusSentEmail:
+      description: Emails of the last 24 hours which somebody asked for without being signed in.
+      properties:
+        count: { type: integer }
+        limit: { type: integer }
+        isLimitNear:
+          description: Whether half of the limit is used up.
+          type: boolean
+      required: [count, limit, isLimitNear]
     SystemStatusUser:
       properties:
         emailConfirmed:
@@ -800,6 +824,14 @@ components:
           description: Email address for the current user.
       required:
         - email
+    EmailLimitReached:
+      properties:
+        nextAt:
+          type: string
+          format: date-time
+          description: When the next email can be sent.
+      required:
+        - nextAt
     RegisterResponse:
       properties:
         userUuid:

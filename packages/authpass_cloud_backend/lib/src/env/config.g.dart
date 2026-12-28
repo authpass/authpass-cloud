@@ -70,6 +70,10 @@ EmailConfig _$EmailConfigFromJson(Map json) =>
           'smtp',
           (v) => v == null ? null : EmailSmtpConfig.fromJson(v as Map),
         ),
+        limits: $checkedConvert(
+          'limits',
+          (v) => v == null ? null : EmailLimitConfig.fromJson(v as Map),
+        ),
       );
       return val;
     });
@@ -79,6 +83,28 @@ Map<String, dynamic> _$EmailConfigToJson(EmailConfig instance) =>
       'smtp': instance.smtp,
       'fromAddress': instance.fromAddress,
       'fromName': instance.fromName,
+      'limits': instance.limits,
+    };
+
+EmailLimitConfig _$EmailLimitConfigFromJson(Map json) => $checkedCreate(
+  'EmailLimitConfig',
+  json,
+  ($checkedConvert) {
+    final val = EmailLimitConfig(
+      perAddress: $checkedConvert(
+        'perAddress',
+        (v) => (v as num?)?.toInt() ?? 15,
+      ),
+      inTotal: $checkedConvert('inTotal', (v) => (v as num?)?.toInt() ?? 1000),
+    );
+    return val;
+  },
+);
+
+Map<String, dynamic> _$EmailLimitConfigToJson(EmailLimitConfig instance) =>
+    <String, dynamic>{
+      'perAddress': instance.perAddress,
+      'inTotal': instance.inTotal,
     };
 
 EmailSmtpConfig _$EmailSmtpConfigFromJson(Map json) =>

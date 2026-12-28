@@ -12,6 +12,7 @@ import 'package:authpass_cloud_backend/src/dao/website_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
+import 'package:authpass_cloud_backend/src/util/email_address.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
@@ -56,9 +57,24 @@ class AuthPassCloudImpl(
   Future<UserRegisterPostResponse> userRegisterPost(
     RegisterRequest body,
   ) async {
+    final email = body.email.trim();
+    if (!isEmailAddress(email)) {
+      return UserRegisterPostResponse.response400();
+    }
+    final userAgent = request
+        .headerParameter(HttpHeaders.userAgentHeader)
+        .single;
+    final nextAt = await serviceProvider.inOwnTransaction(
+      (db) => _countEmail(db, _env, email),
+    );
+    if (nextAt != null) {
+      return UserRegisterPostResponse.response429(
+        EmailLimitReached(nextAt: nextAt),
+      );
+    }
     final emailConfirm = await repository.user.createUserOrConfirmEmail(
-      body.email,
-      request.headerParameter(HttpHeaders.userAgentHeader).single,
+      email,
+      userAgent,
     );
     final authToken = ArgumentError.checkNotNull(emailConfirm.authToken);
     final urlResolve = AuthPassCloudUrlResolve();
@@ -412,7 +428,9 @@ class AuthPassCloudImpl(
       _logger.severe('System status request rejected. Invalid secret.');
       throw NotFoundException('Invalid.');
     }
-    return CheckStatusPostResponse.response200(await SystemDao(db).getStats());
+    return CheckStatusPostResponse.response200(
+      await SystemDao(db, _env.config).getStats(),
+    );
   }
 
   @override
@@ -640,30 +658,61 @@ class AuthPassCloudImpl(
   Future<UserDeletePostResponse> userDeletePost(
     UserDeletePostSchema body,
   ) async {
+    final email = body.email.trim();
+    if (!isEmailAddress(email)) {
+      return UserDeletePostResponse.response400(noEmailAddressError(_env));
+    }
     // The answer is the same for every address and doesn't wait for this.
     serviceProvider.background.run(
       'Email for deleting an account',
-      () => _sendDeleteEmail(serviceProvider, body.email),
+      () => _sendDeleteEmail(serviceProvider, email),
     );
     return UserDeletePostResponse.response200(
       deleteUserEmailVerificationSent(_env),
     );
   }
 
+  /// Returns null if an email to [address] can be sent now, or the full hour
+  /// from which on that is possible again. Counts it, so call this once for each
+  /// request.
+  static Future<DateTime?> _countEmail(
+    DatabaseTransaction db,
+    Env env,
+    String address,
+  ) async {
+    final limits = env.config.email.limits;
+    final nextAt = await db.tables.sentEmail.add(
+      db,
+      address,
+      limitPerAddress: limits.perAddress,
+      limitInTotal: limits.inTotal,
+    );
+    if (nextAt == null) {
+      return null;
+    }
+    _logger.warning('Email not sent, as there were too many.');
+    final utc = nextAt.toUtc();
+    return DateTime.utc(utc.year, utc.month, utc.day, utc.hour + 1);
+  }
+
   static Future<void> _sendDeleteEmail(
     ServiceProvider serviceProvider,
     String email,
   ) async {
-    // The connection of the request is closed by now.
-    final access = serviceProvider.createDatabaseAccess();
-    final EmailConfirmEntity? emailConfirm;
-    try {
-      emailConfirm = await access.run<EmailConfirmEntity?>(
-        (db) => UserRepository(db).createDeleteToken(email),
-      );
-    } finally {
-      await access.dispose();
+    // The connection of the request is closed by now. Every address counts in
+    // the same way.
+    final nextAt = await serviceProvider.inOwnTransaction(
+      (db) => _countEmail(db, serviceProvider.env, email),
+    );
+    if (nextAt != null) {
+      return;
     }
+    final emailConfirm = await serviceProvider
+        .inOwnTransaction<EmailConfirmEntity?>(
+          (db) async => await db.tables.user.findUserByEmail(db, email) == null
+              ? null
+              : await UserRepository(db).createDeleteToken(email),
+        );
     if (emailConfirm == null) {
       return;
     }

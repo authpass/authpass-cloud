@@ -20,4 +20,17 @@ class ServiceProvider({
 
   DatabaseAccess createDatabaseAccess() =>
       DatabaseAccess(cryptoService: cryptoService, config: env.config.database);
+
+  /// Runs [task] apart from the transaction of the request, so it stays even if
+  /// the request fails.
+  Future<T> inOwnTransaction<T>(
+    Future<T> Function(DatabaseTransaction db) task,
+  ) async {
+    final access = createDatabaseAccess();
+    try {
+      return await access.run(task);
+    } finally {
+      await access.dispose();
+    }
+  }
 }

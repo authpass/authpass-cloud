@@ -143,6 +143,12 @@ String captchaError(Env env) => genericErrorContent(
   title: 'The checkbox was not confirmed',
 );
 
+String noEmailAddressError(Env env) => genericErrorContent(
+  env,
+  'Please go back and check what you typed.',
+  title: 'This is not an email address',
+);
+
 String deleteUserByEmailFormInput(Env env) {
   return pageScaffold(
     env,
@@ -166,6 +172,9 @@ String deleteUserEmailVerificationSent(Env env) {
     body: () => '''
 <p>
   If there is an account for this address, you get an email now. To delete the account, click the link in the email. It works for one hour.
+</p>
+<p>
+  If none arrives, please check the address and the spam folder. There is also a limit of emails for one day, so it can work again tomorrow.
 </p>
 ''',
   );

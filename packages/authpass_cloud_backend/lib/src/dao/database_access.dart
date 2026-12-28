@@ -1,5 +1,6 @@
 import 'package:authpass_cloud_backend/src/dao/tables/email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/sent_email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/website_tables.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
@@ -63,9 +64,10 @@ class AuthPassTables({required final CryptoService cryptoService})
   late final FileCloudTable fileCloud = FileCloudTable(
     cryptoService: cryptoService,
   );
+  final SentEmailTable sentEmail = SentEmailTable();
 
   @override
-  List<TableBase> get tables => [user, email, website];
+  List<TableBase> get tables => [user, email, website, sentEmail];
 }
 
 class AuthPassMigrationsProvider
@@ -112,6 +114,10 @@ class AuthPassMigrationsProvider
       Migrations(id: 17, up: (db) async => db.tables.fileCloud.migrate17(db)),
       Migrations(id: 18, up: (db) async => db.tables.user.migrate18(db)),
       Migrations(id: 19, up: (db) async => db.tables.user.migrate19(db)),
+      Migrations(
+        id: 20,
+        up: (db) async => db.tables.sentEmail.createTables(db),
+      ),
     ];
   }
 }

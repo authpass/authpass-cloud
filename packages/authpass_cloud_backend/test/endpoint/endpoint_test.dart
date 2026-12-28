@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:authpass_cloud_backend/src/dao/tables/email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/endpoint/authpass_endpoint.dart';
-import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/server.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:authpass_cloud_backend/src/service/email_service.dart';
@@ -18,6 +17,7 @@ import 'package:mockito/mockito.dart';
 import 'package:openapi_base/openapi_base.dart';
 import 'package:test/test.dart';
 
+import '../server_utils.dart';
 import '../test_utils.dart';
 import 'endpoint_test.mocks.dart';
 
@@ -48,9 +48,9 @@ void endpointTest(
     description,
     () async {
       final db = await TestUtils.setUpDatabase();
+      final env = TestEnv(db.config);
       try {
         await db.run((db) async {
-          final env = DevEnv();
           final cryptoService = CryptoService();
           final request = MockOpenApiRequest();
           when(

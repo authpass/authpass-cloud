@@ -6,6 +6,7 @@ import 'package:authpass_cloud_backend/src/cli/smtpd_command.dart';
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/sent_email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/endpoint/authpass_endpoint.dart';
 import 'package:authpass_cloud_backend/src/env/config.dart';
@@ -668,6 +669,18 @@ class _Tables extends Fake implements AuthPassTables {
   final user = _User();
   @override
   final fileCloud = _Files();
+  @override
+  final sentEmail = _SentEmail();
+}
+
+class _SentEmail extends Fake implements SentEmailTable {
+  @override
+  Future<DateTime?> add(
+    DatabaseTransactionBase db,
+    String address, {
+    required int limitPerAddress,
+    required int limitInTotal,
+  }) async => null;
 }
 
 class _Email extends Fake implements EmailTable {
