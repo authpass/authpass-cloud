@@ -17,7 +17,6 @@ import 'package:authpass_cloud_backend/src/service/email_delivery_service.dart';
 import 'package:authpass_cloud_backend/src/service/email_service.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
-import 'package:authpass_cloud_backend/src/util/background_tasks.dart';
 import 'package:authpass_cloud_backend/src/util/exception_middleware.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
@@ -572,9 +571,6 @@ class _TestProvider extends Fake implements ServiceProvider {
   final DatabaseAccess database;
 
   @override
-  final background = BackgroundTasks();
-
-  @override
   DatabaseAccess createDatabaseAccess() => database;
 }
 
@@ -754,6 +750,12 @@ class _User extends Fake implements UserTable {
       confirmedAt: null,
     );
   }
+
+  @override
+  Future<void> lockUserOfEmailToken(
+    DatabaseTransactionBase db,
+    String token,
+  ) async {}
 
   @override
   Future<EmailTokenState> useEmailToken(

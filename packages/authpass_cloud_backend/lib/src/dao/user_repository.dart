@@ -33,8 +33,8 @@ class UserRepository(final DatabaseTransaction db) {
     );
   }
 
-  /// Creates the link for deleting the account of [email], or null if there is
-  /// none.
+  /// Creates the link for deleting the account of [email]. Returns null if there
+  /// is no account.
   Future<EmailConfirmEntity?> createDeleteToken(String email) async {
     final userEmail = await db.tables.user.findUserByEmail(db, email);
     if (userEmail == null) {
@@ -79,6 +79,7 @@ class UserRepository(final DatabaseTransaction db) {
 
   /// Deletes the account whose address got the link, if the [token] is valid.
   Future<EmailTokenState> deleteAccountForEmailToken(String token) async {
+    await db.tables.user.lockUserOfEmailToken(db, token);
     final (state, emailConfirm) = await _useToken(
       token,
       EmailTokenPurpose.deleteAccount,

@@ -93,10 +93,6 @@ class Server extends BackendServer {
     _logger.info('HTTP server listening.');
     final exitCode = await process.exitCode;
     _logger.fine('exitCode from server: $exitCode');
-    await serviceProvider.background.idle().timeout(
-      _shutdownTimeout,
-      onTimeout: () {},
-    );
     await scheduler.stop();
     _logger.fine('Stopped scheduler.');
   }
@@ -127,9 +123,6 @@ class Server extends BackendServer {
   @protected
   Future<StoppableProcessBase> startListener(BackendHttpServer server) => server
       .startServer(address: env.config.http.host, port: env.config.http.port);
-
-  /// Long enough to send an email, see `MailerEmailService`.
-  static const _shutdownTimeout = Duration(seconds: 7);
 
   static const _cleanupTimeout = Duration(minutes: 10);
   final _cleanupFailures = RateLimitedFailureLog(

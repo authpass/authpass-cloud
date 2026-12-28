@@ -14,7 +14,7 @@ String pageScaffold(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AuthPass: Confirm email address</title>
+<title>AuthPass Cloud</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.3/css/bulma.min.css">
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DXFKFQSWDG"></script>
@@ -97,29 +97,31 @@ String emailTokenError(
   EmailTokenState state,
   EmailTokenPurpose purpose,
 ) {
-  final where = switch (purpose) {
-    EmailTokenPurpose.signIn => 'Go back to AuthPass',
+  assert(state != EmailTokenState.valid);
+  final askAgain = switch (purpose) {
+    EmailTokenPurpose.signIn => 'go back to AuthPass and ask for a new email',
     EmailTokenPurpose.deleteAccount =>
-      'Go to <a href="${AuthPassCloudUrlResolve().userDeleteGet().resolveUri(env.baseUri)}">Delete user data</a>',
+      '<a href="${AuthPassCloudUrlResolve().userDeleteGet().resolveUri(env.baseUri)}">ask for a new email</a>',
   };
-  final (title, text) = switch (state) {
-    EmailTokenState.used => (
+  final (title, text) = switch ((state, purpose)) {
+    (EmailTokenState.used, _) => (
       'This link was used already',
-      switch (purpose) {
-        EmailTokenPurpose.signIn =>
-          'It works only once. If AuthPass did not go on by itself, '
-              'ask there for a new email.',
-        EmailTokenPurpose.deleteAccount => 'It works only once.',
-      },
+      'It works only once. If AuthPass did not go on by itself, $askAgain.',
     ),
-    EmailTokenState.expired => (
+    (EmailTokenState.expired, _) => (
       'This link has run out',
-      'It works for one hour. $where and ask for a new email.',
+      'It works for one hour. Please $askAgain.',
     ),
-    EmailTokenState.unknown || EmailTokenState.valid => (
+    // Nothing is left of an account, also not the link which deleted it.
+    (_, EmailTokenPurpose.deleteAccount) => (
+      'This link does not work',
+      'If you deleted your account with it, everything is done. '
+          'Otherwise check that you opened the whole link, or $askAgain.',
+    ),
+    (_, EmailTokenPurpose.signIn) => (
       'This link does not work',
       'Please check that you opened the whole link. '
-          'Otherwise: $where and ask for a new email.',
+          'If that does not help, $askAgain.',
     ),
   };
   return pageScaffold(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/test.dart';
 
 import '../server_utils.dart';
@@ -104,7 +106,7 @@ void main() {
       ]) {
         expect(response.status, 400);
         expect(response.body, contains('This link has run out'));
-        expect(response.body, contains('Go back to AuthPass'));
+        expect(response.body, contains('go back to AuthPass'));
       }
       expect(await server.emailStatus(authToken), 'created');
     });
@@ -115,6 +117,21 @@ void main() {
       final second = await server.signIn();
       expect(await server.emailStatus(first), 'created');
       expect(await server.emailStatus(second), 'confirmed');
+    });
+
+    serverTest('works with links of the previous version', (server) async {
+      final authToken = await server.register();
+      final token = server.emails.sent.single.token;
+      await server.db.run(
+        (db) => db.execute(
+          'INSERT INTO user_email_confirm (email_id, token, auth_token_id) '
+          "SELECT email_id, 'previous', auth_token_id FROM user_email_confirm "
+          'WHERE token = @token',
+          values: {'token': token},
+        ),
+      );
+      expect((await server.confirm('previous')).status, 200);
+      expect(await server.emailStatus(authToken), 'confirmed');
     });
 
     serverTest('needs a link which exists', (server) async {
@@ -157,7 +174,41 @@ void main() {
       expect((await server.confirmDelete(email.token)).status, 200);
       expect((await server.get('/user', authToken: authToken)).status, 401);
       expect(await server.countKeys(), 1);
-      expect((await server.confirmDelete(email.token)).status, 400);
+      final again = await server.confirmDelete(email.token);
+      expect(again.status, 400);
+      expect(again.body, contains('everything is done'));
+    });
+
+    serverTest('works if two links are used together', (server) async {
+      await server.signIn();
+      await server.askToDelete();
+      await server.askToDelete();
+      final responses = await Future.wait([
+        for (final email in server.emails.sent.skip(1)) ...[
+          server.confirmDelete(email.token),
+        ],
+      ]);
+      expect(
+        responses.map((response) => response.status),
+        unorderedEquals([200, 400]),
+      );
+      expect(await server.countKeys(), 0);
+    });
+
+    serverTest('answers before the email is sent', (server) async {
+      await server.signIn();
+      server.emails.sent.clear();
+      final sending = Completer<void>();
+      server.emails.delay = sending.future;
+      final response = await server.postForm('/user/delete', {
+        'email': _address,
+      });
+      expect(response.status, 200);
+      expect(server.emails.sent, isEmpty);
+
+      sending.complete();
+      await server.background();
+      expect(server.emails.sent, hasLength(1));
     });
 
     serverTest('works for one hour', (server) async {

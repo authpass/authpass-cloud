@@ -125,12 +125,16 @@ class RecordingEmailService extends EmailServiceImpl {
   /// Thrown by the next attempts to send something.
   Object? failure;
 
+  /// Sending takes until this completes.
+  Future<void>? delay;
+
   @override
   Future<void> sendEmail({
     required String recipient,
     required String subject,
     required String body,
   }) async {
+    await delay;
     if (failure case final failure?) {
       throw failure;
     }

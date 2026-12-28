@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 final _logger = Logger('authpass.background');
 
@@ -21,6 +22,7 @@ class BackgroundTasks {
   }
 
   /// Completes once nothing is running any more.
+  @visibleForTesting
   Future<void> idle() async {
     while (_running.isNotEmpty) {
       await Future.wait(_running.toList());

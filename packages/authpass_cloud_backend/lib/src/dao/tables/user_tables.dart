@@ -225,6 +225,24 @@ class UserTable({required final CryptoService cryptoService})
     };
   }
 
+  /// Until the end of the transaction, nothing else can be added to the user,
+  /// and no other link can delete it.
+  Future<void> lockUserOfEmailToken(
+    DatabaseTransactionBase db,
+    String token,
+  ) async {
+    await db.query(
+      '''
+      SELECT 1 FROM $tableUser WHERE $columnId = (
+        SELECT e.$columnUserId FROM $_tableEmail e
+        INNER JOIN $_tableEmailConfirm c ON c.$_columnEmailId = e.$columnId
+        WHERE c.$_columnToken = @token
+      ) FOR UPDATE
+      ''',
+      values: {'token': token},
+    );
+  }
+
   /// Marks a link as used. Returns [EmailTokenState.valid] only once, also if
   /// several requests arrive at the same time.
   Future<EmailTokenState> useEmailToken(

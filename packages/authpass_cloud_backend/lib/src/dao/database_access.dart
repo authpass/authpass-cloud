@@ -31,6 +31,20 @@ class DatabaseAccess
   ) {
     return DatabaseTransaction(conn, tables);
   }
+
+  /// Several processes start at the same time. Only one of them may migrate,
+  /// and the others have to see its result.
+  @override
+  Future<void> prepareDatabase() async {
+    const key = "hashtext('database.migration')";
+    // Belongs to the connection, so it outlasts the transactions.
+    await run((db) => db.query('SELECT 1 FROM pg_advisory_lock($key)'));
+    try {
+      await super.prepareDatabase();
+    } finally {
+      await run((db) => db.query('SELECT pg_advisory_unlock($key)'));
+    }
+  }
 }
 
 class AuthPassTables({required final CryptoService cryptoService})
