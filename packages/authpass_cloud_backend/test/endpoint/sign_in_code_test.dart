@@ -68,12 +68,13 @@ extension on TestServer {
     return (refused.reason, refused.triesLeft);
   }
 
-  /// Signs in the way apps without codes do it.
-  Future<void> signInWithLink() async {
-    await postJson('/user/register', {'email': _address});
+  /// Signs in the way apps without codes do it. Returns the key.
+  Future<String> signInWithLink() async {
+    final response = await postJson('/user/register', {'email': _address});
     final token = emails.sent.last.token;
     expect((await postForm('/email/confirm', {'token': token})).status, 200);
     await background();
+    return response.jsonBody['authToken']! as String;
   }
 
   Future<void> letTimePass(Duration duration) => db.run((db) async {
@@ -148,6 +149,63 @@ void main() {
     expect((await server.get('/user', authToken: done.authToken)).status, 401);
   });
 
+  _signInTest('emails are in the language of AuthPass', (server) async {
+    const headers = {'user-agent': _android, 'accept-language': 'de-AT'};
+    Future<void> signIn(String intro) async {
+      final request = await server.postJson('/user/signin', {
+        'email': _address,
+      }, headers: headers);
+      final email = server.emails.sent.last;
+      expect(email.email.subject, 'Bei AuthPass Cloud anmelden');
+      expect(email.email.text, contains('Ein Android-Gerät möchte $intro'));
+      expect(email.email.html, contains('<html lang="de">'));
+      final done = await server.postJson('/user/signin/code', {
+        'secret': request.jsonBody['secret'],
+        'code': email.code,
+      }, headers: headers);
+      expect(done.status, 200);
+      await server.background();
+    }
+
+    await signIn('für diese Adresse ein Konto');
+    await signIn('sich bei deinem AuthPass-Cloud-Konto');
+    final newDevice = server.emails.sent.last;
+    expect(newDevice.email.subject, startsWith('Neues Gerät'));
+
+    // The page goes by the browser.
+    final path = '/user/device/end?token=${newDevice.token}';
+    final english = await server.get(path);
+    expect(english.body, contains('Sign out the new device?'));
+    final german = await server.get(path, headers: headers);
+    expect(german.body, contains('Neues Gerät abmelden?'));
+    expect(german.body, contains('Ein Android-Gerät ist bei deinem Konto'));
+    for (final title in [
+      'Das Gerät ist abgemeldet',
+      'Dieses Gerät ist schon abgemeldet',
+    ]) {
+      final page = await server.postForm('/user/device/end', {
+        'token': newDevice.token,
+      }, headers: headers);
+      expect(page.body, contains(title));
+    }
+  });
+
+  _signInTest('emails of older apps are all in English', (server) async {
+    await server.signInWithLink();
+    await server.postJson('/user/register', {'email': _address});
+    await server.postForm(
+      '/email/confirm',
+      {'token': server.emails.sent.last.token},
+      headers: {'accept-language': 'de-AT'},
+    );
+    await server.background();
+    expect(server.emails.sent, hasLength(3));
+    for (final sent in server.emails.sent) {
+      expect(sent.email.html, contains('<html lang="en">'));
+    }
+    expect(server.emails.sent.last.email.subject, startsWith('New device'));
+  });
+
   _signInTest('only devices which used a code are noted as such', (
     server,
   ) async {
@@ -155,6 +213,74 @@ void main() {
     expect(await server.count('auth_token WHERE with_code'), 0);
     await server.finish(await server.start(), server.emails.sent.last.code);
     expect(await server.count('auth_token WHERE with_code'), 1);
+  });
+
+  _signInTest('a device which used a code can report another one as lost', (
+    server,
+  ) async {
+    Future<int> signOut(String key, List<UserDevice> devices, {bool? isLost}) =>
+        server
+            .postJson('/user/device/signout', {
+              'deviceIds': [
+                for (final device in devices) ...[device.id.encodeToString()],
+              ],
+              'isLost': ?isLost,
+            }, authToken: key)
+            .then((response) => response.status);
+    Future<(int, bool?)> ended(String key) async {
+      final response = await server.get('/user/device/ended', authToken: key);
+      return (
+        response.status,
+        response.status == 200
+            ? DeviceEnded.fromJson(response.jsonBody).isLost
+            : null,
+      );
+    }
+
+    final oldKey = await server.signInWithLink();
+    final phone = await server.finish(
+      await server.start(),
+      server.emails.sent.last.code,
+    );
+    final mac = await server.finish(
+      await server.start(),
+      server.emails.sent.last.code,
+    );
+    final keys = [oldKey, phone.authToken, mac.authToken];
+    Future<UserDevice> device(String key) async => UserDeviceList.fromJson(
+      (await server.get('/user/device', authToken: key)).jsonBody,
+    ).devices.singleWhere((device) => device.isCurrent);
+    final devices = [
+      for (final key in keys) ...[await device(key)],
+    ];
+    expect(devices.map((device) => device.withCode), [false, true, true]);
+
+    expect(await signOut(oldKey, [devices[1]], isLost: true), 403);
+    for (final key in keys) {
+      expect(await ended(key), (401, null));
+    }
+    expect(await signOut(phone.authToken, [devices[0]]), 200);
+    expect(await ended(oldKey), (200, false));
+    // Somebody finds out later that it is gone.
+    expect(await signOut(phone.authToken, [devices[0]], isLost: true), 200);
+    expect(await ended(oldKey), (200, true));
+    final stranger = await server.finish(
+      await server.start(address: 'other@example.com'),
+      server.emails.sent.last.code,
+    );
+    expect(await signOut(stranger.authToken, devices, isLost: true), 200);
+    expect(await ended(mac.authToken), (401, null));
+    expect(await signOut(phone.authToken, [devices[2]], isLost: true), 200);
+    expect(await ended(mac.authToken), (200, true));
+    expect(await ended('something'), (401, null));
+    expect((await server.get('/user/device/ended')).status, 401);
+    expect((await server.get('/user', authToken: mac.authToken)).status, 401);
+    // Signing it out once more doesn't bring it back.
+    expect(await signOut(phone.authToken, [devices[2]]), 200);
+    expect(await ended(mac.authToken), (200, true));
+    expect(await signOut(phone.authToken, [devices[1]], isLost: true), 200);
+    expect(await ended(phone.authToken), (200, true));
+    await server.background();
   });
 
   _signInTest('spaces in the code do not matter', (server) async {

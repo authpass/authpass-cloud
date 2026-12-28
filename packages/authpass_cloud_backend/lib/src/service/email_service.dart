@@ -1,6 +1,7 @@
 import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:authpass_cloud_backend/src/service/email_text.dart';
 import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
+import 'package:authpass_cloud_backend/src/util/language.dart';
 import 'package:enough_mail/enough_mail.dart' as enough;
 import 'package:logging/logging.dart';
 import 'package:mailer/mailer.dart' as mailer;
@@ -26,6 +27,7 @@ abstract class EmailService {
     required String code,
     required String device,
     required bool isNew,
+    required Language language,
   });
 
   /// Tells that [device] is signed in now. The page at [url] ends that.
@@ -33,6 +35,7 @@ abstract class EmailService {
     String recipient,
     String url, {
     required String device,
+    required Language language,
   });
   Future<void> sendEmailConfirmationForUserDeleteToken(
     String recipient,
@@ -80,28 +83,61 @@ abstract class EmailServiceImpl extends EmailService {
     required String code,
     required String device,
     required bool isNew,
+    required Language language,
   }) async {
     await sendEmail(
       recipient: recipient,
       email: EmailText(
-        subject: 'Sign in to AuthPass Cloud',
+        language: language,
+        subject: language.pick(
+          en: 'Sign in to AuthPass Cloud',
+          de: 'Bei AuthPass Cloud anmelden',
+        ),
         intro: [
-          isNew
-              ? '$device asked to create an AuthPass Cloud account for this '
-                    'address.'
-              : '$device asked to sign in to your AuthPass Cloud account.',
-          'You read this on that device?',
+          if (isNew) ...[
+            language.pick(
+              en:
+                  '$device asked to create an AuthPass Cloud account for this '
+                  'address.',
+              de:
+                  '$device möchte für diese Adresse ein Konto bei AuthPass '
+                  'Cloud anlegen.',
+            ),
+          ] else ...[
+            language.pick(
+              en: '$device asked to sign in to your AuthPass Cloud account.',
+              de:
+                  '$device möchte sich bei deinem AuthPass-Cloud-Konto '
+                  'anmelden.',
+            ),
+          ],
+          language.pick(
+            en: 'You read this on that device?',
+            de: 'Du liest das auf demselben Gerät?',
+          ),
         ],
-        button: 'Sign in here',
+        button: language.pick(en: 'Sign in here', de: 'Hier anmelden'),
         url: url,
-        codeIntro:
-            'You read it somewhere else? Type this code on the other device:',
+        codeIntro: language.pick(
+          en: 'You read it somewhere else? Type this code on the other device:',
+          de:
+              'Du liest es woanders? Dann gib diesen Code auf dem anderen '
+              'Gerät ein:',
+        ),
         code: code,
-        outro: [
-          'Link and code work once, for 10 minutes. Never tell the code to '
-              'anybody. Nobody from AuthPass will ask you for it.',
-          'Not you? Ignore this email, and nobody gets in.',
-        ],
+        outro: language.pick(
+          en: [
+            'Link and code work once, for 10 minutes. Never tell the code to '
+                'anybody. Nobody from AuthPass will ask you for it.',
+            'Not you? Ignore this email, and nobody gets in.',
+          ],
+          de: [
+            'Link und Code funktionieren nur einmal, 10 Minuten lang. Gib '
+                'den Code nie weiter. Niemand von AuthPass fragt dich danach.',
+            'Das warst nicht du? Dann ignoriere diese E-Mail, und niemand '
+                'kommt hinein.',
+          ],
+        ),
       ),
     );
   }
@@ -111,23 +147,42 @@ abstract class EmailServiceImpl extends EmailService {
     String recipient,
     String url, {
     required String device,
+    required Language language,
   }) async {
     await sendEmail(
       recipient: recipient,
       email: EmailText(
-        subject: 'New device in your AuthPass Cloud account',
-        intro: [
-          '$device is signed in to your AuthPass Cloud account now.',
-          'Was this you? Then there is nothing to do.',
-          'Not you? Sign it out on this page:',
-        ],
-        button: 'Open the page',
+        language: language,
+        subject: language.pick(
+          en: 'New device in your AuthPass Cloud account',
+          de: 'Neues Gerät in deinem AuthPass-Cloud-Konto',
+        ),
+        intro: language.pick(
+          en: [
+            '$device is signed in to your AuthPass Cloud account now.',
+            'Was this you? Then there is nothing to do.',
+            'Not you? Sign it out on this page:',
+          ],
+          de: [
+            '$device ist jetzt bei deinem AuthPass-Cloud-Konto angemeldet.',
+            'Das warst du? Dann ist nichts zu tun.',
+            'Das warst nicht du? Dann melde das Gerät auf dieser Seite ab:',
+          ],
+        ),
+        button: language.pick(en: 'Open the page', de: 'Seite öffnen'),
         url: url,
-        outro: [
-          'The link works once, within three days.',
-          'If it was not you, somebody may be able to read your email. So also '
-              'change the password of your mailbox.',
-        ],
+        outro: language.pick(
+          en: [
+            'The link works once, within three days.',
+            'If it was not you, somebody may be able to read your email. So '
+                'also change the password of your mailbox.',
+          ],
+          de: [
+            'Der Link funktioniert nur einmal, drei Tage lang.',
+            'Wenn du es nicht warst, kann vielleicht jemand deine E-Mails '
+                'lesen. Ändere dann auch das Passwort deines Postfachs.',
+          ],
+        ),
       ),
     );
   }

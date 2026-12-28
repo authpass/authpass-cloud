@@ -16,6 +16,7 @@ import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:authpass_cloud_backend/src/util/device_name.dart';
 import 'package:authpass_cloud_backend/src/util/email_address.dart';
+import 'package:authpass_cloud_backend/src/util/language.dart';
 import 'package:authpass_cloud_backend/src/util/sender_address.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
@@ -131,8 +132,9 @@ class AuthPassCloudImpl(
         code: signIn.code,
       ).toString(),
       code: signIn.code,
-      device: deviceName(_userAgent),
+      device: deviceName(_userAgent, _language),
       isNew: !hasAccount,
+      language: _language,
     );
     if (!_isOwnAddress(email)) {
       await send();
@@ -155,6 +157,10 @@ class AuthPassCloudImpl(
   /// read it, so nobody can create an account for one with a code.
   bool _isOwnAddress(String email) => email.toLowerCase().endsWith(
     '@${_env.config.mailbox.defaultHost.toLowerCase()}',
+  );
+
+  Language get _language => Language.of(
+    request.headerParameter(HttpHeaders.acceptLanguageHeader).join(','),
   );
 
   String get _userAgent =>
@@ -192,7 +198,7 @@ class AuthPassCloudImpl(
       );
     }
     if (signedIn.endToken case final endToken?) {
-      _reportNewDevice(endToken, device: deviceName(_userAgent));
+      _reportNewDevice(endToken, userAgent: _userAgent, language: _language);
     }
     return UserSigninCodePostResponse.response200(
       SignInDone(
@@ -237,13 +243,22 @@ class AuthPassCloudImpl(
       );
     }
     if (endToken != null) {
-      _reportNewDevice(endToken, device: deviceName(userAgent ?? ''));
+      // Like the email with the link, whatever the browser prefers.
+      _reportNewDevice(
+        endToken,
+        userAgent: userAgent ?? '',
+        language: Language.en,
+      );
     }
     return EmailConfirmPostResponse.response200(emailConfirmationSuccess());
   }
 
   /// Always goes out, whatever the limits say.
-  void _reportNewDevice(EmailConfirmEntity endToken, {required String device}) {
+  void _reportNewDevice(
+    EmailConfirmEntity endToken, {
+    required String userAgent,
+    required Language language,
+  }) {
     final url = AuthPassCloudUrlResolve()
         .userDeviceEndGet(token: endToken.token)
         .resolveUri(_env.baseUri);
@@ -252,7 +267,8 @@ class AuthPassCloudImpl(
       () => serviceProvider.emailService.sendNewDevice(
         endToken.email.emailAddress,
         url.toString(),
-        device: device,
+        device: deviceName(userAgent, language),
+        language: language,
       ),
     );
   }
@@ -270,17 +286,35 @@ class AuthPassCloudImpl(
     DeviceSignOutRequest body,
   ) async {
     final token = await _requireAuthToken();
+    final isLost = body.isLost ?? false;
+    if (isLost && !token.withCode) {
+      return UserDeviceSignoutPostResponse.response403();
+    }
     final isSignedIn = await repository.user.endDevices(token, {
       if (body.deviceIds case final deviceIds?) ...[
         for (final id in deviceIds) ...[id.encodeToString().toLowerCase()],
       ] else ...[
         token.id,
       ],
-    });
+    }, isLost: isLost);
     if (!isSignedIn) {
       throw UnauthorizedException('No valid auth token.');
     }
     return UserDeviceSignoutPostResponse.response200();
+  }
+
+  @override
+  Future<UserDeviceEndedGetResponse> userDeviceEndedGet() async {
+    final bearerToken = _authTokenString();
+    final ended = bearerToken == null
+        ? null
+        : await repository.user.findEndedAuthToken(bearerToken);
+    if (ended == null) {
+      return UserDeviceEndedGetResponse.response401();
+    }
+    return UserDeviceEndedGetResponse.response200(
+      DeviceEnded(isLost: ended.isLost),
+    );
   }
 
   @override
@@ -293,12 +327,16 @@ class AuthPassCloudImpl(
     );
     if (state != EmailTokenState.valid) {
       return UserDeviceEndGetResponse.response400(
-        emailTokenError(_env, state, EmailTokenPurpose.endDevice),
+        endDeviceError(state, _language),
       );
     }
     final userAgent = await repository.user.findUserAgentOfEmailToken(token);
     return UserDeviceEndGetResponse.response200(
-      endDevicePage(token, device: deviceName(userAgent ?? '')),
+      endDevicePage(
+        token,
+        device: deviceName(userAgent ?? '', _language),
+        language: _language,
+      ),
     );
   }
 
@@ -309,10 +347,12 @@ class AuthPassCloudImpl(
     final state = await repository.user.endDeviceForEmailToken(body.token);
     if (state != EmailTokenState.valid) {
       return UserDeviceEndPostResponse.response400(
-        emailTokenError(_env, state, EmailTokenPurpose.endDevice),
+        endDeviceError(state, _language),
       );
     }
-    return UserDeviceEndPostResponse.response200(endDeviceSuccessPage());
+    return UserDeviceEndPostResponse.response200(
+      endDeviceSuccessPage(_language),
+    );
   }
 
   @override
