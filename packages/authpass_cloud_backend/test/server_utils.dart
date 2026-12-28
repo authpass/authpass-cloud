@@ -6,7 +6,7 @@ import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/server.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:authpass_cloud_backend/src/service/email_service.dart';
-import 'package:authpass_cloud_backend/src/service/recaptcha_service.dart';
+import 'package:authpass_cloud_backend/src/service/email_text.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:meta/meta.dart';
 import 'package:postgres_utils/postgres_utils.dart';
@@ -41,13 +41,11 @@ class TestServer {
 
   final DatabaseAccess db;
   final emails = RecordingEmailService();
-  final captcha = FakeRecaptchaService();
   final TestEnv _env;
   late final _provider = ServiceProvider(
     env: _env,
     cryptoService: CryptoService(),
     emailService: emails,
-    recaptchaService: captcha,
   );
   late final shelf.Handler _handler = Server(env: _env)
       .createHttpServer(_provider)
@@ -62,10 +60,12 @@ class TestServer {
   Future<TestResponse> postJson(
     String path,
     Map<String, Object?> body, {
+    Map<String, String> headers = const {},
     String? authToken,
   }) => _send(
     'POST',
     path,
+    headers: headers,
     authToken: authToken,
     contentType: 'application/json',
     body: json.encode(body),
@@ -104,27 +104,33 @@ class TestServer {
         body: body,
       ),
     );
-    return TestResponse(response.statusCode, await response.readAsString());
+    return TestResponse(
+      response.statusCode,
+      await response.readAsString(),
+      response.headers,
+    );
   }
 }
 
 class TestResponse {
-  TestResponse(this.status, this.body);
+  TestResponse(this.status, this.body, this.headers);
 
   final int status;
   final String body;
+  final Map<String, String> headers;
 
   Map<String, Object?> get jsonBody =>
       json.decode(body) as Map<String, Object?>;
 }
 
 class SentEmail {
-  SentEmail({required this.recipient, required this.body});
+  SentEmail({required this.recipient, required this.email});
 
   final String recipient;
-  final String body;
+  final EmailText email;
 
-  Uri get link => Uri.parse(RegExp(r'https?://\S+').firstMatch(body)![0]!);
+  Uri get link =>
+      Uri.parse(RegExp(r'https?://\S+').firstMatch(email.text)![0]!);
 
   String get token => link.queryParameters['token']!;
 }
@@ -141,14 +147,13 @@ class RecordingEmailService extends EmailServiceImpl {
   @override
   Future<void> sendEmail({
     required String recipient,
-    required String subject,
-    required String body,
+    required EmailText email,
   }) async {
     await delay;
     if (failure case final failure?) {
       throw failure;
     }
-    sent.add(SentEmail(recipient: recipient, body: body));
+    sent.add(SentEmail(recipient: recipient, email: email));
   }
 
   @override
@@ -156,15 +161,6 @@ class RecordingEmailService extends EmailServiceImpl {
     String mimeMessageContent,
     String recipientEmail,
   ) => throw UnimplementedError();
-}
-
-class FakeRecaptchaService extends RecaptchaService {
-  FakeRecaptchaService() : super(secret: '');
-
-  bool isSuccess = true;
-
-  @override
-  Future<bool> verify(String response, [String? remoteIp]) async => isSuccess;
 }
 
 class TestEnv extends Env {

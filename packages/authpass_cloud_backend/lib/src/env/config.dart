@@ -129,18 +129,12 @@ class EmailSmtpConfig {
 @JsonSerializable(anyMap: true, checked: true)
 class SecretsConfig {
   SecretsConfig({
-    required this.recaptchaSecretKey,
-    required this.recaptchaSiteKey,
     required this.emailReceiveToken,
     required this.systemStatusSecret,
   });
   factory SecretsConfig.fromJson(Map<dynamic, dynamic> json) =>
       _$SecretsConfigFromJson(json);
   Map<String, dynamic> toJson() => _$SecretsConfigToJson(this);
-
-  final String recaptchaSecretKey;
-
-  final String recaptchaSiteKey;
 
   final String emailReceiveToken;
 

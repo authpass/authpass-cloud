@@ -1,4 +1,5 @@
 import 'package:authpass_cloud_backend/src/env/config.dart';
+import 'package:authpass_cloud_backend/src/service/email_text.dart';
 import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
 import 'package:enough_mail/enough_mail.dart' as enough;
 import 'package:logging/logging.dart';
@@ -9,7 +10,14 @@ import 'package:meta/meta.dart';
 final _logger = Logger('authpass.email_service');
 
 abstract class EmailService {
-  Future<void> sendEmailConfirmationToken(String recipient, String url);
+  /// Asks whether [device] may sign in. With [isNew], there is no account for
+  /// the [recipient] yet.
+  Future<void> sendEmailConfirmationToken(
+    String recipient,
+    String url, {
+    required String device,
+    required bool isNew,
+  });
   Future<void> sendEmailConfirmationForUserDeleteToken(
     String recipient,
     String url,
@@ -22,22 +30,30 @@ abstract class EmailService {
 
 abstract class EmailServiceImpl extends EmailService {
   @override
-  Future<void> sendEmailConfirmationToken(String recipient, String url) async {
+  Future<void> sendEmailConfirmationToken(
+    String recipient,
+    String url, {
+    required String device,
+    required bool isNew,
+  }) async {
     await sendEmail(
       recipient: recipient,
-      subject: 'Email Confirmation',
-      body:
-          '''
-Hello,
-
-Please confirm your email address by visiting the following URL:
-  $url
-
-The link works once, within one hour.
-
-Best Regards,
-  Your AuthPass Team.
-    ''',
+      email: EmailText(
+        subject: 'Sign in to AuthPass Cloud',
+        intro: [
+          isNew
+              ? '$device asked to create an AuthPass Cloud account for this '
+                    'address.'
+              : '$device asked to sign in to your AuthPass Cloud account.',
+          'Was this you? Open this page, and confirm it there:',
+        ],
+        button: 'Open the page',
+        url: url,
+        outro: [
+          'The link works once, within one hour.',
+          'Not you? Ignore this email, and nobody gets in.',
+        ],
+      ),
     );
   }
 
@@ -48,36 +64,32 @@ Best Regards,
   ) async {
     await sendEmail(
       recipient: recipient,
-      subject: 'Delete Account: Email Confirmation',
-      body:
-          '''
-Hello,
-
-To delete your account please visit the following URL and confirm your email address:
-  $url
-
-The link works once, within one hour.
-
-Best Regards,
-  Your AuthPass Team.
-    ''',
+      email: EmailText(
+        subject: 'Delete your AuthPass Cloud account',
+        intro: [
+          'Somebody asked on our website to delete your AuthPass Cloud '
+              'account.',
+          'Was this you? Open this page, and confirm it there:',
+        ],
+        button: 'Open the page',
+        url: url,
+        outro: [
+          'The link works once, within one hour.',
+          'Not you? Ignore this email, and your account stays.',
+        ],
+      ),
     );
   }
 
   @protected
-  Future<void> sendEmail({
-    required String recipient,
-    required String subject,
-    required String body,
-  });
+  Future<void> sendEmail({required String recipient, required EmailText email});
 }
 
 class FakeEmailService extends EmailServiceImpl {
   @override
   Future<void> sendEmail({
-    String? recipient,
-    String? subject,
-    String? body,
+    required String recipient,
+    required EmailText email,
   }) async {
     _logger.info('Simulated outbound email.');
   }
@@ -107,16 +119,16 @@ class MailerEmailService({
 
   @override
   Future<void> sendEmail({
-    String? recipient,
-    String? subject,
-    String? body,
+    required String recipient,
+    required EmailText email,
   }) async {
     _logger.fine('Sending outbound email.');
     final message = mailer.Message()
       ..from = mailer.Address(emailConfig.fromAddress, emailConfig.fromName)
       ..recipients.add(recipient)
-      ..subject = subject
-      ..text = body;
+      ..subject = email.subject
+      ..text = email.text
+      ..html = email.html;
 
     final smtpServer = smtp.SmtpServer(
       smtpConfig.host,

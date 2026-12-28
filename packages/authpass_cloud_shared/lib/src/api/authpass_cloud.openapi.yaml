@@ -108,7 +108,7 @@ paths:
               schema:
                 type: string
     post:
-      summary: Confirm with recaptcha
+      summary: Confirm with the button of the page
       security: []
       requestBody:
         required: true
@@ -120,11 +120,8 @@ paths:
               properties:
                 token:
                   type: string
-                g-recaptcha-response:
-                  type: string
               required:
                 - token
-                - g-recaptcha-response
       responses:
         '200':
           description: OK
@@ -201,7 +198,7 @@ paths:
               schema:
                 type: string
     post:
-      summary: Confirm with recaptcha
+      summary: Confirm with the button of the page
       security: []
       requestBody:
         required: true
@@ -213,11 +210,8 @@ paths:
               properties:
                 token:
                   type: string
-                g-recaptcha-response:
-                  type: string
               required:
                 - token
-                - g-recaptcha-response
       responses:
         '200':
           description: OK

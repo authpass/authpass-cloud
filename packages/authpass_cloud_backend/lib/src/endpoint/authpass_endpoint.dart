@@ -12,6 +12,7 @@ import 'package:authpass_cloud_backend/src/dao/website_repository.dart';
 import 'package:authpass_cloud_backend/src/endpoint/email_confirmation.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
+import 'package:authpass_cloud_backend/src/util/device_name.dart';
 import 'package:authpass_cloud_backend/src/util/email_address.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
@@ -84,6 +85,8 @@ class AuthPassCloudImpl(
     await serviceProvider.emailService.sendEmailConfirmationToken(
       emailConfirm.email.emailAddress,
       url.toString(),
+      device: deviceName(userAgent),
+      isNew: emailConfirm.email.confirmedAt == null,
     );
     _logger.fine('Registration confirmation requested.');
     return UserRegisterPostResponse.response200(
@@ -108,8 +111,9 @@ class AuthPassCloudImpl(
         emailTokenError(_env, state, EmailTokenPurpose.signIn),
       );
     }
+    final userAgent = await repository.user.findUserAgentOfEmailToken(token);
     return EmailConfirmGetResponse.response200(
-      emailConfirmationPage(serviceProvider.env, token),
+      emailConfirmationPage(token, device: deviceName(userAgent ?? '')),
     );
   }
 
@@ -117,19 +121,13 @@ class AuthPassCloudImpl(
   Future<EmailConfirmPostResponse> emailConfirmPost(
     EmailConfirmPostSchema body,
   ) async {
-    final success = await serviceProvider.recaptchaService.verify(
-      body.gRecaptchaResponse,
-    );
-    if (!success) {
-      return EmailConfirmPostResponse.response400(captchaError(_env));
-    }
     final state = await repository.user.confirmEmailAddress(body.token);
     if (state != EmailTokenState.valid) {
       return EmailConfirmPostResponse.response400(
         emailTokenError(_env, state, EmailTokenPurpose.signIn),
       );
     }
-    return EmailConfirmPostResponse.response200(emailConfirmationSuccess(_env));
+    return EmailConfirmPostResponse.response200(emailConfirmationSuccess());
   }
 
   @override
@@ -610,9 +608,7 @@ class AuthPassCloudImpl(
 
   @override
   Future<UserDeleteGetResponse> userDeleteGet() async {
-    return UserDeleteGetResponse.response200(
-      deleteUserByEmailFormInput(serviceProvider.env),
-    );
+    return UserDeleteGetResponse.response200(deleteUserByEmailFormInput());
   }
 
   @override
@@ -629,7 +625,7 @@ class AuthPassCloudImpl(
       );
     }
     return UserDeleteConfirmGetResponse.response200(
-      deleteUserEmailConfirmationPage(serviceProvider.env, token),
+      deleteUserEmailConfirmationPage(token),
     );
   }
 
@@ -637,21 +633,13 @@ class AuthPassCloudImpl(
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
     UserDeleteConfirmPostSchema body,
   ) async {
-    final success = await serviceProvider.recaptchaService.verify(
-      body.gRecaptchaResponse,
-    );
-    if (!success) {
-      return UserDeleteConfirmPostResponse.response400(captchaError(_env));
-    }
     final state = await repository.user.deleteAccountForEmailToken(body.token);
     if (state != EmailTokenState.valid) {
       return UserDeleteConfirmPostResponse.response400(
         emailTokenError(_env, state, EmailTokenPurpose.deleteAccount),
       );
     }
-    return UserDeleteConfirmPostResponse.response200(
-      deleteUserSuccessPage(_env),
-    );
+    return UserDeleteConfirmPostResponse.response200(deleteUserSuccessPage());
   }
 
   @override
@@ -660,7 +648,7 @@ class AuthPassCloudImpl(
   ) async {
     final email = body.email.trim();
     if (!isEmailAddress(email)) {
-      return UserDeletePostResponse.response400(noEmailAddressError(_env));
+      return UserDeletePostResponse.response400(noEmailAddressError());
     }
     // The answer is the same for every address and doesn't wait for this.
     serviceProvider.background.run(
@@ -668,7 +656,7 @@ class AuthPassCloudImpl(
       () => _sendDeleteEmail(serviceProvider, email),
     );
     return UserDeletePostResponse.response200(
-      deleteUserEmailVerificationSent(_env),
+      deleteUserEmailVerificationSent(),
     );
   }
 

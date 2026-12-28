@@ -165,11 +165,17 @@ void main() {
             expect(server.password, 'private-password');
             expect(message.recipients.single, _recipient);
             expect(message.text, contains(_url));
+            expect(message.html, contains(_url));
             expect(timeout, const Duration(seconds: 5));
             return _Report();
           },
         );
-        await service.sendEmailConfirmationToken(_recipient, _url);
+        await service.sendEmailConfirmationToken(
+          _recipient,
+          _url,
+          device: 'A device',
+          isNew: false,
+        );
       });
       expect(output, contains('Simulated outbound email'));
       expect(output, contains('Outbound email sent'));
@@ -188,7 +194,12 @@ void main() {
       );
       final output = await _capture(() async {
         await expectLater(
-          service.sendEmailConfirmationToken(_recipient, _url),
+          service.sendEmailConfirmationToken(
+            _recipient,
+            _url,
+            device: 'A device',
+            isNew: false,
+          ),
           throwsA(same(error)),
         );
       });
@@ -201,7 +212,12 @@ void main() {
       final service = MailerEmailService(emailConfig: _email);
       // Validation fails before a connection is opened.
       await expectLater(
-        service.sendEmailConfirmationToken('private-invalid-address', _url),
+        service.sendEmailConfirmationToken(
+          'private-invalid-address',
+          _url,
+          device: 'A device',
+          isNew: false,
+        ),
         throwsA(isA<mailer.SmtpMessageValidationException>()),
       );
     });
@@ -305,8 +321,7 @@ void main() {
       final output = await _capture(() async {
         final handler = BackendHttpServer(
           _Router(),
-          customizePipeline: (p) =>
-              p.addMiddleware(handleOpenApiException(_env)),
+          customizePipeline: (p) => p.addMiddleware(handleOpenApiException()),
         ).preparePipeline();
         for (final status in [200, 404, 500]) {
           final response = await handler(

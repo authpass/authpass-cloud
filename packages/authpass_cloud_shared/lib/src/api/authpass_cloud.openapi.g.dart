@@ -316,17 +316,11 @@ const _$EmailStatusGetResponseBody200StatusEnumMap = {
 
 EmailConfirmPostSchema _$EmailConfirmPostSchemaFromJson(
   Map<String, dynamic> json,
-) => EmailConfirmPostSchema(
-  token: json['token'] as String,
-  gRecaptchaResponse: json['g-recaptcha-response'] as String,
-);
+) => EmailConfirmPostSchema(token: json['token'] as String);
 
 Map<String, dynamic> _$EmailConfirmPostSchemaToJson(
   EmailConfirmPostSchema instance,
-) => <String, dynamic>{
-  'token': instance.token,
-  'g-recaptcha-response': instance.gRecaptchaResponse,
-};
+) => <String, dynamic>{'token': instance.token};
 
 UserDeletePostSchema _$UserDeletePostSchemaFromJson(
   Map<String, dynamic> json,
@@ -338,17 +332,11 @@ Map<String, dynamic> _$UserDeletePostSchemaToJson(
 
 UserDeleteConfirmPostSchema _$UserDeleteConfirmPostSchemaFromJson(
   Map<String, dynamic> json,
-) => UserDeleteConfirmPostSchema(
-  token: json['token'] as String,
-  gRecaptchaResponse: json['g-recaptcha-response'] as String,
-);
+) => UserDeleteConfirmPostSchema(token: json['token'] as String);
 
 Map<String, dynamic> _$UserDeleteConfirmPostSchemaToJson(
   UserDeleteConfirmPostSchema instance,
-) => <String, dynamic>{
-  'token': instance.token,
-  'g-recaptcha-response': instance.gRecaptchaResponse,
-};
+) => <String, dynamic>{'token': instance.token};
 
 StatusGetResponseBody200Mail _$StatusGetResponseBody200MailFromJson(
   Map<String, dynamic> json,

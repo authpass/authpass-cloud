@@ -1148,19 +1148,13 @@ sealed class EmailConfirmPostResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class EmailConfirmPostSchema implements OpenApiContent {
-  const EmailConfirmPostSchema({
-    required this.token,
-    required this.gRecaptchaResponse,
-  });
+  const EmailConfirmPostSchema({required this.token});
 
   factory EmailConfirmPostSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$EmailConfirmPostSchemaFromJson(jsonMap);
 
   @JsonKey(name: 'token', includeIfNull: false)
   final String token;
-
-  @JsonKey(name: 'g-recaptcha-response', includeIfNull: false)
-  final String gRecaptchaResponse;
 
   Map<String, dynamic> toJson() => _$EmailConfirmPostSchemaToJson(this);
 
@@ -1491,19 +1485,13 @@ sealed class UserDeleteConfirmPostResponse extends OpenApiResponse
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class UserDeleteConfirmPostSchema implements OpenApiContent {
-  const UserDeleteConfirmPostSchema({
-    required this.token,
-    required this.gRecaptchaResponse,
-  });
+  const UserDeleteConfirmPostSchema({required this.token});
 
   factory UserDeleteConfirmPostSchema.fromJson(Map<String, dynamic> jsonMap) =>
       _$UserDeleteConfirmPostSchemaFromJson(jsonMap);
 
   @JsonKey(name: 'token', includeIfNull: false)
   final String token;
-
-  @JsonKey(name: 'g-recaptcha-response', includeIfNull: false)
-  final String gRecaptchaResponse;
 
   Map<String, dynamic> toJson() => _$UserDeleteConfirmPostSchemaToJson(this);
 
@@ -3351,7 +3339,7 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// get: /email/confirm
   Future<EmailConfirmGetResponse> emailConfirmGet({required String token});
 
-  /// Confirm with recaptcha
+  /// Confirm with the button of the page
   /// post: /email/confirm
   Future<EmailConfirmPostResponse> emailConfirmPost(
     EmailConfirmPostSchema body,
@@ -3371,7 +3359,7 @@ abstract class AuthPassCloud implements ApiEndpoint {
     required String token,
   });
 
-  /// Confirm with recaptcha
+  /// Confirm with the button of the page
   /// post: /user/delete/confirm
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
     UserDeleteConfirmPostSchema body,
@@ -3571,7 +3559,7 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   /// * [token]: Unique token which was sent to email address.
   Future<EmailConfirmGetResponse> emailConfirmGet({required String token});
 
-  /// Confirm with recaptcha
+  /// Confirm with the button of the page
   /// post: /email/confirm
   ///
   Future<EmailConfirmPostResponse> emailConfirmPost(
@@ -3596,7 +3584,7 @@ abstract class AuthPassCloudClient implements OpenApiClient {
     required String token,
   });
 
-  /// Confirm with recaptcha
+  /// Confirm with the button of the page
   /// post: /user/delete/confirm
   ///
   Future<UserDeleteConfirmPostResponse> userDeleteConfirmPost(
@@ -3928,7 +3916,7 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     });
   }
 
-  /// Confirm with recaptcha
+  /// Confirm with the button of the page
   /// post: /email/confirm
   ///
   @override
@@ -4008,7 +3996,7 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     });
   }
 
-  /// Confirm with recaptcha
+  /// Confirm with the button of the page
   /// post: /user/delete/confirm
   ///
   @override
@@ -4847,7 +4835,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     return request;
   }
 
-  /// Confirm with recaptcha
+  /// Confirm with the button of the page
   /// post: /email/confirm
   ///
   OpenApiClientRequest emailConfirmPost() {
@@ -4881,7 +4869,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     return request;
   }
 
-  /// Confirm with recaptcha
+  /// Confirm with the button of the page
   /// post: /user/delete/confirm
   ///
   OpenApiClientRequest userDeleteConfirmPost() {

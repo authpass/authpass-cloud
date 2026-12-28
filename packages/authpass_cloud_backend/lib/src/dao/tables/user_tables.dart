@@ -225,6 +225,22 @@ class UserTable({required final CryptoService cryptoService})
     };
   }
 
+  /// What the device sent about itself which asked for the link. Null if no
+  /// device waits for it.
+  Future<String?> findUserAgentOfEmailToken(
+    DatabaseTransactionBase db,
+    String token,
+  ) => db
+      .query(
+        '''
+        SELECT a.$_columnUserAgent FROM $_tableAuthToken a
+        INNER JOIN $_tableEmailConfirm c ON c.$_columnAuthTokenId = a.$columnId
+        WHERE c.$_columnToken = @token
+        ''',
+        values: {'token': token},
+      )
+      .singleOrNull((row) => row[0] as String);
+
   /// Until the end of the transaction, no other link can delete the user.
   Future<void> lockUserOfEmailToken(
     DatabaseTransactionBase db,

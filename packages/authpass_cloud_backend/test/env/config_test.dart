@@ -6,8 +6,6 @@ import 'package:test/test.dart';
 const _required = '''
 email: {fromAddress: a@example.com}
 secrets:
-  recaptchaSecretKey: a
-  recaptchaSiteKey: b
   emailReceiveToken: c
   systemStatusSecret: d
 mailbox: {defaultHost: example.com}
@@ -19,6 +17,17 @@ ConfigFileRoot _parse(String database) => checkedYamlDecode(
 );
 
 void main() {
+  test('reads secrets which an earlier version needed', () {
+    final secrets = SecretsConfig.fromJson({
+      'recaptchaSecretKey': 'a',
+      'recaptchaSiteKey': 'b',
+      'emailReceiveToken': 'c',
+      'systemStatusSecret': 'd',
+    });
+    expect(secrets.emailReceiveToken, 'c');
+    expect(secrets.systemStatusSecret, 'd');
+  });
+
   test('fills in what the database config leaves out', () {
     final database = _parse('{host: pgdb}').database;
     expect(database.host, 'pgdb');

@@ -8,15 +8,22 @@ const _address = 'somebody@example.com';
 
 extension on TestServer {
   /// The requests of an app until the email is there. Returns its key.
-  Future<String> register([String address = _address]) async {
-    final response = await postJson('/user/register', {'email': address});
+  Future<String> register([
+    String address = _address,
+    String system = 'android',
+  ]) async {
+    final response = await postJson(
+      '/user/register',
+      {'email': address},
+      headers: {'user-agent': 'AuthPass/1.10.0+1 ($system) [app.example]'},
+    );
     expect(response.status, 200);
     expect(response.jsonBody['status'], 'created');
     return response.jsonBody['authToken'] as String;
   }
 
   Future<TestResponse> confirm(String token) =>
-      postForm('/email/confirm', {'token': token, 'g-recaptcha-response': 'x'});
+      postForm('/email/confirm', {'token': token});
 
   Future<Object?> emailStatus(String authToken) async =>
       (await get('/email/status', authToken: authToken)).jsonBody['status'];
@@ -33,10 +40,8 @@ extension on TestServer {
     return response;
   }
 
-  Future<TestResponse> confirmDelete(String token) => postForm(
-    '/user/delete/confirm',
-    {'token': token, 'g-recaptcha-response': 'x'},
-  );
+  Future<TestResponse> confirmDelete(String token) =>
+      postForm('/user/delete/confirm', {'token': token});
 
   Future<void> letTimePass(Duration duration) => db.run(
     (db) => db.execute(
@@ -105,7 +110,7 @@ void main() {
         await server.confirm(token),
       ]) {
         expect(response.status, 400);
-        expect(response.body, contains('This link has run out'));
+        expect(response.body, contains('This link has expired'));
         expect(response.body, contains('go back to AuthPass'));
       }
       expect(await server.emailStatus(authToken), 'created');
@@ -144,17 +149,80 @@ void main() {
       }
     });
 
-    serverTest('leaves the link alone if the checkbox fails', (server) async {
+    serverTest('works with a page which the previous version showed', (
+      server,
+    ) async {
       await server.register();
-      final token = server.emails.sent.single.token;
-      server.captcha.isSuccess = false;
-      final response = await server.confirm(token);
-      expect(response.status, 400);
-      expect(response.body, contains('checkbox'));
-
-      server.captcha.isSuccess = true;
-      expect((await server.confirm(token)).status, 200);
+      final response = await server.postForm('/email/confirm', {
+        'token': server.emails.sent.single.token,
+        'g-recaptcha-response': 'x',
+      });
+      expect(response.status, 200);
     });
+
+    serverTest('names the device in the email and on the page', (server) async {
+      await server.register(_address, 'macos');
+      final email = server.emails.sent.single;
+      expect(email.email.subject, 'Sign in to AuthPass Cloud');
+      expect(email.email.text, contains('A Mac asked to create an'));
+      final page = await server.get('/email/confirm?token=${email.token}');
+      expect(page.body, contains('A Mac wants to sign in.'));
+
+      expect((await server.confirm(email.token)).status, 200);
+      await server.register(_address, 'android');
+      expect(
+        server.emails.sent.last.email.text,
+        contains('An Android device asked to sign in to your'),
+      );
+    });
+
+    serverTest('shows nothing of what a device sends', (server) async {
+      await server.register(_address, 'Visit <b>example.com</b>');
+      final email = server.emails.sent.single;
+      final page = await server.get('/email/confirm?token=${email.token}');
+      for (final text in [email.email.text, email.email.html, page.body]) {
+        expect(text, contains(RegExp('A device (asked|wants)')));
+        expect(text, isNot(contains('Visit')));
+        expect(text, isNot(contains('1.10.0')));
+      }
+    });
+  });
+
+  serverTest('pages load nothing and keep their address', (server) async {
+    await server.signIn();
+    final used = server.emails.sent.last.token;
+    await server.register();
+    final signInToken = server.emails.sent.last.token;
+    await server.askToDelete();
+    final deleteToken = server.emails.sent.last.token;
+
+    for (final response in [
+      await server.get('/email/confirm?token=$used'),
+      await server.get('/email/confirm?token=$signInToken'),
+      await server.confirm(signInToken),
+      await server.get('/user/delete'),
+      await server.askToDelete(),
+      await server.askToDelete('nothing'),
+      await server.get('/user/delete/confirm?token=$deleteToken'),
+      await server.confirmDelete(deleteToken),
+      // Without the token.
+      await server.get('/email/confirm'),
+    ]) {
+      expect(response.headers['content-type'], startsWith('text/html'));
+      expect(response.headers, containsPair('referrer-policy', 'no-referrer'));
+      expect(response.headers, containsPair('cache-control', 'no-store'));
+      expect(
+        response.headers['content-security-policy'],
+        startsWith("default-src 'none';"),
+      );
+      expect(
+        response.body,
+        isNot(contains(RegExp('<script|<link|<img|src=|url\\(|@import'))),
+      );
+    }
+
+    final answer = await server.get('/check');
+    expect(answer.headers, isNot(contains('content-security-policy')));
   });
 
   group('deleting the account', () {
@@ -221,7 +289,7 @@ void main() {
         await server.confirmDelete(token),
       ]) {
         expect(response.status, 400);
-        expect(response.body, contains('This link has run out'));
+        expect(response.body, contains('This link has expired'));
       }
       expect(await server.emailStatus(authToken), 'confirmed');
     });

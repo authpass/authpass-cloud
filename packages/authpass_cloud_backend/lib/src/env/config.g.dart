@@ -139,28 +139,23 @@ Map<String, dynamic> _$EmailSmtpConfigToJson(EmailSmtpConfig instance) =>
       'ignoreBadCertificate': instance.ignoreBadCertificate,
     };
 
-SecretsConfig _$SecretsConfigFromJson(
-  Map json,
-) => $checkedCreate('SecretsConfig', json, ($checkedConvert) {
-  final val = SecretsConfig(
-    recaptchaSecretKey: $checkedConvert(
-      'recaptchaSecretKey',
-      (v) => v as String,
-    ),
-    recaptchaSiteKey: $checkedConvert('recaptchaSiteKey', (v) => v as String),
-    emailReceiveToken: $checkedConvert('emailReceiveToken', (v) => v as String),
-    systemStatusSecret: $checkedConvert(
-      'systemStatusSecret',
-      (v) => v as String,
-    ),
-  );
-  return val;
-});
+SecretsConfig _$SecretsConfigFromJson(Map json) =>
+    $checkedCreate('SecretsConfig', json, ($checkedConvert) {
+      final val = SecretsConfig(
+        emailReceiveToken: $checkedConvert(
+          'emailReceiveToken',
+          (v) => v as String,
+        ),
+        systemStatusSecret: $checkedConvert(
+          'systemStatusSecret',
+          (v) => v as String,
+        ),
+      );
+      return val;
+    });
 
 Map<String, dynamic> _$SecretsConfigToJson(SecretsConfig instance) =>
     <String, dynamic>{
-      'recaptchaSecretKey': instance.recaptchaSecretKey,
-      'recaptchaSiteKey': instance.recaptchaSiteKey,
       'emailReceiveToken': instance.emailReceiveToken,
       'systemStatusSecret': instance.systemStatusSecret,
     };

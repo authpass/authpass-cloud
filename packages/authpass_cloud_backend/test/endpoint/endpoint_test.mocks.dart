@@ -9,8 +9,6 @@ import 'dart:async' as _i3;
 import 'dart:typed_data' as _i5;
 
 import 'package:authpass_cloud_backend/src/service/email_service.dart' as _i6;
-import 'package:authpass_cloud_backend/src/service/recaptcha_service.dart'
-    as _i7;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:mockito/src/dummies.dart' as _i4;
 import 'package:openapi_base/src/openapi_base.dart' as _i2;
@@ -115,12 +113,20 @@ class MockEmailService extends _i1.Mock implements _i6.EmailService {
   }
 
   @override
-  _i3.Future<void> sendEmailConfirmationToken(String? recipient, String? url) =>
-      (super.noSuchMethod(
-        Invocation.method(#sendEmailConfirmationToken, [recipient, url]),
-        returnValue: _i3.Future<void>.value(),
-        returnValueForMissingStub: _i3.Future<void>.value(),
-      ) as _i3.Future<void>);
+  _i3.Future<void> sendEmailConfirmationToken(
+    String? recipient,
+    String? url, {
+    required String? device,
+    required bool? isNew,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #sendEmailConfirmationToken,
+      [recipient, url],
+      {#device: device, #isNew: isNew},
+    ),
+    returnValue: _i3.Future<void>.value(),
+    returnValueForMissingStub: _i3.Future<void>.value(),
+  ) as _i3.Future<void>);
 
   @override
   _i3.Future<void> sendEmailConfirmationForUserDeleteToken(
@@ -147,26 +153,4 @@ class MockEmailService extends _i1.Mock implements _i6.EmailService {
     returnValue: _i3.Future<void>.value(),
     returnValueForMissingStub: _i3.Future<void>.value(),
   ) as _i3.Future<void>);
-}
-
-/// A class which mocks [RecaptchaService].
-///
-/// See the documentation for Mockito's code generation for more information.
-class MockRecaptchaService extends _i1.Mock implements _i7.RecaptchaService {
-  MockRecaptchaService() {
-    _i1.throwOnMissingStub(this);
-  }
-
-  @override
-  String get secret => (super.noSuchMethod(
-    Invocation.getter(#secret),
-    returnValue: _i4.dummyValue<String>(this, Invocation.getter(#secret)),
-  ) as String);
-
-  @override
-  _i3.Future<bool> verify(String? response, [String? remoteIp]) =>
-      (super.noSuchMethod(
-        Invocation.method(#verify, [response, remoteIp]),
-        returnValue: _i3.Future<bool>.value(false),
-      ) as _i3.Future<bool>);
 }

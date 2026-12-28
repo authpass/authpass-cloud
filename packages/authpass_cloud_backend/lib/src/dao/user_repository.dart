@@ -52,6 +52,9 @@ class UserRepository(final DatabaseTransaction db) {
     EmailTokenPurpose purpose,
   ) => db.tables.user.findEmailTokenState(db, token, purpose);
 
+  Future<String?> findUserAgentOfEmailToken(String token) =>
+      db.tables.user.findUserAgentOfEmailToken(db, token);
+
   /// Signs in the device which asked for the link, if the [token] is valid.
   Future<EmailTokenState> confirmEmailAddress(String token) async {
     final (state, emailConfirm) = await _useToken(
