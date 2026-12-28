@@ -138,11 +138,12 @@ class UserRepository(final DatabaseTransaction db) {
     String email, {
     required String? secret,
   }) async {
-    await EmailChangeRepository(db).finishDue(address: email);
     final renewed = secret == null
         ? null
         : await db.tables.signIn.renewOrEnd(db, secret, email);
-    return renewed ?? await db.tables.signIn.insert(db, email);
+    final request = renewed ?? await db.tables.signIn.insert(db, email);
+    await EmailChangeRepository(db).finishDue(address: email);
+    return request;
   }
 
   /// Signs in a device with the [code], which has to be checked before. Creates
@@ -259,8 +260,13 @@ class UserRepository(final DatabaseTransaction db) {
     if (isLost) {
       // Also those which somebody signed out before.
       await db.tables.user.markLost(db, current.user, ids);
-      await db.tables.emailChange.stop(db, current.user, deviceIds: ids);
     }
+    // Whoever signs out another device doesn't want what it asked for.
+    await db.tables.emailChange.stop(
+      db,
+      current.user,
+      deviceIds: {...ids}..remove(current.id),
+    );
     return true;
   }
 

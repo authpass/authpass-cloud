@@ -24,8 +24,9 @@ enum EmailTokenPurpose(final Duration lifetime) {
   /// that email, so it has more time.
   endDevice(Duration(days: 3)),
 
-  /// Keeps the address of the account, while it is going to change.
-  stopEmailChange(EmailChangeTable.waitingTime),
+  /// Keeps the address of the account, while it is going to change. Longer than
+  /// [EmailChangeTable.waitingTime], as the server only looks once an hour.
+  stopEmailChange(Duration(days: 4)),
 }
 
 enum EmailTokenState { valid, used, expired, unknown }

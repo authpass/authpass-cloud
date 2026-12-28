@@ -147,12 +147,12 @@ class EmailChangeRepository(final DatabaseTransaction db) {
     );
   }
 
-  /// Changes the addresses which waited long enough. Somebody who uses [address]
-  /// now doesn't have to wait until everybody's turn.
-  Future<void> finishDue({String? address}) async {
+  /// Changes to [address] if somebody waited long enough for that. Whoever uses
+  /// it now can't wait for the task which does that every hour.
+  Future<void> finishDue({required String address}) async {
     final due = await db.tables.emailChange.findDue(
       db,
-      address: address?.toLowerCase(),
+      address: address.toLowerCase(),
     );
     for (final change in due) {
       await finish(change);
@@ -179,7 +179,7 @@ class EmailChangeRepository(final DatabaseTransaction db) {
   /// doesn't count, like one which somebody made to try the new address.
   Future<bool> _isFree(String address, UserEntity user) async {
     final other = await db.tables.user.findUserByEmail(db, address);
-    if (other == null || other.user == user || other.confirmedAt == null) {
+    if (other == null || other.user == user) {
       return true;
     }
     // From now on, nobody can add something to it.

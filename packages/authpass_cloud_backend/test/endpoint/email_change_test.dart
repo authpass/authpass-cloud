@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:authpass_cloud_backend/src/dao/email_change_repository.dart';
 import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:test/test.dart';
@@ -141,10 +140,6 @@ extension on TestServer {
         expires_at = expires_at - $interval;
       ''');
   });
-
-  /// What the server does every hour.
-  Future<void> finishDue() =>
-      db.run((db) => EmailChangeRepository(db).finishDue());
 
   Future<int> count(String what) => db.run(
     (db) async =>
@@ -338,10 +333,10 @@ void main() {
       expect(onMac.emailChange!.isCurrentDevice, isFalse);
 
       await server.letTimePass(_threeDays - const Duration(minutes: 5));
-      await server.finishDue();
+      await server.cleanup();
       expect(await server.address(mac), _address);
       await server.letTimePass(const Duration(minutes: 10));
-      await server.finishDue();
+      await server.cleanup();
       expect(await server.address(mac), _newAddress);
       expect((await server.user(mac)).emailChange, isNull);
     });
@@ -383,7 +378,7 @@ void main() {
       expect((await server.user(phone)).emailChange, isNull);
       expect(await stop(), 400);
       await server.letTimePass(_threeDays);
-      await server.finishDue();
+      await server.cleanup();
       expect(await server.address(phone), _address);
     });
 
@@ -409,7 +404,7 @@ void main() {
       final phone = await server.signIn();
       final link = await server.startToWait(phone);
       await server.letTimePass(_threeDays);
-      await server.finishDue();
+      await server.cleanup();
       final page = await server.get(
         '/user/email/change/stop?token=$link',
         headers: {'accept-language': 'de'},
@@ -419,24 +414,57 @@ void main() {
       expect(await server.address(phone), _newAddress);
     });
 
-    _changeTest('it stops if the device was reported as lost', (server) async {
+    for (final isLost in [false, true]) {
+      _changeTest('it stops if another device signs out the one which asked'
+          '${isLost ? ' as lost' : ''}', (server) async {
+        final phone = await server.signIn();
+        final mac = await server.signIn(userAgent: _mac);
+        await server.startToWait(phone);
+        final devices = UserDeviceList.fromJson(
+          (await server.get('/user/device', authToken: mac)).jsonBody,
+        ).devices;
+        final response = await server.postJson('/user/device/signout', {
+          'deviceIds': [
+            devices
+                .singleWhere((device) => !device.isCurrent)
+                .id
+                .encodeToString(),
+          ],
+          'isLost': isLost,
+        }, authToken: mac);
+        expect(response.status, 200);
+        expect((await server.user(mac)).emailChange, isNull);
+      });
+    }
+
+    _changeTest('it goes on if the device signs out by itself', (server) async {
       final phone = await server.signIn();
       final mac = await server.signIn(userAgent: _mac);
       await server.startToWait(phone);
-      final devices = UserDeviceList.fromJson(
-        (await server.get('/user/device', authToken: mac)).jsonBody,
-      ).devices;
-      final response = await server.postJson('/user/device/signout', {
-        'deviceIds': [
-          devices
-              .singleWhere((device) => !device.isCurrent)
-              .id
-              .encodeToString(),
-        ],
-        'isLost': true,
-      }, authToken: mac);
-      expect(response.status, 200);
-      expect((await server.user(mac)).emailChange, isNull);
+      await server.postJson('/user/device/signout', {}, authToken: phone);
+      expect((await server.user(mac)).emailChange, isNotNull);
+      await server.letTimePass(_threeDays);
+      await server.cleanup();
+      expect(await server.address(mac), _newAddress);
+    });
+
+    _changeTest('one which fails does not hold up the others', (server) async {
+      final phone = await server.signIn();
+      await server.startToWait(phone);
+      final other = await server.signIn(address: 'other@example.com');
+      await server.startToWait(other, address: 'other@example.org');
+      await server.letTimePass(_threeDays);
+      await server.db.run(
+        (db) => db.execute('''
+          CREATE FUNCTION fail() RETURNS trigger AS
+            'BEGIN RAISE EXCEPTION ''synthetic''; END' LANGUAGE plpgsql;
+          CREATE TRIGGER fail BEFORE UPDATE ON user_email FOR EACH ROW
+            WHEN (OLD.email_address = '$_address') EXECUTE FUNCTION fail();
+          '''),
+      );
+      await server.cleanup();
+      expect(await server.address(phone), _address);
+      expect(await server.address(other), 'other@example.org');
     });
 
     _changeTest('it stops with the link about the new device', (server) async {
@@ -462,7 +490,7 @@ void main() {
       expect(response.status, 200);
       expect((await server.user(phone)).emailChange, isNull);
       await server.letTimePass(_threeDays);
-      await server.finishDue();
+      await server.cleanup();
       expect(await server.address(phone), 'other@example.org');
     });
 
@@ -472,7 +500,7 @@ void main() {
       await server.letTimePass(_threeDays - const Duration(minutes: 5));
       await server.startToWait(phone, address: 'other@example.org');
       await server.letTimePass(const Duration(hours: 1));
-      await server.finishDue();
+      await server.cleanup();
       expect(await server.address(phone), _address);
       expect(
         (await server.user(phone)).emailChange!.address,
@@ -542,7 +570,7 @@ void main() {
       final other = await server.signIn(address: _newAddress);
       await server.createMailbox(other);
       await server.letTimePass(_threeDays);
-      await server.finishDue();
+      await server.cleanup();
       expect(await server.address(phone), _address);
       expect(await server.address(other), _newAddress);
       expect(await server.count('user_email_change'), 0);

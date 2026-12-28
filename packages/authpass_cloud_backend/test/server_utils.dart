@@ -48,9 +48,13 @@ class TestServer {
     cryptoService: CryptoService(),
     emailService: emails,
   );
-  late final shelf.Handler _handler = Server(env: _env)
+  late final _server = Server(env: _env);
+  late final shelf.Handler _handler = _server
       .createHttpServer(_provider)
       .preparePipeline();
+
+  /// What the server does every hour.
+  Future<void> cleanup() => _server.runCleanup(_provider);
 
   /// Waits for everything which goes on after an answer.
   Future<void> background() => _provider.background.idle();

@@ -176,10 +176,16 @@ class Server extends BackendServer {
             .run((db) => db.tables.emailChange.findDue(db))
             .timeout(_cleanupTimeout);
         for (final change in changes) {
-          // Each on its own, as they lock several accounts.
-          await databaseAccess
-              .run((db) => EmailChangeRepository(db).finish(change))
-              .timeout(_cleanupTimeout);
+          // Each on its own, so that one which fails doesn't hold up the others.
+          try {
+            await databaseAccess
+                .run((db) => EmailChangeRepository(db).finish(change))
+                .timeout(_cleanupTimeout);
+          } catch (error) {
+            _logger.severe(
+              'Changing an address failed (${error.runtimeType}).',
+            );
+          }
         }
       } finally {
         await databaseAccess.dispose();
