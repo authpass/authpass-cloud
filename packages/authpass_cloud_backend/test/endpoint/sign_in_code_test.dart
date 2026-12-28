@@ -261,11 +261,25 @@ void main() {
     }
     expect(await signOut(phone.authToken, [devices[0]]), 200);
     expect(await ended(oldKey), (200, false));
+    // Somebody finds out later that it is gone.
+    expect(await signOut(phone.authToken, [devices[0]], isLost: true), 200);
+    expect(await ended(oldKey), (200, true));
+    final stranger = await server.finish(
+      await server.start(address: 'other@example.com'),
+      server.emails.sent.last.code,
+    );
+    expect(await signOut(stranger.authToken, devices, isLost: true), 200);
+    expect(await ended(mac.authToken), (401, null));
     expect(await signOut(phone.authToken, [devices[2]], isLost: true), 200);
     expect(await ended(mac.authToken), (200, true));
     expect(await ended('something'), (401, null));
     expect((await server.get('/user/device/ended')).status, 401);
     expect((await server.get('/user', authToken: mac.authToken)).status, 401);
+    // Signing it out once more doesn't bring it back.
+    expect(await signOut(phone.authToken, [devices[2]]), 200);
+    expect(await ended(mac.authToken), (200, true));
+    expect(await signOut(phone.authToken, [devices[1]], isLost: true), 200);
+    expect(await ended(phone.authToken), (200, true));
     await server.background();
   });
 

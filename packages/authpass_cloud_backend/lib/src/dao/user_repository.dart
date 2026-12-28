@@ -217,6 +217,10 @@ class UserRepository(final DatabaseTransaction db) {
         await db.tables.user.endAuthToken(db, device.id, isLost: isLost);
       }
     }
+    if (isLost) {
+      // Also those which somebody signed out before.
+      await db.tables.user.markLost(db, current.user, ids);
+    }
     return true;
   }
 

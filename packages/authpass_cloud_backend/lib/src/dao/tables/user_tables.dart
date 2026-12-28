@@ -606,6 +606,28 @@ class UserTable({required final CryptoService cryptoService})
     },
   );
 
+  /// Notes that those [ids] are lost which are signed out and belong to [user].
+  Future<void> markLost(
+    DatabaseTransactionBase db,
+    UserEntity user,
+    Set<String> ids,
+  ) async {
+    for (final id in ids) {
+      await db.execute(
+        '''
+        UPDATE $_tableAuthToken SET $_columnIsLost = TRUE
+        WHERE $columnId = @id AND $columnUserId = @userId
+          AND $_columnStatus = @disabled
+        ''',
+        values: {
+          'id': id,
+          'userId': user.id,
+          'disabled': AuthTokenStatus.disabled.name,
+        },
+      );
+    }
+  }
+
   Future<void> confirmEmail(
     DatabaseTransactionBase db,
     EmailEntity email,
