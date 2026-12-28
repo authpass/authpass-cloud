@@ -216,7 +216,7 @@ class FileCloudTable({required final CryptoService cryptoService})
     ''');
   }
 
-  Future<void> migrate24(DatabaseTransactionBase db) async {
+  Future<void> migrate23(DatabaseTransactionBase db) async {
     await db.execute('''
     ALTER TABLE $tableAttachment
       ADD COLUMN $_columnUnsaved BOOLEAN NOT NULL DEFAULT FALSE,

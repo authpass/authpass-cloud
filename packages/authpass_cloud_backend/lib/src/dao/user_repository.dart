@@ -1,6 +1,7 @@
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/db_update_util.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
+import 'package:authpass_cloud_backend/src/util/device_name.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
 
@@ -15,14 +16,10 @@ class UserRepository(final DatabaseTransaction db) {
   /// email confirmation token.
   Future<EmailConfirmEntity> createUserOrConfirmEmail(
     String email,
-    String userAgent, {
-    bool requireExistingUser = false,
-  }) async {
+    String userAgent,
+  ) async {
     final userEmail = await db.tables.user.findUserByEmail(db, email);
     if (userEmail == null) {
-      if (requireExistingUser) {
-        throw NotFoundException('Unable to find user with email address.');
-      }
       return await db.tables.user.insertUser(db, email, userAgent);
     }
     final authToken = await db.tables.user.insertAuthToken(
@@ -33,70 +30,170 @@ class UserRepository(final DatabaseTransaction db) {
     return await db.tables.user.insertEmailConfirmToken(
       db,
       userEmail,
-      authToken,
+      purpose: EmailTokenPurpose.signIn,
+      authToken: authToken,
     );
   }
 
-  Future<bool> isValidEmailConfirmToken(String token) =>
-      db.tables.user.isValidEmailToken(db, token);
-
-  Future<bool> confirmEmailAddress(String token) async {
-    final emailConfirmToken = await db.tables.user.findEmailConfirmToken(
-      db,
-      token,
-    );
-    if (emailConfirmToken == null) {
-      throw StateError('Unable to find confirmation token.');
+  /// Creates the link for deleting the account of [email]. Returns null if there
+  /// is no account.
+  Future<EmailConfirmEntity?> createDeleteToken(String email) async {
+    final userEmail = await db.tables.user.findUserByEmail(db, email);
+    if (userEmail == null) {
+      return null;
     }
-    if (emailConfirmToken.confirmedAt != null) {
-      _logger.warning('Email was already confirmed.');
+    return await db.tables.user.insertEmailConfirmToken(
+      db,
+      userEmail,
+      purpose: EmailTokenPurpose.deleteAccount,
+    );
+  }
+
+  Future<EmailTokenState> findEmailTokenState(
+    String token,
+    EmailTokenPurpose purpose,
+  ) async {
+    final state = await db.tables.user.findEmailTokenState(db, token, purpose);
+    if (state == EmailTokenState.valid &&
+        purpose == EmailTokenPurpose.endDevice) {
+      // Somebody can have signed it out in AuthPass.
+      final emailConfirm = await db.tables.user.findEmailConfirmToken(
+        db,
+        token,
+      );
+      if (emailConfirm?.authToken?.status != AuthTokenStatus.active) {
+        return EmailTokenState.used;
+      }
+    }
+    return state;
+  }
+
+  Future<String?> findUserAgentOfEmailToken(String token) =>
+      db.tables.user.findUserAgentOfEmailToken(db, token);
+
+  /// Signs in the device which asked for the link, if the [token] is valid. If
+  /// the account isn't new, also returns a link to end that again.
+  Future<(EmailTokenState, EmailConfirmEntity?)> confirmEmailAddress(
+    String token,
+  ) async {
+    final (state, emailConfirm) = await _useToken(
+      token,
+      EmailTokenPurpose.signIn,
+    );
+    if (emailConfirm == null) {
+      return (state, null);
+    }
+    await db.tables.user.confirmEmail(
+      db,
+      emailConfirm.email,
+      clock.now().toUtc(),
+    );
+    final authToken = emailConfirm.authToken;
+    if (authToken == null || authToken.status != AuthTokenStatus.created) {
+      return (state, null);
+    }
+    await db.tables.user.activateAuthToken(db, authToken.id);
+    if (emailConfirm.email.confirmedAt == null) {
+      return (state, null);
+    }
+    return (
+      state,
+      await db.tables.user.insertEmailConfirmToken(
+        db,
+        emailConfirm.email,
+        purpose: EmailTokenPurpose.endDevice,
+        authToken: authToken,
+      ),
+    );
+  }
+
+  /// Signs out the device which an email was about, if the [token] is valid.
+  Future<EmailTokenState> endDeviceForEmailToken(String token) async {
+    final (state, emailConfirm) = await _useToken(
+      token,
+      EmailTokenPurpose.endDevice,
+    );
+    if (emailConfirm?.authToken case final authToken?) {
+      await db.tables.user.endAuthToken(db, authToken.id);
+    }
+    return state;
+  }
+
+  Future<List<UserDevice>> findDevices(AuthTokenEntity current) async {
+    final devices = await db.tables.user.findDevices(db, current.user);
+    return [
+      for (final device in devices) ...[
+        UserDevice(
+          id: ApiUuid.parse(device.id),
+          system: deviceSystem(device.userAgent),
+          appVersion: appVersionOf(device.userAgent),
+          signedInAt: device.signedInAt,
+          lastUsedAt: device.lastUsedAt,
+          isCurrent: device.id == current.id,
+        ),
+      ],
+    ];
+  }
+
+  /// Signs out those [ids] which are devices of the same account as [current].
+  /// Returns false if [current] itself was signed out meanwhile.
+  Future<bool> endDevices(AuthTokenEntity current, Set<String> ids) async {
+    // Two devices can sign out each other at the same time.
+    await db.tables.user.lockUser(db, current.user);
+    final now = await db.tables.user.findAuthToken(db, tokenId: current.id);
+    if (now?.status != AuthTokenStatus.active) {
       return false;
     }
-    final now = clock.now().toUtc();
-    await db.tables.user.updateEmailConfirmToken(
-      db,
-      emailConfirmToken,
-      confirmedAt: now,
-    );
-    final authToken = emailConfirmToken.authToken;
-    if (authToken != null && authToken.status == AuthTokenStatus.created) {
-      await db.tables.user.updateAuthToken(
-        db,
-        authToken.id,
-        status: AuthTokenStatus.active,
-      );
+    for (final device in await db.tables.user.findDevices(db, current.user)) {
+      if (ids.contains(device.id)) {
+        await db.tables.user.endAuthToken(db, device.id);
+      }
     }
     return true;
   }
 
-  Future<EmailConfirmEntity?> deleteAccountForEmailToken(String token) async {
-    final emailConfirmToken = await db.tables.user.findEmailConfirmToken(
-      db,
+  /// Deletes the account whose address got the link, if the [token] is valid.
+  Future<EmailTokenState> deleteAccountForEmailToken(String token) async {
+    final (state, emailConfirm) = await _useToken(
       token,
+      EmailTokenPurpose.deleteAccount,
     );
-    if (emailConfirmToken == null) {
-      throw StateError('Unable to find confirmation token.');
+    if (emailConfirm == null) {
+      return state;
     }
-    final authToken = emailConfirmToken.authToken;
-    if (authToken == null) {
-      return null;
-    }
+    final email = emailConfirm.email;
     _logger.info('Deleting account.');
     final ret = DbUpdateTracker.merge([
-      await db.tables.fileCloud.deleteAllForUser(db, authToken.user),
-      await db.tables.email.deleteAllForUser(db, authToken.user),
-      await db.tables.user.deleteUserAndAllReferences(
-        db,
-        emailConfirmToken,
-        authToken,
-      ),
+      await db.tables.fileCloud.deleteAllForUser(db, email.user),
+      await db.tables.email.deleteAllForUser(db, email.user),
+      await db.tables.user.deleteUserAndAllReferences(db, email),
     ]);
     final rows = ret.results.values.fold<int>(
       0,
       (total, result) => total + result.affectedRowCount,
     );
     _logger.info('Account deleted ($rows rows affected).');
-    return emailConfirmToken;
+    return state;
+  }
+
+  /// Returns what the [token] belongs to only if it was valid until now.
+  Future<(EmailTokenState, EmailConfirmEntity?)> _useToken(
+    String token,
+    EmailTokenPurpose purpose,
+  ) async {
+    // Another link can delete the account at the same time.
+    await db.tables.user.lockUserOfEmailToken(
+      db,
+      token,
+      forDeleting: purpose == EmailTokenPurpose.deleteAccount,
+    );
+    final state = await db.tables.user.useEmailToken(db, token, purpose);
+    if (state != EmailTokenState.valid) {
+      _logger.warning('Link refused (${state.name}).');
+      return (state, null);
+    }
+    final emailConfirm = await db.tables.user.findEmailConfirmToken(db, token);
+    return (state, emailConfirm!);
   }
 
   Future<AuthTokenEntity?> findValidAuthToken(
@@ -123,6 +220,7 @@ class UserRepository(final DatabaseTransaction db) {
 
   Future<UserInfo> findUserInfo({required AuthTokenEntity authToken}) async {
     return UserInfo(
+      id: ApiUuid.parse(authToken.user.id),
       emails: await db.tables.user.findEmailsByUser(db, authToken.user),
     );
   }

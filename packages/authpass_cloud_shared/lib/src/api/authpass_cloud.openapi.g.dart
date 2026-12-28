@@ -74,6 +74,24 @@ Map<String, dynamic> _$SystemStatusFileCloudToJson(
   'countWeekAccessed': instance.countWeekAccessed,
 };
 
+SystemStatusSentEmail _$SystemStatusSentEmailFromJson(
+  Map<String, dynamic> json,
+) => SystemStatusSentEmail(
+  count: (json['count'] as num).toInt(),
+  limit: (json['limit'] as num).toInt(),
+  isLimitNear: json['isLimitNear'] as bool,
+  withoutSender: (json['withoutSender'] as num).toInt(),
+);
+
+Map<String, dynamic> _$SystemStatusSentEmailToJson(
+  SystemStatusSentEmail instance,
+) => <String, dynamic>{
+  'count': instance.count,
+  'limit': instance.limit,
+  'isLimitNear': instance.isLimitNear,
+  'withoutSender': instance.withoutSender,
+};
+
 SystemStatus _$SystemStatusFromJson(Map<String, dynamic> json) => SystemStatus(
   user: SystemStatusUser.fromJson(json['user'] as Map<String, dynamic>),
   website: SystemStatusWebsite.fromJson(
@@ -85,6 +103,9 @@ SystemStatus _$SystemStatusFromJson(Map<String, dynamic> json) => SystemStatus(
   fileCloud: SystemStatusFileCloud.fromJson(
     json['fileCloud'] as Map<String, dynamic>,
   ),
+  sentEmail: SystemStatusSentEmail.fromJson(
+    json['sentEmail'] as Map<String, dynamic>,
+  ),
   queryTime: (json['queryTime'] as num).toInt(),
 );
 
@@ -94,6 +115,7 @@ Map<String, dynamic> _$SystemStatusToJson(SystemStatus instance) =>
       'website': instance.website,
       'mailbox': instance.mailbox,
       'fileCloud': instance.fileCloud,
+      'sentEmail': instance.sentEmail,
       'queryTime': instance.queryTime,
     };
 
@@ -108,13 +130,88 @@ Map<String, dynamic> _$UserEmailToJson(UserEmail instance) => <String, dynamic>{
 };
 
 UserInfo _$UserInfoFromJson(Map<String, dynamic> json) => UserInfo(
+  id: _$JsonConverterFromJson<String, ApiUuid>(
+    json['id'],
+    const ApiUuidJsonConverter().fromJson,
+  ),
   emails: (json['emails'] as List<dynamic>)
       .map((e) => UserEmail.fromJson(e as Map<String, dynamic>))
       .toList(),
 );
 
 Map<String, dynamic> _$UserInfoToJson(UserInfo instance) => <String, dynamic>{
+  'id': ?_$JsonConverterToJson<String, ApiUuid>(
+    instance.id,
+    const ApiUuidJsonConverter().toJson,
+  ),
   'emails': instance.emails,
+};
+
+Value? _$JsonConverterFromJson<Json, Value>(
+  Object? json,
+  Value? Function(Json json) fromJson,
+) => json == null ? null : fromJson(json as Json);
+
+Json? _$JsonConverterToJson<Json, Value>(
+  Value? value,
+  Json? Function(Value value) toJson,
+) => value == null ? null : toJson(value);
+
+UserDevice _$UserDeviceFromJson(Map<String, dynamic> json) => UserDevice(
+  id: const ApiUuidJsonConverter().fromJson(json['id'] as String),
+  system: $enumDecode(_$UserDeviceSystemEnumMap, json['system']),
+  appVersion: json['appVersion'] as String?,
+  signedInAt: DateTime.parse(json['signedInAt'] as String),
+  lastUsedAt: json['lastUsedAt'] == null
+      ? null
+      : DateTime.parse(json['lastUsedAt'] as String),
+  isCurrent: json['isCurrent'] as bool,
+);
+
+Map<String, dynamic> _$UserDeviceToJson(UserDevice instance) =>
+    <String, dynamic>{
+      'id': const ApiUuidJsonConverter().toJson(instance.id),
+      'system': _$UserDeviceSystemEnumMap[instance.system]!,
+      'appVersion': ?instance.appVersion,
+      'signedInAt': instance.signedInAt.toIso8601String(),
+      'lastUsedAt': ?instance.lastUsedAt?.toIso8601String(),
+      'isCurrent': instance.isCurrent,
+    };
+
+const _$UserDeviceSystemEnumMap = {
+  UserDeviceSystem.android: 'android',
+  UserDeviceSystem.ios: 'ios',
+  UserDeviceSystem.macos: 'macos',
+  UserDeviceSystem.windows: 'windows',
+  UserDeviceSystem.linux: 'linux',
+  UserDeviceSystem.web: 'web',
+  UserDeviceSystem.unknown: 'unknown',
+};
+
+UserDeviceList _$UserDeviceListFromJson(Map<String, dynamic> json) =>
+    UserDeviceList(
+      devices: (json['devices'] as List<dynamic>)
+          .map((e) => UserDevice.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$UserDeviceListToJson(UserDeviceList instance) =>
+    <String, dynamic>{'devices': instance.devices};
+
+DeviceSignOutRequest _$DeviceSignOutRequestFromJson(
+  Map<String, dynamic> json,
+) => DeviceSignOutRequest(
+  deviceIds: (json['deviceIds'] as List<dynamic>?)
+      ?.map((e) => const ApiUuidJsonConverter().fromJson(e as String))
+      .toList(),
+);
+
+Map<String, dynamic> _$DeviceSignOutRequestToJson(
+  DeviceSignOutRequest instance,
+) => <String, dynamic>{
+  'deviceIds': ?instance.deviceIds
+      ?.map(const ApiUuidJsonConverter().toJson)
+      .toList(),
 };
 
 RegisterRequest _$RegisterRequestFromJson(Map<String, dynamic> json) =>
@@ -122,6 +219,12 @@ RegisterRequest _$RegisterRequestFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$RegisterRequestToJson(RegisterRequest instance) =>
     <String, dynamic>{'email': instance.email};
+
+EmailLimitReached _$EmailLimitReachedFromJson(Map<String, dynamic> json) =>
+    EmailLimitReached(nextAt: DateTime.parse(json['nextAt'] as String));
+
+Map<String, dynamic> _$EmailLimitReachedToJson(EmailLimitReached instance) =>
+    <String, dynamic>{'nextAt': instance.nextAt.toIso8601String()};
 
 RegisterResponse _$RegisterResponseFromJson(Map<String, dynamic> json) =>
     RegisterResponse(
@@ -363,6 +466,14 @@ Map<String, dynamic> _$FileTokenInfoToJson(FileTokenInfo instance) =>
       'readOnly': instance.readOnly,
     };
 
+UserDeviceEndPostSchema _$UserDeviceEndPostSchemaFromJson(
+  Map<String, dynamic> json,
+) => UserDeviceEndPostSchema(token: json['token'] as String);
+
+Map<String, dynamic> _$UserDeviceEndPostSchemaToJson(
+  UserDeviceEndPostSchema instance,
+) => <String, dynamic>{'token': instance.token};
+
 EmailStatusGetResponseBody200 _$EmailStatusGetResponseBody200FromJson(
   Map<String, dynamic> json,
 ) => EmailStatusGetResponseBody200(
@@ -385,17 +496,11 @@ const _$EmailStatusGetResponseBody200StatusEnumMap = {
 
 EmailConfirmPostSchema _$EmailConfirmPostSchemaFromJson(
   Map<String, dynamic> json,
-) => EmailConfirmPostSchema(
-  token: json['token'] as String,
-  gRecaptchaResponse: json['g-recaptcha-response'] as String,
-);
+) => EmailConfirmPostSchema(token: json['token'] as String);
 
 Map<String, dynamic> _$EmailConfirmPostSchemaToJson(
   EmailConfirmPostSchema instance,
-) => <String, dynamic>{
-  'token': instance.token,
-  'g-recaptcha-response': instance.gRecaptchaResponse,
-};
+) => <String, dynamic>{'token': instance.token};
 
 UserDeletePostSchema _$UserDeletePostSchemaFromJson(
   Map<String, dynamic> json,
@@ -407,17 +512,11 @@ Map<String, dynamic> _$UserDeletePostSchemaToJson(
 
 UserDeleteConfirmPostSchema _$UserDeleteConfirmPostSchemaFromJson(
   Map<String, dynamic> json,
-) => UserDeleteConfirmPostSchema(
-  token: json['token'] as String,
-  gRecaptchaResponse: json['g-recaptcha-response'] as String,
-);
+) => UserDeleteConfirmPostSchema(token: json['token'] as String);
 
 Map<String, dynamic> _$UserDeleteConfirmPostSchemaToJson(
   UserDeleteConfirmPostSchema instance,
-) => <String, dynamic>{
-  'token': instance.token,
-  'g-recaptcha-response': instance.gRecaptchaResponse,
-};
+) => <String, dynamic>{'token': instance.token};
 
 StatusGetResponseBody200Mail _$StatusGetResponseBody200MailFromJson(
   Map<String, dynamic> json,

@@ -28,6 +28,15 @@ bool isPrivateIpV4(InternetAddress ip) {
   return false;
 }
 
+/// Returns `true` if [ip] can only be inside of a network or a machine, for
+/// example the one of a proxy, and never belongs to somebody on the internet.
+bool isInternalIp(InternetAddress ip) =>
+    ip.isLoopback ||
+    ip.isLinkLocal ||
+    ip.rawAddress.every((byte) => byte == 0) ||
+    isPrivateIpV4(ip) ||
+    isUniqueLocalIpV6(ip);
+
 /// Returns `true` if [ip] is a unique local IPv6 address as established
 /// in [rfc4193].
 ///

@@ -3,11 +3,9 @@ import 'dart:typed_data';
 import 'package:authpass_cloud_backend/src/dao/tables/email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/endpoint/authpass_endpoint.dart';
-import 'package:authpass_cloud_backend/src/env/env.dart';
 import 'package:authpass_cloud_backend/src/server.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:authpass_cloud_backend/src/service/email_service.dart';
-import 'package:authpass_cloud_backend/src/service/recaptcha_service.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:faker/faker.dart';
@@ -18,6 +16,7 @@ import 'package:mockito/mockito.dart';
 import 'package:openapi_base/openapi_base.dart';
 import 'package:test/test.dart';
 
+import '../server_utils.dart';
 import '../test_utils.dart';
 import 'endpoint_test.mocks.dart';
 
@@ -30,8 +29,6 @@ final _logger = Logger('endpoint_test');
 // class MockOpenApiRequest extends Mock implements OpenApiRequest {}
 
 // class MockEmailService extends Mock implements EmailService {}
-
-// class MockRecaptchaService extends Mock implements RecaptchaService {}
 
 typedef EndpointTesterCallback = Future<void> Function(
   AuthPassCloudImpl endpoint,
@@ -48,19 +45,19 @@ void endpointTest(
     description,
     () async {
       final db = await TestUtils.setUpDatabase();
+      final env = TestEnv(db.config);
       try {
         await db.run((db) async {
-          final env = DevEnv();
           final cryptoService = CryptoService();
           final request = MockOpenApiRequest();
           when(
             request.headerParameter(argThat(equalsIgnoringCase('user-agent'))),
           ).thenReturn(['unit test']);
+          when(request.headerParameter('X-Sender')).thenReturn([]);
           final serviceProvider = ServiceProvider(
             env: env,
             cryptoService: cryptoService,
             emailService: MockEmailService(),
-            recaptchaService: MockRecaptchaService(),
           );
           final endpoint = AuthPassCloudImpl(
             serviceProvider,
@@ -68,7 +65,11 @@ void endpointTest(
             db,
             RepositoryProviderImpl(serviceProvider, db),
           );
-          await callback(endpoint);
+          try {
+            await callback(endpoint);
+          } finally {
+            await serviceProvider.background.idle();
+          }
         });
       } finally {
         await TestUtils.tearDown(db);
@@ -79,7 +80,7 @@ void endpointTest(
   );
 }
 
-@GenerateMocks([OpenApiRequest, EmailService, RecaptchaService])
+@GenerateMocks([OpenApiRequest, EmailService])
 class EndpointTestUtil {
   static Future<AuthTokenEntity?> createUserConfirmed(
     AuthPassCloudImpl endpoint, {
@@ -174,7 +175,12 @@ void main() {
       RegisterRequest(email: 'a@b.com'),
     );
     final captured = verify(
-      emailService.sendEmailConfirmationToken(captureAny, captureAny),
+      emailService.sendEmailConfirmationToken(
+        captureAny,
+        captureAny,
+        device: 'A device',
+        isNew: true,
+      ),
     ).captured;
     expect(captured, ['a@b.com', matches('^http.+')]);
     final emailToken = Uri.parse(captured[1] as String)
@@ -191,15 +197,7 @@ void main() {
 
     await endpoint.expectSystemStatus(userConfirmed: 0, emailUnconfirmed: 1);
 
-    final recaptchaService =
-        endpoint.serviceProvider.recaptchaService as MockRecaptchaService;
-
-    when(recaptchaService.verify(any, any))
-        .thenAnswer((realInvocation) async => true);
-
-    await endpoint.emailConfirmPost(
-      EmailConfirmPostSchema(token: emailToken, gRecaptchaResponse: ''),
-    );
+    await endpoint.emailConfirmPost(EmailConfirmPostSchema(token: emailToken));
 
     {
       final status = (await endpoint.emailStatusGet()).requireSuccess();
@@ -458,25 +456,11 @@ void main() {
         expect(mailboxCount.mailboxCount, 3);
       }
 
-      final emailService =
-          endpoint.serviceProvider.emailService as MockEmailService;
-      await endpoint.userDeletePost(UserDeletePostSchema(email: e1));
-      final captured = verify(
-        emailService.sendEmailConfirmationForUserDeleteToken(
-          captureAny,
-          captureAny,
-        ),
-      ).captured;
-      expect(captured, [e1, matches('^http.+')]);
-      final emailToken = Uri.parse(captured[1] as String)
-          .queryParameters['token']!;
-      final recaptchaService =
-          endpoint.serviceProvider.recaptchaService as MockRecaptchaService;
-
-      when(recaptchaService.verify(any, any))
-          .thenAnswer((realInvocation) async => true);
+      // Asking for the link with a request is part of `email_link_test.dart`.
+      final emailConfirm = await endpoint.repository.user.createDeleteToken(e1);
+      final emailToken = emailConfirm!.token;
       final result = await endpoint.userDeleteConfirmPost(
-        UserDeleteConfirmPostSchema(token: emailToken, gRecaptchaResponse: ''),
+        UserDeleteConfirmPostSchema(token: emailToken),
       );
       expect(result.status, 200);
       final mailboxCount = await endpoint.db.tables.email.countMailbox(
