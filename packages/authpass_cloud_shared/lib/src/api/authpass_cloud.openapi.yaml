@@ -43,6 +43,104 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserInfo' }
+  /user/account/delete:
+    post:
+      summary: >-
+        Closes the account right away with a code from its address, or else after some days, unless somebody stops it.
+        Closing signs out every device. Some days later everything is erased.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
+      responses:
+        '200':
+          description: Says when that happens, or happened.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionStarted'
+        '403':
+          description: The account stays as it is.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionRefused'
+  /user/account/delete/cancel:
+    post:
+      summary: Keeps the account, if it was going to be closed. Every device of the account can do that.
+      responses:
+        '200':
+          description: The account stays.
+  /user/account/delete/stop:
+    get:
+      summary: Asks whether to keep the account. The email about deleting it leads here.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Unique token which was sent to email address.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Invalid token.
+          content:
+            text/html:
+              schema:
+                type: string
+    post:
+      summary: Confirm with the button of the page
+      security: []
+      requestBody:
+        required: true
+        description: ''
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+              required:
+                - token
+      responses:
+        '200':
+          description: OK
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Invalid token.
+          content:
+            text/html:
+              schema:
+                type: string
+  /user/account/restore:
+    post:
+      summary: Takes back a deleted account. Only with the authToken which came with deletedAccount. That one works everywhere then.
+      responses:
+        '200':
+          description: The account is there again, and this device is signed in.
+        '401':
+          description: The account was erased or taken back meanwhile.
+  /user/account/erase:
+    post:
+      summary: Erases a deleted account right away. Only with the authToken which came with deletedAccount.
+      responses:
+        '200':
+          description: Nothing is left of the account.
+        '401':
+          description: The account was erased or taken back meanwhile.
   /user/code:
     post:
       summary: Sends a code to the address of the account, which confirms what somebody wants to do with it. Also sends it again.
@@ -1217,6 +1315,10 @@ components:
           type: string
         code:
           type: string
+        asksAboutDeleted:
+          description: >-
+            Whether the app asks before it takes back a deleted account. Without it, signing in takes the account back.
+          type: boolean
     SignInDone:
       required: [authToken, isNewAccount]
       properties:
@@ -1224,6 +1326,8 @@ components:
           type: string
         isNewAccount:
           type: boolean
+        deletedAccount:
+          $ref: '#/components/schemas/DeletedAccount'
     SignInRefused:
       required: [reason, triesLeft]
       properties:
@@ -1251,6 +1355,84 @@ components:
             $ref: '#/components/schemas/UserEmail'
         emailChange:
           $ref: '#/components/schemas/EmailChange'
+        deletion:
+          $ref: '#/components/schemas/AccountDeletion'
+    AccountDeletion:
+      description: The account is going to be closed.
+      required: [requestedAt, closesAt, system, isCurrentDevice]
+      properties:
+        requestedAt:
+          type: string
+          format: date-time
+        closesAt:
+          description: Until then it can be stopped.
+          type: string
+          format: date-time
+        system:
+          description: What the device which asked says about itself.
+          type: string
+          enum:
+            - android
+            - ios
+            - macos
+            - windows
+            - linux
+            - web
+            - unknown
+        isCurrentDevice:
+          description: Whether it was the device which asks now.
+          type: boolean
+    AccountDeletionRequest:
+      properties:
+        secret:
+          description: >-
+            From the request which sent a code for deleteAccount. Without it and its code, the deletion waits. Only a
+            device which signed in with a code can ask for that.
+          type: string
+        code:
+          type: string
+    AccountDeletionStarted:
+      required: [isClosed, closesAt, erasedAt]
+      properties:
+        isClosed:
+          description: Whether that happened already. Then this device is signed out, too.
+          type: boolean
+        closesAt:
+          type: string
+          format: date-time
+        erasedAt:
+          description: Until then, whoever signs in can take the account back.
+          type: string
+          format: date-time
+    AccountDeletionRefused:
+      required: [reason, triesLeft]
+      properties:
+        reason:
+          description: >-
+            wrongCode, expired and ended are like for signing in. deviceWithoutCode means that this device needs a code,
+            as it signed in with a link.
+          type: string
+          enum:
+            - wrongCode
+            - expired
+            - ended
+            - deviceWithoutCode
+        triesLeft:
+          type: integer
+    DeletedAccount:
+      description: What is left of an account until it is erased.
+      required: [deletedAt, erasedAt, vaultCount, mailboxCount]
+      properties:
+        deletedAt:
+          type: string
+          format: date-time
+        erasedAt:
+          type: string
+          format: date-time
+        vaultCount:
+          type: integer
+        mailboxCount:
+          type: integer
     EmailChange:
       description: The address of the account is going to change.
       required: [address, requestedAt, changesAt, system, isCurrentDevice]
@@ -1287,6 +1469,7 @@ components:
           type: string
           enum:
             - changeEmail
+            - deleteAccount
         secret:
           description: >-
             From an earlier request of this device. If that one still waits for its code, the same code is sent again.

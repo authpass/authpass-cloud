@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:authpass_cloud_backend/src/dao/account_deletion_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/email_change_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/email_repository.dart';
@@ -187,6 +188,20 @@ class Server extends BackendServer {
             );
           }
         }
+        final deletions = await databaseAccess
+            .run((db) => db.tables.accountDeletion.findDue(db))
+            .timeout(_cleanupTimeout);
+        for (final deletion in deletions) {
+          try {
+            await databaseAccess
+                .run((db) => AccountDeletionRepository(db).finish(deletion))
+                .timeout(_cleanupTimeout);
+          } catch (error) {
+            _logger.severe(
+              'Deleting an account failed (${error.runtimeType}).',
+            );
+          }
+        }
       } finally {
         await databaseAccess.dispose();
       }
@@ -219,6 +234,9 @@ class RepositoryProviderImpl(
     cryptoService: serviceProvider.cryptoService,
     env: serviceProvider.env,
   );
+  @override
+  late final AccountDeletionRepository accountDeletion =
+      AccountDeletionRepository(db);
   @override
   late final EmailChangeRepository emailChange = EmailChangeRepository(db);
   @override

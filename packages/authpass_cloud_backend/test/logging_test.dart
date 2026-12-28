@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:authpass_cloud_backend/src/cli/serve_command.dart';
 import 'package:authpass_cloud_backend/src/cli/smtpd_command.dart';
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/account_deletion_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/email_change_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/email_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables.dart';
@@ -290,10 +291,10 @@ void main() {
         EmailTokenState.used,
         null,
       ));
-      expect(
-        await repo.user.deleteAccountForEmailToken('private-missing'),
+      expect(await repo.user.deleteAccountForEmailToken('private-missing'), (
         EmailTokenState.unknown,
-      );
+        null,
+      ));
       await expectLater(
         repo.fileCloud.getFileDetails(null, fileToken: 'private-file'),
         throwsA(
@@ -691,6 +692,8 @@ class _Tables extends Fake implements AuthPassTables {
   @override
   final emailChange = _EmailChange();
   @override
+  final accountDeletion = _AccountDeletion();
+  @override
   final signIn = _SignIn();
 }
 
@@ -757,6 +760,11 @@ class _EmailChange extends Fake implements EmailChangeTable {
   }) async => false;
 }
 
+class _AccountDeletion extends Fake implements AccountDeletionTable {
+  @override
+  Future<void> remove(DatabaseTransactionBase db, UserEntity user) async {}
+}
+
 class _SignIn extends Fake implements SignInTable {
   @override
   Future<void> deleteAllForUser(
@@ -791,6 +799,7 @@ class _User extends Fake implements UserTable {
     UserEntity user,
     String userAgent, {
     bool withCode = false,
+    bool isAccountClosed = false,
   }) async {
     return AuthTokenEntity(
       id: 'private-auth-id',

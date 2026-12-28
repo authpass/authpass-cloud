@@ -150,6 +150,32 @@ String emailConfirmationPage(String token, {required String device}) => page(
 <p class="quiet">Not you? Close this page, and nobody gets in.</p>''',
 );
 
+/// Like [emailConfirmationPage], if signing in takes back a closed account.
+String takeBackPage(
+  String token, {
+  required String device,
+  required DeletedAccount account,
+}) {
+  String count(int number, String one, String several) =>
+      number == 1 ? '1 $one' : '$number $several';
+  final what = [
+    count(account.vaultCount, 'vault', 'vaults'),
+    count(account.mailboxCount, 'mail address', 'mail addresses'),
+  ].join(' and ');
+  return page(
+    title: 'This account is deleted',
+    body:
+        '''
+<p>Until ${Language.en.day(account.erasedAt.toUtc())} you can still have it back, with $what.</p>
+<p>${_escape.convert(device)} wants to sign in. If you take the account back, it can open your vaults and your AuthPass mail.</p>
+<form action="?" method="POST">
+<input type="hidden" name="token" value="${_escape.convert(token)}">
+<button>Take it back and sign in</button>
+</form>
+<p class="quiet">You want to leave it deleted, or it was not you? Close this page, and nothing happens.</p>''',
+  );
+}
+
 String emailConfirmationSuccess() => page(
   title: 'You are signed in',
   body: '''
@@ -281,6 +307,53 @@ String stopEmailChangeError(EmailTokenState state, Language language) {
   return _errorPage(title, text, language);
 }
 
+String stopDeletionPage(String token, {required Language language}) => page(
+  language: language,
+  title: language.pick(en: 'Keep your account?', de: 'Dein Konto behalten?'),
+  body:
+      '''
+${language.pick(en: '''
+<p>Somebody asked to delete it, with its vaults, its mail addresses and their mail.</p>''', de: '''
+<p>Jemand möchte es löschen, mit seinen Tresoren, seinen Mailadressen und deren E-Mails.</p>''')}
+<form action="?" method="POST">
+<input type="hidden" name="token" value="${_escape.convert(token)}">
+<button>${language.pick(en: 'Keep the account', de: 'Konto behalten')}</button>
+</form>
+<p class="quiet">${language.pick(en: 'You want to delete it? Close this page, and it happens as planned.', de: 'Du willst es löschen? Dann schließe diese Seite, und es passiert wie geplant.')}</p>''',
+);
+
+String stopDeletionSuccessPage(Language language) => page(
+  language: language,
+  title: language.pick(en: 'Your account stays', de: 'Dein Konto bleibt'),
+  body: language.pick(
+    en: '''
+<p>Somebody who is signed in to it asked to delete it. If you don’t know that device, sign it out now, in the settings of AuthPass Cloud.</p>''',
+    de: '''
+<p>Jemand, der bei deinem Konto angemeldet ist, wollte es löschen. Wenn du das Gerät nicht kennst, melde es jetzt ab, in den Einstellungen von AuthPass Cloud.</p>''',
+  ),
+);
+
+/// Explains why the link for keeping the account doesn't work.
+String stopDeletionError(EmailTokenState state, Language language) {
+  assert(state != EmailTokenState.valid);
+  final (title, text) = switch (state) {
+    EmailTokenState.used || EmailTokenState.expired => language.pick(
+      en: (
+        'There is nothing to stop any more',
+        'Somebody stopped it, or the account is deleted already. Then you can '
+            'still sign in for 7 days and take it back.',
+      ),
+      de: (
+        'Es gibt nichts mehr zu stoppen',
+        'Jemand hat es gestoppt, oder das Konto ist schon gelöscht. Dann '
+            'kannst du dich noch 7 Tage lang anmelden und es zurückholen.',
+      ),
+    ),
+    EmailTokenState.unknown || EmailTokenState.valid => _unknownLink(language),
+  };
+  return _errorPage(title, text, language);
+}
+
 (String, String) _unknownLink(Language language) => language.pick(
   en: (
     'This link does not work',
@@ -317,12 +390,18 @@ String emailTokenError(
   final askAgain = switch (purpose) {
     EmailTokenPurpose.signIn ||
     EmailTokenPurpose.endDevice ||
-    EmailTokenPurpose.stopEmailChange =>
+    EmailTokenPurpose.stopEmailChange ||
+    EmailTokenPurpose.stopDeletion =>
       'go back to AuthPass and ask for a new email',
     EmailTokenPurpose.deleteAccount =>
       '<a href="${AuthPassCloudUrlResolve().userDeleteGet().resolveUri(env.baseUri)}">ask for a new email</a>',
   };
   final (title, text) = switch ((state, purpose)) {
+    (EmailTokenState.used, EmailTokenPurpose.deleteAccount) => (
+      'This link was used already',
+      'If you deleted your account with it, everything is done. '
+          'Otherwise $askAgain.',
+    ),
     (EmailTokenState.used, _) => (
       'This link was used already',
       'It works only once. If AuthPass did not go on by itself, $askAgain.',
@@ -373,7 +452,8 @@ String deleteUserEmailConfirmationPage(String token) => page(
   title: 'Delete your account?',
   body:
       '''
-<p>This deletes your vaults, your mail addresses and your mail in AuthPass Cloud. <strong>You can’t undo it.</strong></p>
+<p>This deletes your vaults, your mail addresses and your mail in AuthPass Cloud, and signs out all your devices.</p>
+<p>For 7 days you can sign in and take it back. After that, everything is erased.</p>
 <p>Copies of a vault on your devices stay.</p>
 <form action="?" method="POST">
 <input type="hidden" name="token" value="${_escape.convert(token)}">
@@ -382,10 +462,16 @@ String deleteUserEmailConfirmationPage(String token) => page(
 <p class="quiet">You want to keep it? Close this page, and nothing happens.</p>''',
 );
 
-String deleteUserSuccessPage() => page(
+/// Everything is erased at [erasedAt], or already if that is null.
+String deleteUserSuccessPage(DateTime? erasedAt) => page(
   title: 'Your account is deleted',
-  body: '''
-<p>Its vaults, mail addresses and mail are gone, too. You can close this page.</p>''',
+  body: erasedAt == null
+      ? '''
+<p>Nothing is left of it. You can close this page.</p>'''
+      : '''
+<p>All your devices are signed out. On ${Language.en.day(erasedAt.toUtc())}, its vaults, mail addresses and mail are erased.</p>
+<p>You changed your mind? Until then you can sign in and take it back.</p>
+<p class="quiet">You can close this page.</p>''',
 );
 
 String genericErrorContent(String message, {String? title}) => page(

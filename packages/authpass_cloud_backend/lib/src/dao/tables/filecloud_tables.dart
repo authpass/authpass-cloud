@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:authpass_cloud_backend/src/dao/db_update_util.dart';
+import 'package:authpass_cloud_backend/src/dao/tables/account_deletion_tables.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/filecloud_tables_enum.dart';
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
@@ -899,6 +900,7 @@ class FileCloudTable({required final CryptoService cryptoService})
     INNER JOIN $tableFile f ON ft.$_columnFileId = f.$columnId
     INNER JOIN $tableFileContent fc ON fc.$columnId = f.$_columnLastContentId
     WHERE ft.$_columnToken = @token AND f.$_columnDeletedAt IS NULL
+      AND ${AccountDeletionTable.isOpen('f.$columnUserId')}
     ''',
           values: {'token': fileToken},
         )
@@ -964,6 +966,7 @@ class FileCloudTable({required final CryptoService cryptoService})
           INNER JOIN $tableFileToken ft ON ft.$_columnFileId = f.$columnId 
           
         WHERE f.$_columnDeletedAt IS NULL AND $where
+          AND ${AccountDeletionTable.isOpen('f.$columnUserId')}
         ORDER BY f.$_columnUpdatedAt DESC
         ''', values: values);
     return rows.map(_fileInfoParse).toList();
@@ -1221,6 +1224,18 @@ class FileCloudTable({required final CryptoService cryptoService})
       timeoutInSeconds: (timeout.inMilliseconds / 1000).ceil(),
     );
   }
+
+  /// How many vaults [user] has, also if the account is closed.
+  Future<int> countFiles(DatabaseTransactionBase db, UserEntity user) => db
+      .query(
+        '''
+        SELECT COUNT(*) FROM $tableFile
+        WHERE $columnUserId = @userId AND $_columnDeletedAt IS NULL
+        ''',
+        values: {'userId': user.id},
+      )
+      .single
+      .then((row) => row[0] as int);
 
   /// Whether [user] has a vault or an attachment, also a deleted one.
   Future<bool> hasFiles(DatabaseTransactionBase db, UserEntity user) => db

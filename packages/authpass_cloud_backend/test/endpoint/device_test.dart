@@ -546,8 +546,9 @@ void main() {
       expect(responses.first.status, anyOf(200, 400));
       expect(responses.last.status, 200);
       final left = await server.db.run(
-        (db) async =>
-            (await db.query('SELECT COUNT(*) FROM auth_token')).single[0],
+        (db) async => (await db.query(
+          "SELECT COUNT(*) FROM auth_token WHERE status <> 'disabled'",
+        )).single[0],
       );
       expect(left, 0);
     });

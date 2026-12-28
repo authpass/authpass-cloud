@@ -64,6 +64,24 @@ abstract class EmailService {
     required String device,
     required Language language,
   });
+
+  /// The [code] with which the account of the [recipient] is deleted.
+  Future<void> sendDeleteAccountCode(
+    String recipient, {
+    required String code,
+    required String device,
+    required Language language,
+  });
+
+  /// Tells that the account is deleted on the day of [closesAt]. The page at
+  /// [url] stops that.
+  Future<void> sendDeletionWaits(
+    String recipient,
+    String url, {
+    required DateTime closesAt,
+    required String device,
+    required Language language,
+  });
   Future<void> sendEmailConfirmationForUserDeleteToken(
     String recipient,
     String url,
@@ -250,19 +268,7 @@ abstract class EmailServiceImpl extends EmailService {
         ],
         codeIntro: _typeThere(language),
         code: code,
-        outro: [
-          _onlyOnce(language),
-          language.pick(
-            en:
-                'Not you? Then keep the code to yourself. That device is signed '
-                'in to your account. Sign it out in AuthPass, in the settings '
-                'of AuthPass Cloud.',
-            de:
-                'Das warst nicht du? Dann behalte den Code für dich. Das Gerät '
-                'ist bei deinem Konto angemeldet. Melde es in AuthPass ab, in '
-                'den Einstellungen von AuthPass Cloud.',
-          ),
-        ],
+        outro: [_onlyOnce(language), _signThatDeviceOut(language)],
       ),
     );
   }
@@ -311,6 +317,103 @@ abstract class EmailServiceImpl extends EmailService {
             de:
                 'Der Knopf öffnet eine Seite von AuthPass Cloud, die noch '
                 'einmal fragt.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<void> sendDeleteAccountCode(
+    String recipient, {
+    required String code,
+    required String device,
+    required Language language,
+  }) async {
+    await sendEmail(
+      recipient: recipient,
+      email: EmailText(
+        language: language,
+        subject: language.pick(
+          en: 'Delete your AuthPass Cloud account',
+          de: 'Dein AuthPass-Cloud-Konto löschen',
+        ),
+        intro: [
+          language.pick(
+            en:
+                '$device asked to delete your AuthPass Cloud account, with its '
+                'vaults, its mail addresses and their mail.',
+            de:
+                '$device möchte dein AuthPass-Cloud-Konto löschen, mit seinen '
+                'Tresoren, seinen Mailadressen und deren E-Mails.',
+          ),
+        ],
+        codeIntro: _typeThere(language),
+        code: code,
+        outro: [_onlyOnce(language), _signThatDeviceOut(language)],
+      ),
+    );
+  }
+
+  static String _signThatDeviceOut(Language language) => language.pick(
+    en:
+        'Not you? Then keep the code to yourself. That device is signed in to '
+        'your account. Sign it out in AuthPass, in the settings of AuthPass '
+        'Cloud.',
+    de:
+        'Das warst nicht du? Dann behalte den Code für dich. Das Gerät ist bei '
+        'deinem Konto angemeldet. Melde es in AuthPass ab, in den '
+        'Einstellungen von AuthPass Cloud.',
+  );
+
+  @override
+  Future<void> sendDeletionWaits(
+    String recipient,
+    String url, {
+    required DateTime closesAt,
+    required String device,
+    required Language language,
+  }) async {
+    final day = language.day(closesAt.toUtc());
+    await sendEmail(
+      recipient: recipient,
+      email: EmailText(
+        language: language,
+        subject: language.pick(
+          en: 'Your AuthPass Cloud account will be deleted',
+          de: 'Dein AuthPass-Cloud-Konto wird gelöscht',
+        ),
+        intro: language.pick(
+          en: [
+            '$device asked to delete your account, with its vaults, its mail '
+                'addresses and their mail. It did not confirm that with a code '
+                'from this mailbox. So it only happens on $day.',
+            'That was you? Then there is nothing to do.',
+            'That wasn’t you? Stop it here. Then sign out that device in '
+                'AuthPass, in the settings of AuthPass Cloud.',
+          ],
+          de: [
+            '$device möchte dein Konto löschen, mit seinen Tresoren, seinen '
+                'Mailadressen und deren E-Mails. Das wurde nicht mit einem '
+                'Code aus diesem Postfach bestätigt. Darum passiert es erst am '
+                '$day.',
+            'Das warst du? Dann ist nichts zu tun.',
+            'Das warst nicht du? Dann stoppe es hier. Melde danach das Gerät '
+                'in AuthPass ab, in den Einstellungen von AuthPass Cloud.',
+          ],
+        ),
+        button: language.pick(en: 'Keep the account', de: 'Konto behalten'),
+        url: url,
+        outro: [
+          language.pick(
+            en:
+                'The button opens a page of AuthPass Cloud, which asks again. '
+                'After the account is deleted, you can still sign in for 7 '
+                'days and take it back.',
+            de:
+                'Der Knopf öffnet eine Seite von AuthPass Cloud, die noch '
+                'einmal fragt. Auch nach dem Löschen kannst du dich noch 7 '
+                'Tage lang anmelden und das Konto zurückholen.',
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:authpass_cloud_backend/src/dao/account_deletion_repository.dart';
 import 'package:authpass_cloud_backend/src/dao/database_access.dart';
 import 'package:authpass_cloud_backend/src/dao/db_update_util.dart';
 import 'package:authpass_cloud_backend/src/dao/email_change_repository.dart';
@@ -78,14 +79,39 @@ class UserRepository(final DatabaseTransaction db) {
         return EmailTokenState.used;
       }
     }
+    if (state == EmailTokenState.valid &&
+        purpose == EmailTokenPurpose.stopDeletion) {
+      final emailConfirm = await db.tables.user.findEmailConfirmToken(
+        db,
+        token,
+      );
+      final deletion = await db.tables.accountDeletion.find(
+        db,
+        emailConfirm!.email.user,
+      );
+      if (deletion == null || deletion.isClosed) {
+        return EmailTokenState.used;
+      }
+    }
     return state;
+  }
+
+  /// What somebody takes back who uses the link [token] for signing in. Null if
+  /// the account isn't closed.
+  Future<DeletedAccount?> findDeletedAccountOfEmailToken(String token) async {
+    final emailConfirm = await db.tables.user.findEmailConfirmToken(db, token);
+    return emailConfirm == null
+        ? null
+        : await AccountDeletionRepository(db)
+              .findDeleted(emailConfirm.email.user);
   }
 
   Future<String?> findUserAgentOfEmailToken(String token) =>
       db.tables.user.findUserAgentOfEmailToken(db, token);
 
   /// Signs in the device which asked for the link, if the [token] is valid. If
-  /// the account isn't new, also returns a link to end that again.
+  /// the account isn't new, also returns a link to end that again. Takes back a
+  /// closed account, so ask before.
   Future<(EmailTokenState, EmailConfirmEntity?)> confirmEmailAddress(
     String token,
   ) async {
@@ -105,12 +131,21 @@ class UserRepository(final DatabaseTransaction db) {
     if (authToken == null || authToken.status != AuthTokenStatus.created) {
       return (state, null);
     }
+    await _reopenIfClosed(emailConfirm.email.user);
     await db.tables.user.activateAuthToken(db, authToken.id);
     await db.tables.signIn.forgetWrongTries(
       db,
       emailConfirm.email.emailAddress,
     );
     return (state, await _createEndToken(emailConfirm.email, authToken));
+  }
+
+  /// Lock the [user] before.
+  Future<void> _reopenIfClosed(UserEntity user) async {
+    final deletion = await db.tables.accountDeletion.find(db, user);
+    if (deletion != null && deletion.isClosed) {
+      await AccountDeletionRepository(db).reopen(user);
+    }
   }
 
   /// Creates the link to sign out [authToken] again, for the email about a new
@@ -150,11 +185,22 @@ class UserRepository(final DatabaseTransaction db) {
   /// the account if there is none. If the account isn't new, also returns a link
   /// to end that again. Returns null if the code was used meanwhile, or if there
   /// is no account and none can be created.
-  Future<({AuthTokenEntity authToken, EmailConfirmEntity? endToken})?>
+  ///
+  /// If the account is closed and the device [asksAboutDeleted], also returns
+  /// what is left. The device then gets a key which can only take that back or
+  /// erase it. Any other device takes it back right away.
+  Future<
+    ({
+      AuthTokenEntity authToken,
+      EmailConfirmEntity? endToken,
+      DeletedAccount? deleted,
+    })?
+  >
   signInWithCode({
     required String secret,
     required String code,
     required String userAgent,
+    required bool asksAboutDeleted,
     required bool Function(String email) mayCreateAccount,
   }) async {
     final address = await db.tables.signIn.use(db, secret: secret, code: code);
@@ -174,17 +220,27 @@ class UserRepository(final DatabaseTransaction db) {
     if (email == null) {
       return null;
     }
+    final deleted = asksAboutDeleted
+        ? await AccountDeletionRepository(db).findDeleted(email.user)
+        : null;
+    if (deleted == null) {
+      await _reopenIfClosed(email.user);
+    }
     await db.tables.user.confirmEmail(db, email, clock.now().toUtc());
     final authToken = await db.tables.user.insertAuthToken(
       db,
       email.user,
       userAgent,
       withCode: true,
+      isAccountClosed: deleted != null,
     );
     await db.tables.signIn.forgetWrongTries(db, address);
     return (
       authToken: authToken,
-      endToken: await _createEndToken(email, authToken),
+      endToken: deleted != null
+          ? null
+          : await _createEndToken(email, authToken),
+      deleted: deleted,
     );
   }
 
@@ -196,11 +252,7 @@ class UserRepository(final DatabaseTransaction db) {
     );
     if (emailConfirm?.authToken case final authToken?) {
       await db.tables.user.endAuthToken(db, authToken.id);
-      await db.tables.emailChange.stop(
-        db,
-        authToken.user,
-        deviceIds: {authToken.id},
-      );
+      await _stopWhatDevicesAsked(authToken.user, {authToken.id});
     }
     return state;
   }
@@ -220,6 +272,28 @@ class UserRepository(final DatabaseTransaction db) {
       emailConfirm.email.user,
     );
     return isStopped ? state : EmailTokenState.used;
+  }
+
+  /// Keeps the account whose address got the link, if the [token] is valid.
+  Future<EmailTokenState> stopDeletionForEmailToken(String token) async {
+    final (state, emailConfirm) = await _useToken(
+      token,
+      EmailTokenPurpose.stopDeletion,
+    );
+    if (emailConfirm == null) {
+      return state;
+    }
+    final isStopped = await db.tables.accountDeletion.stop(
+      db,
+      emailConfirm.email.user,
+    );
+    return isStopped ? state : EmailTokenState.used;
+  }
+
+  /// Whoever signs out a device doesn't want what it asked for.
+  Future<void> _stopWhatDevicesAsked(UserEntity user, Set<String> ids) async {
+    await db.tables.emailChange.stop(db, user, deviceIds: ids);
+    await db.tables.accountDeletion.stop(db, user, deviceIds: ids);
   }
 
   Future<List<UserDevice>> findDevices(AuthTokenEntity current) async {
@@ -261,31 +335,37 @@ class UserRepository(final DatabaseTransaction db) {
       // Also those which somebody signed out before.
       await db.tables.user.markLost(db, current.user, ids);
     }
-    // Whoever signs out another device doesn't want what it asked for.
-    await db.tables.emailChange.stop(
-      db,
-      current.user,
-      deviceIds: {...ids}..remove(current.id),
-    );
+    // A device which signs itself out can still want it.
+    await _stopWhatDevicesAsked(current.user, {...ids}..remove(current.id));
     return true;
   }
 
-  /// Deletes the account whose address got the link, if the [token] is valid.
-  Future<EmailTokenState> deleteAccountForEmailToken(String token) async {
+  /// Closes the account whose address got the link, if the [token] is valid.
+  /// Returns until when somebody can take it back. That is null if nobody ever
+  /// signed in to it, as nothing is left of such an account.
+  Future<(EmailTokenState, DateTime?)> deleteAccountForEmailToken(
+    String token,
+  ) async {
     final (state, emailConfirm) = await _useToken(
       token,
       EmailTokenPurpose.deleteAccount,
     );
     if (emailConfirm == null) {
-      return state;
+      return (state, null);
     }
-    await deleteAccount(emailConfirm.email);
-    return state;
+    if (emailConfirm.email.confirmedAt == null) {
+      await deleteAccount(emailConfirm.email);
+      return (state, null);
+    }
+    final deletion = await AccountDeletionRepository(db)
+        .close(emailConfirm.email);
+    return (state, deletion.erasesAt);
   }
 
-  /// Deletes the account of [email] with everything in it. Lock it before.
+  /// Erases the account of [email] with everything in it. Lock it before.
   Future<void> deleteAccount(EmailEntity email) async {
     _logger.info('Deleting account.');
+    await db.tables.accountDeletion.remove(db, email.user);
     await db.tables.emailChange.stop(db, email.user);
     await db.tables.signIn.deleteAllForUser(db, email.user);
     final ret = DbUpdateTracker.merge([
@@ -353,7 +433,17 @@ class UserRepository(final DatabaseTransaction db) {
     return null;
   }
 
+  /// Finds the key of a device which has to say first what happens to a closed
+  /// account.
+  Future<AuthTokenEntity?> findAuthTokenForClosedAccount(
+    String authToken,
+  ) async {
+    final token = await db.tables.user.findAuthToken(db, authToken: authToken);
+    return token != null && token.waitsForClosedAccount ? token : null;
+  }
+
   Future<UserInfo> findUserInfo({required AuthTokenEntity authToken}) async {
+    final deletion = await db.tables.accountDeletion.find(db, authToken.user);
     final change = await db.tables.emailChange.find(db, authToken.user);
     final isCurrentDevice = change?.authTokenId == authToken.id;
     return UserInfo(
@@ -371,6 +461,16 @@ class UserRepository(final DatabaseTransaction db) {
                 deviceSystem(change.userAgent).name,
               ),
               isCurrentDevice: isCurrentDevice,
+            ),
+      deletion: deletion == null
+          ? null
+          : AccountDeletion(
+              requestedAt: deletion.requestedAt,
+              closesAt: deletion.closesAt,
+              system: AccountDeletionSystem.values.byName(
+                deviceSystem(deletion.userAgent ?? '').name,
+              ),
+              isCurrentDevice: deletion.authTokenId == authToken.id,
             ),
     );
   }

@@ -461,10 +461,13 @@ void main() {
         UserDeleteConfirmPostSchema(token: emailToken),
       );
       expect(result.status, 200);
-      final mailboxCount = await endpoint.db.tables.email.countMailbox(
-        endpoint.db,
-      );
-      expect(mailboxCount.mailboxCount, 1);
+      Future<int> countMailboxes() async =>
+          (await endpoint.db.tables.email.countMailbox(endpoint.db))
+              .mailboxCount;
+      expect(await countMailboxes(), 3);
+      // When that happens is part of `account_deletion_test.dart`.
+      await endpoint.repository.user.deleteAccount(emailConfirm.email);
+      expect(await countMailboxes(), 1);
 
       final status = await endpoint
           .checkStatusPost(
