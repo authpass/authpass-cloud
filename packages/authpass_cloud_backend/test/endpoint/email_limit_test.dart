@@ -262,6 +262,65 @@ void main() {
       expect((await server.register('d@example.com', _sender)).status, 200);
     });
 
+    for (final (name, limits, window) in [
+      (
+        'an hour',
+        EmailLimitConfig(addressesPerSenderAndHour: 2),
+        const Duration(hours: 1),
+      ),
+      (
+        'a day',
+        EmailLimitConfig(addressesPerSender: 2),
+        const Duration(days: 1),
+      ),
+    ]) {
+      serverTest('goes on $name after the last email to an address', (
+        server,
+      ) async {
+        Future<DateTime?> add(String address) => server.db.run(
+          (db) => db.tables.sentEmail.add(
+            db,
+            address,
+            senderHash: 'sender',
+            limits: limits,
+          ),
+        );
+        expect(await add('a@example.com'), isNull);
+        await server.letTimePass(const Duration(minutes: 30));
+        expect(await add('b@example.com'), isNull);
+        await server.letTimePass(const Duration(minutes: 10));
+        // Now b is the one which is over first.
+        expect(await add('a@example.com'), isNull);
+        await server.letTimePass(const Duration(minutes: 10));
+        final nextAt = await add('c@example.com');
+        expect(
+          nextAt!.difference(DateTime.now()).inSeconds,
+          closeTo((window - const Duration(minutes: 20)).inSeconds, 30),
+        );
+      });
+    }
+
+    serverTest('goes on a day after the last ones to the same address', (
+      server,
+    ) async {
+      Future<DateTime?> add() => server.db.run(
+        (db) => db.tables.sentEmail.add(
+          db,
+          _address,
+          senderHash: 'sender',
+          limits: EmailLimitConfig(perSenderAndAddress: 2),
+        ),
+      );
+      for (var i = 0; i < 2; i++) {
+        expect(await add(), isNull);
+        await server.letTimePass(const Duration(hours: 1));
+      }
+      expect(
+        (await add())!.difference(DateTime.now()).inSeconds,
+        closeTo(const Duration(hours: 22).inSeconds, 30),
+      );
+    });
+
     serverTest('includes emails for deleting the account', limits: limits, (
       server,
     ) async {
@@ -320,6 +379,21 @@ void main() {
       expect(hash('::ffff:$_sender'), hash(_sender));
       expect(hash(_otherSender), isNot(hash(_sender)));
       expect(hash(_sender, secret: 'other'), isNot(hash(_sender)));
+      for (final internal in [
+        '127.0.0.1',
+        '10.0.0.1',
+        '172.18.0.1',
+        '192.168.1.1',
+        '169.254.1.1',
+        '0.0.0.0',
+        '::ffff:172.18.0.1',
+        '::1',
+        '::',
+        'fe80::1',
+        'fd00::1',
+      ]) {
+        expect(hash(internal), isNull, reason: internal);
+      }
       expect(hashOfSender([], secret: 'secret'), isNull);
       expect(hashOfSender([_sender, _otherSender], secret: 'secret'), isNull);
     });
