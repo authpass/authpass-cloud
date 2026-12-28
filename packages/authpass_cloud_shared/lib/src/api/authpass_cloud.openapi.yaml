@@ -693,8 +693,8 @@ paths:
     post:
       summary: Tells which attachments a version of a file contains.
       description: >-
-        Brings back deleted attachments which are in use. Only the first call
-        for a version counts, as its content never changes.
+        Brings back deleted attachments which the current version uses. Only the
+        first call for a version counts, as its content never changes.
       requestBody:
         required: true
         content:

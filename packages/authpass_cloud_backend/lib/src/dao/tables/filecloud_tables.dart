@@ -411,8 +411,8 @@ class FileCloudTable({required final CryptoService cryptoService})
   );
 
   /// Stores which attachments the version [contentId] of the file contains.
-  /// Brings back deleted ones which are in use. Returns those which don't
-  /// exist.
+  /// Brings back deleted ones which are in use, unless the version is outdated,
+  /// like the offline copy of a device. Returns those which don't exist.
   Future<List<String>> reportAttachmentUsage(
     DatabaseTransactionBase db, {
     required UserEntity userEntity,
@@ -465,8 +465,17 @@ class FileCloudTable({required final CryptoService cryptoService})
       '''
       UPDATE $tableAttachment SET $_columnDeletedAt = NULL
       WHERE $columnId = ANY(@inUse) AND $_columnDeletedAt IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM $tableFile
+          WHERE $columnId = @fileId
+            AND $_columnLastContentId::text = @contentId
+        )
       ''',
-      values: {'inUse': _validIds(inUse)},
+      values: {
+        'inUse': _validIds(inUse),
+        'fileId': fileId,
+        'contentId': contentId,
+      },
     );
     return all.whereNot(existing.contains).toList();
   }

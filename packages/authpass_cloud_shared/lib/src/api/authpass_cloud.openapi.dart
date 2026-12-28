@@ -3862,7 +3862,7 @@ abstract class AuthPassCloud implements ApiEndpoint {
   );
 
   /// Tells which attachments a version of a file contains.
-  /// Brings back deleted attachments which are in use. Only the first call for a version counts, as its content never changes.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes.
   /// post: /filecloud/attachment/usage
   Future<FilecloudAttachmentUsagePostResponse> filecloudAttachmentUsagePost(
     AttachmentUsage body,
@@ -4141,7 +4141,7 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   );
 
   /// Tells which attachments a version of a file contains.
-  /// Brings back deleted attachments which are in use. Only the first call for a version counts, as its content never changes.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes.
   /// post: /filecloud/attachment/usage
   ///
   Future<FilecloudAttachmentUsagePostResponse> filecloudAttachmentUsagePost(
@@ -5094,7 +5094,7 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   }
 
   /// Tells which attachments a version of a file contains.
-  /// Brings back deleted attachments which are in use. Only the first call for a version counts, as its content never changes.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes.
   /// post: /filecloud/attachment/usage
   ///
   @override
@@ -5862,7 +5862,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   }
 
   /// Tells which attachments a version of a file contains.
-  /// Brings back deleted attachments which are in use. Only the first call for a version counts, as its content never changes.
+  /// Brings back deleted attachments which the current version uses. Only the first call for a version counts, as its content never changes.
   /// post: /filecloud/attachment/usage
   ///
   OpenApiClientRequest filecloudAttachmentUsagePost() {

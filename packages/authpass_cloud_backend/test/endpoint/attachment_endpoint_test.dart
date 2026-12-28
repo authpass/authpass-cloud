@@ -268,6 +268,17 @@ void main() {
       await device.save(inUse: [id]);
       expect((await device.list()).single.deletedUntil, isNull);
     });
+    deviceTest('is not undone by an offline copy', (device) async {
+      final id = await device.attach();
+      await device.save(inUse: [id]);
+      final offlineCopy = device.versionToken;
+      await device.save();
+      device.later(day * 2);
+      expect(await device.delete([id]), [id]);
+      device.versionToken = offlineCopy;
+      expect(await device.tell(inUse: [id]), isEmpty);
+      expect((await device.list()).single.deletedUntil, isNotNull);
+    });
     deviceTest('waits for a vault which an older app has saved', (
       device,
     ) async {
