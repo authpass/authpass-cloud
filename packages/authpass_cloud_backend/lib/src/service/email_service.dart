@@ -119,7 +119,7 @@ abstract class EmailServiceImpl extends EmailService {
         button: language.pick(en: 'Sign in here', de: 'Hier anmelden'),
         url: url,
         codeIntro: language.pick(
-          en: 'You read it somewhere else? Type this code there:',
+          en: 'You read it somewhere else? Type this code on the other device:',
           de:
               'Du liest es woanders? Dann gib diesen Code auf dem anderen '
               'Gerät ein:',
