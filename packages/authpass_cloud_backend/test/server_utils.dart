@@ -1,0 +1,175 @@
+import 'dart:convert';
+
+import 'package:authpass_cloud_backend/src/dao/database_access.dart';
+import 'package:authpass_cloud_backend/src/env/config.dart';
+import 'package:authpass_cloud_backend/src/env/env.dart';
+import 'package:authpass_cloud_backend/src/server.dart';
+import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
+import 'package:authpass_cloud_backend/src/service/email_service.dart';
+import 'package:authpass_cloud_backend/src/service/recaptcha_service.dart';
+import 'package:authpass_cloud_backend/src/service/service_provider.dart';
+import 'package:meta/meta.dart';
+import 'package:shelf/shelf.dart' as shelf;
+import 'package:test/test.dart';
+
+import 'test_utils.dart';
+
+/// Runs [callback] with a server which has a database of its own. Each request
+/// has its own transaction, like in production.
+@isTest
+void serverTest(
+  String description,
+  Future<void> Function(TestServer server) callback,
+) {
+  test(description, () async {
+    final db = await TestUtils.setUpDatabase();
+    try {
+      final server = TestServer(db);
+      await callback(server);
+      await server.background();
+    } finally {
+      await TestUtils.tearDown(db);
+    }
+  });
+}
+
+class TestServer {
+  TestServer(this.db);
+
+  final DatabaseAccess db;
+  final emails = RecordingEmailService();
+  final captcha = FakeRecaptchaService();
+  late final _env = _TestEnv(db);
+  late final _provider = ServiceProvider(
+    env: _env,
+    cryptoService: CryptoService(),
+    emailService: emails,
+    recaptchaService: captcha,
+  );
+  late final shelf.Handler _handler = Server(env: _env)
+      .createHttpServer(_provider)
+      .preparePipeline();
+
+  /// Waits for everything which goes on after an answer.
+  Future<void> background() => _provider.background.idle();
+
+  Future<TestResponse> get(String path, {String? authToken}) =>
+      _send('GET', path, authToken: authToken);
+
+  Future<TestResponse> postJson(
+    String path,
+    Map<String, Object?> body, {
+    String? authToken,
+  }) => _send(
+    'POST',
+    path,
+    authToken: authToken,
+    contentType: 'application/json',
+    body: json.encode(body),
+  );
+
+  Future<TestResponse> postForm(String path, Map<String, String> body) => _send(
+    'POST',
+    path,
+    contentType: 'application/x-www-form-urlencoded',
+    body: Uri(queryParameters: body).query,
+  );
+
+  Future<TestResponse> _send(
+    String method,
+    String path, {
+    String? authToken,
+    String? contentType,
+    String? body,
+  }) async {
+    final response = await _handler(
+      shelf.Request(
+        method,
+        _env.baseUri.resolve(path),
+        headers: {
+          'user-agent': 'AuthPass test',
+          'content-type': ?contentType,
+          if (authToken != null) ...{'authorization': 'Bearer $authToken'},
+        },
+        body: body,
+      ),
+    );
+    return TestResponse(response.statusCode, await response.readAsString());
+  }
+}
+
+class TestResponse {
+  TestResponse(this.status, this.body);
+
+  final int status;
+  final String body;
+
+  Map<String, Object?> get jsonBody =>
+      json.decode(body) as Map<String, Object?>;
+}
+
+class SentEmail {
+  SentEmail({required this.recipient, required this.body});
+
+  final String recipient;
+  final String body;
+
+  Uri get link => Uri.parse(RegExp(r'https?://\S+').firstMatch(body)![0]!);
+
+  String get token => link.queryParameters['token']!;
+}
+
+class RecordingEmailService extends EmailServiceImpl {
+  final sent = <SentEmail>[];
+
+  /// Thrown by the next attempts to send something.
+  Object? failure;
+
+  @override
+  Future<void> sendEmail({
+    required String recipient,
+    required String subject,
+    required String body,
+  }) async {
+    if (failure case final failure?) {
+      throw failure;
+    }
+    sent.add(SentEmail(recipient: recipient, body: body));
+  }
+
+  @override
+  Future<void> forwardMimeMessage(
+    String mimeMessageContent,
+    String recipientEmail,
+  ) => throw UnimplementedError();
+}
+
+class FakeRecaptchaService extends RecaptchaService {
+  FakeRecaptchaService() : super(secret: '');
+
+  bool isSuccess = true;
+
+  @override
+  Future<bool> verify(String response, [String? remoteIp]) async => isSuccess;
+}
+
+class _TestEnv extends Env {
+  _TestEnv(this._db);
+
+  final DatabaseAccess _db;
+
+  @override
+  bool get debug => true;
+
+  @override
+  final baseUri = Uri.parse('https://cloud.example.com');
+
+  @override
+  late final config = ConfigFileRoot(
+    mailbox: MailboxConfig(defaultHost: 'localhost'),
+    http: HttpConfig.defaults(),
+    email: EmailConfig(fromAddress: 'fake@example.com'),
+    secrets: EmptySecrets(),
+    database: _db.config,
+  );
+}

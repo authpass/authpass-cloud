@@ -13,6 +13,11 @@ final _logger = Logger('authpass.user_tables');
 
 enum AuthTokenStatus { created, active, disabled }
 
+/// What a link in an email is for. The names are stored.
+enum EmailTokenPurpose { signIn, deleteAccount }
+
+enum EmailTokenState { valid, used, expired, unknown }
+
 const _missingValue = '____';
 
 class UserTable({required final CryptoService cryptoService})
@@ -29,6 +34,7 @@ class UserTable({required final CryptoService cryptoService})
   /// reference from email token to auth token.
   static const _columnAuthTokenId = 'auth_token_id';
   static const _columnEmailId = 'email_id';
+  static const _columnPurpose = 'purpose';
   static const _columnEmailAddress = 'email_address';
   static const _columnConfirmedAt = 'confirmed_at';
   static const _typeStatus = 'AuthTokenStatus';
@@ -97,6 +103,14 @@ class UserTable({required final CryptoService cryptoService})
     ''');
   }
 
+  Future<void> migrate19(DatabaseTransactionBase db) async {
+    // The default stays, as the previous version still runs during an update.
+    await db.execute('''
+    ALTER TABLE $_tableEmailConfirm ADD COLUMN $_columnPurpose VARCHAR
+      NOT NULL DEFAULT '${EmailTokenPurpose.signIn.name}';
+    ''');
+  }
+
   String _normalizeEmail(String email) {
     return email.toLowerCase();
   }
@@ -150,24 +164,27 @@ class UserTable({required final CryptoService cryptoService})
     );
   }
 
+  /// The [authToken] starts to work once the link is used.
   Future<EmailConfirmEntity> insertEmailConfirmToken(
     DatabaseTransactionBase db,
-    EmailEntity email,
-    AuthTokenEntity authToken,
-  ) async {
+    EmailEntity email, {
+    required EmailTokenPurpose purpose,
+    AuthTokenEntity? authToken,
+  }) async {
     final emailToken = cryptoService.createSecureToken(
       type: TokenType.emailConfirm,
     );
     await db.execute(
       '''
           INSERT INTO $_tableEmailConfirm 
-          ($_columnEmailId, $_columnToken, $_columnAuthTokenId)
-        values (@emailUuid, @emailToken, @authTokenId);
+          ($_columnEmailId, $_columnToken, $_columnAuthTokenId, $_columnPurpose)
+        values (@emailUuid, @emailToken, @authTokenId, @purpose);
     ''',
       values: {
         'emailUuid': email.id,
         'emailToken': emailToken,
-        'authTokenId': authToken.id,
+        'authTokenId': authToken?.id,
+        'purpose': purpose.name,
       },
     );
     return EmailConfirmEntity(
@@ -178,23 +195,54 @@ class UserTable({required final CryptoService cryptoService})
     );
   }
 
-  Future<bool> isValidEmailToken(
+  static const emailTokenLifetime = Duration(hours: 1);
+
+  /// By the clock of the database, which also set [columnCreatedAt].
+  static final _emailTokenIsNew =
+      "$_tableEmailConfirm.created_at > LOCALTIMESTAMP - INTERVAL '"
+      "${emailTokenLifetime.inMinutes} minutes'";
+
+  Future<EmailTokenState> findEmailTokenState(
     DatabaseTransactionBase db,
     String token,
+    EmailTokenPurpose purpose,
   ) async {
-    final result = await db.query(
-      '''SELECT $_columnConfirmedAt FROM $_tableEmailConfirm WHERE token = @token''',
-      values: {'token': token},
+    final result = await db
+        .query(
+          '''
+      SELECT $_columnConfirmedAt IS NULL, $_emailTokenIsNew
+      FROM $_tableEmailConfirm
+      WHERE $_columnToken = @token AND $_columnPurpose = @purpose
+      ''',
+          values: {'token': token, 'purpose': purpose.name},
+        )
+        .singleOrNull((row) => (row[0] as bool, row[1] as bool));
+    return switch (result) {
+      null => EmailTokenState.unknown,
+      (false, _) => EmailTokenState.used,
+      (true, false) => EmailTokenState.expired,
+      (true, true) => EmailTokenState.valid,
+    };
+  }
+
+  /// Marks a link as used. Returns [EmailTokenState.valid] only once, also if
+  /// several requests arrive at the same time.
+  Future<EmailTokenState> useEmailToken(
+    DatabaseTransactionBase db,
+    String token,
+    EmailTokenPurpose purpose,
+  ) async {
+    final updated = await db.execute(
+      '''
+      UPDATE $_tableEmailConfirm SET $_columnConfirmedAt = LOCALTIMESTAMP
+      WHERE $_columnToken = @token AND $_columnPurpose = @purpose
+        AND $_columnConfirmedAt IS NULL AND $_emailTokenIsNew
+      ''',
+      values: {'token': token, 'purpose': purpose.name},
     );
-    if (result.isEmpty) {
-      return false;
-    }
-    final tokenResult = result.single;
-    if (tokenResult[0] != null) {
-      _logger.fine('Token validated which was already confirmed.');
-      return false;
-    }
-    return true;
+    return updated == 1
+        ? EmailTokenState.valid
+        : await findEmailTokenState(db, token, purpose);
   }
 
   Future<AuthTokenEntity?> findAuthToken(
@@ -304,7 +352,8 @@ class UserTable({required final CryptoService cryptoService})
         user: user,
         confirmedAt: null,
       ),
-      authToken,
+      purpose: EmailTokenPurpose.signIn,
+      authToken: authToken,
     );
   }
 
@@ -320,21 +369,16 @@ class UserTable({required final CryptoService cryptoService})
     );
   }
 
-  Future<void> updateEmailConfirmToken(
+  Future<void> confirmEmail(
     DatabaseTransactionBase db,
-    EmailConfirmEntity emailConfirm, {
-    DateTime? confirmedAt,
-  }) async {
-    await db.execute(
-      '''UPDATE $_tableEmailConfirm SET $_columnConfirmedAt = @confirmedAt WHERE token = @token''',
-      values: {'confirmedAt': confirmedAt, 'token': emailConfirm.token},
-      expectedResultCount: 1,
-    );
-    if (emailConfirm.email.confirmedAt == null && confirmedAt != null) {
+    EmailEntity email,
+    DateTime confirmedAt,
+  ) async {
+    if (email.confirmedAt == null) {
       await db.executeUpdate(
         _tableEmail,
         set: {_columnConfirmedAt: confirmedAt},
-        where: {columnId: emailConfirm.email.id},
+        where: {columnId: email.id},
       );
     }
   }
@@ -377,10 +421,9 @@ class UserTable({required final CryptoService cryptoService})
 
   Future<DbUpdateTracker> deleteUserAndAllReferences(
     DatabaseTransactionBase db,
-    EmailConfirmEntity emailConfirmEntity,
-    AuthTokenEntity authToken,
+    EmailEntity email,
   ) async {
-    final user = authToken.user;
+    final user = email.user;
     final ret = DbUpdateTracker('user');
     await ret.track(
       _tableEmailConfirm,
@@ -404,9 +447,7 @@ class UserTable({required final CryptoService cryptoService})
       ),
     );
     final now = clock.now().toUtc();
-    final deletedByEmailBytes = utf8.encode(
-      emailConfirmEntity.email.emailAddress,
-    );
+    final deletedByEmailBytes = utf8.encode(email.emailAddress);
     final deletedBySha = sha256.convert(deletedByEmailBytes);
     await db.executeUpdate(
       tableUser,

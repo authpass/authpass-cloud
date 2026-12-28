@@ -17,6 +17,7 @@ import 'package:authpass_cloud_backend/src/service/email_delivery_service.dart';
 import 'package:authpass_cloud_backend/src/service/email_service.dart';
 import 'package:authpass_cloud_backend/src/service/service_provider.dart';
 import 'package:authpass_cloud_backend/src/util/backend_logging.dart';
+import 'package:authpass_cloud_backend/src/util/background_tasks.dart';
 import 'package:authpass_cloud_backend/src/util/exception_middleware.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 import 'package:clock/clock.dart';
@@ -211,11 +212,7 @@ void main() {
     'registration and deletion requests keep account details private',
     () async {
       final db = _Database();
-      final provider = ServiceProvider(
-        env: _env,
-        cryptoService: CryptoService(),
-        emailService: FakeEmailService(),
-      );
+      final provider = _FakeDatabaseProvider(_WorkingDatabase(db));
       final endpoint = AuthPassCloudImpl(
         provider,
         _Request(),
@@ -231,11 +228,31 @@ void main() {
           UserDeletePostSchema(email: _recipient),
         );
         expect(deletion.status, 200);
+        await provider.background.idle();
       });
       expect(output, contains('Registration confirmation requested'));
       expect(output, contains('Account deletion confirmation requested'));
     },
   );
+
+  test('failures after an answer only log their type', () async {
+    final provider = _FakeDatabaseProvider(_FailingDatabase());
+    final db = _Database();
+    final endpoint = AuthPassCloudImpl(
+      provider,
+      _Request(),
+      db,
+      RepositoryProviderImpl(provider, db),
+    );
+    final output = await _capture(() async {
+      await endpoint.userDeletePost(UserDeletePostSchema(email: _recipient));
+      await provider.background.idle();
+    });
+    expect(
+      output,
+      contains('Email for deleting an account failed (StateError).'),
+    );
+  });
 
   test('authentication and lookup failures omit user inputs', () async {
     final db = _Database();
@@ -251,16 +268,13 @@ void main() {
         endpoint.checkStatusPost(xSecret: 'private-secret'),
         throwsA(isA<NotFoundException>()),
       );
-      expect(await repo.user.confirmEmailAddress('private-confirmed'), isFalse);
-      await expectLater(
-        repo.user.confirmEmailAddress('private-missing'),
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            isNot(contains('private-')),
-          ),
-        ),
+      expect(
+        await repo.user.confirmEmailAddress('private-confirmed'),
+        EmailTokenState.used,
+      );
+      expect(
+        await repo.user.deleteAccountForEmailToken('private-missing'),
+        EmailTokenState.unknown,
       );
       await expectLater(
         repo.fileCloud.getFileDetails(null, fileToken: 'private-file'),
@@ -280,7 +294,8 @@ void main() {
       );
     });
     expect(output, contains('Invalid secret'));
-    expect(output, contains('already confirmed'));
+    expect(output, contains('Link refused (used)'));
+    expect(output, contains('Link refused (unknown)'));
     expect(output, contains('user information'));
   });
 
@@ -557,7 +572,35 @@ class _TestProvider extends Fake implements ServiceProvider {
   final DatabaseAccess database;
 
   @override
+  final background = BackgroundTasks();
+
+  @override
   DatabaseAccess createDatabaseAccess() => database;
+}
+
+class _FakeDatabaseProvider extends ServiceProvider {
+  _FakeDatabaseProvider(this.database)
+    : super(
+        env: _env,
+        cryptoService: CryptoService(),
+        emailService: FakeEmailService(),
+      );
+  final DatabaseAccess database;
+
+  @override
+  DatabaseAccess createDatabaseAccess() => database;
+}
+
+class _WorkingDatabase extends Fake implements DatabaseAccess {
+  _WorkingDatabase(this.transaction);
+  final DatabaseTransaction transaction;
+
+  @override
+  Future<T> run<T>(Future<T> Function(DatabaseTransaction) block) =>
+      block(transaction);
+
+  @override
+  Future<void> dispose() async {}
 }
 
 class _StalledDatabase extends Fake implements DatabaseAccess {
@@ -700,9 +743,10 @@ class _User extends Fake implements UserTable {
   @override
   Future<EmailConfirmEntity> insertEmailConfirmToken(
     DatabaseTransactionBase db,
-    EmailEntity email,
-    AuthTokenEntity authToken,
-  ) async {
+    EmailEntity email, {
+    required EmailTokenPurpose purpose,
+    AuthTokenEntity? authToken,
+  }) async {
     return EmailConfirmEntity(
       email: email,
       token: 'private-confirmation',
@@ -712,20 +756,13 @@ class _User extends Fake implements UserTable {
   }
 
   @override
-  Future<EmailConfirmEntity?> findEmailConfirmToken(
+  Future<EmailTokenState> useEmailToken(
     DatabaseTransactionBase db,
     String token,
-  ) async {
-    if (token != 'private-confirmed') {
-      return null;
-    }
-    return EmailConfirmEntity(
-      email: await findUserByEmail(db, _recipient),
-      token: token,
-      authToken: null,
-      confirmedAt: DateTime.utc(2020),
-    );
-  }
+    EmailTokenPurpose purpose,
+  ) async => token == 'private-confirmed'
+      ? EmailTokenState.used
+      : EmailTokenState.unknown;
 }
 
 class _Files extends Fake implements FileCloudTable {

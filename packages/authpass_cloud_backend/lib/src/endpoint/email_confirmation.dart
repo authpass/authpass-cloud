@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/dao/tables/user_tables.dart';
 import 'package:authpass_cloud_backend/src/env/env.dart';
+import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
 
 String pageScaffold(
   Env env, {
@@ -90,19 +91,55 @@ You are now successfully authenticated.</p>
   );
 }
 
-String emailConfirmationTokenError(Env env) {
+/// Explains why a link in an email doesn't work.
+String emailTokenError(
+  Env env,
+  EmailTokenState state,
+  EmailTokenPurpose purpose,
+) {
+  final where = switch (purpose) {
+    EmailTokenPurpose.signIn => 'Go back to AuthPass',
+    EmailTokenPurpose.deleteAccount =>
+      'Go to <a href="${AuthPassCloudUrlResolve().userDeleteGet().resolveUri(env.baseUri)}">Delete user data</a>',
+  };
+  final (title, text) = switch (state) {
+    EmailTokenState.used => (
+      'This link was used already',
+      switch (purpose) {
+        EmailTokenPurpose.signIn =>
+          'It works only once. If AuthPass did not go on by itself, '
+              'ask there for a new email.',
+        EmailTokenPurpose.deleteAccount => 'It works only once.',
+      },
+    ),
+    EmailTokenState.expired => (
+      'This link has run out',
+      'It works for one hour. $where and ask for a new email.',
+    ),
+    EmailTokenState.unknown || EmailTokenState.valid => (
+      'This link does not work',
+      'Please check that you opened the whole link. '
+          'Otherwise: $where and ask for a new email.',
+    ),
+  };
   return pageScaffold(
     env,
-    body: () => '''
-<p>
-<strong>Invalid email token</strong>: Token was not found, or it was already confirmed.
-</p>
+    body: () =>
+        '''
+<h2>$title</h2>
+<p>$text</p>
 <p>
   If the problem persists <a href="https://forum.authpass.app/c/user-help/error-reports/11" target="_blank">please contact support</a>.
 </p>
 ''',
   );
 }
+
+String captchaError(Env env) => genericErrorContent(
+  env,
+  'Please go back and click the checkbox again.',
+  title: 'The checkbox was not confirmed',
+);
 
 String deleteUserByEmailFormInput(Env env) {
   return pageScaffold(
@@ -126,7 +163,7 @@ String deleteUserEmailVerificationSent(Env env) {
     env,
     body: () => '''
 <p>
-  To delete your email address check your emails and click the link in the email to confirm your email address.
+  If there is an account for this address, you get an email now. To delete the account, click the link in the email. It works for one hour.
 </p>
 ''',
   );
@@ -154,7 +191,7 @@ function onReturnCallback() {
   );
 }
 
-String deleteUserSuccessPage(Env env, EmailEntity email) {
+String deleteUserSuccessPage(Env env) {
   return pageScaffold(
     env,
     body: () => '''

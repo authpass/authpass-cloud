@@ -33,6 +33,8 @@ Hello,
 Please confirm your email address by visiting the following URL:
   $url
 
+The link works once, within one hour.
+
 Best Regards,
   Your AuthPass Team.
     ''',
@@ -53,6 +55,8 @@ Hello,
 
 To delete your account please visit the following URL and confirm your email address:
   $url
+
+The link works once, within one hour.
 
 Best Regards,
   Your AuthPass Team.

@@ -87,38 +87,49 @@ class Server extends BackendServer {
 
     final serviceProvider = await prepareServiceProviderAndDatabase();
 
-    final server = BackendHttpServer(
-      AuthPassCloudRouter(AuthPassEndpointProvider(serviceProvider)),
-      customizePipeline: (pipeline) => pipeline
-          .addMiddleware(
-            customizeHeaders({HttpHeaders.serverHeader: 'AuthPass Cloud'}),
-          )
-          .addMiddleware(
-            corsHeaders(
-              exposeHeaders: ['etag'],
-              allowHeaders: ['filetoken', 'versiontoken'],
-              originChecker: originOneOfPrefix([
-                'https://web.authpass.app',
-                'https://authpass.github.io',
-                // FIXME remove localhost.
-                'http://localhost',
-              ]),
-            ),
-          )
-          .addMiddleware(handleOpenApiException(env)),
-    );
+    final server = createHttpServer(serviceProvider);
     final scheduler = _prepareScheduler(serviceProvider)..start();
     final process = await withSafeHttpErrors(() => startListener(server));
     _logger.info('HTTP server listening.');
     final exitCode = await process.exitCode;
     _logger.fine('exitCode from server: $exitCode');
+    await serviceProvider.background.idle().timeout(
+      _shutdownTimeout,
+      onTimeout: () {},
+    );
     await scheduler.stop();
     _logger.fine('Stopped scheduler.');
   }
 
+  @visibleForTesting
+  BackendHttpServer createHttpServer(ServiceProvider serviceProvider) =>
+      BackendHttpServer(
+        AuthPassCloudRouter(AuthPassEndpointProvider(serviceProvider)),
+        customizePipeline: (pipeline) => pipeline
+            .addMiddleware(
+              customizeHeaders({HttpHeaders.serverHeader: 'AuthPass Cloud'}),
+            )
+            .addMiddleware(
+              corsHeaders(
+                exposeHeaders: ['etag'],
+                allowHeaders: ['filetoken', 'versiontoken'],
+                originChecker: originOneOfPrefix([
+                  'https://web.authpass.app',
+                  'https://authpass.github.io',
+                  // FIXME remove localhost.
+                  'http://localhost',
+                ]),
+              ),
+            )
+            .addMiddleware(handleOpenApiException(env)),
+      );
+
   @protected
   Future<StoppableProcessBase> startListener(BackendHttpServer server) => server
       .startServer(address: env.config.http.host, port: env.config.http.port);
+
+  /// Long enough to send an email, see `MailerEmailService`.
+  static const _shutdownTimeout = Duration(seconds: 7);
 
   static const _cleanupTimeout = Duration(minutes: 10);
   final _cleanupFailures = RateLimitedFailureLog(

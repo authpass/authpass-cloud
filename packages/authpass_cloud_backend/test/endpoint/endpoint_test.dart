@@ -461,18 +461,9 @@ void main() {
         expect(mailboxCount.mailboxCount, 3);
       }
 
-      final emailService =
-          endpoint.serviceProvider.emailService as MockEmailService;
-      await endpoint.userDeletePost(UserDeletePostSchema(email: e1));
-      final captured = verify(
-        emailService.sendEmailConfirmationForUserDeleteToken(
-          captureAny,
-          captureAny,
-        ),
-      ).captured;
-      expect(captured, [e1, matches('^http.+')]);
-      final emailToken = Uri.parse(captured[1] as String)
-          .queryParameters['token']!;
+      // Asking for the link with a request is part of `email_link_test.dart`.
+      final emailConfirm = await endpoint.repository.user.createDeleteToken(e1);
+      final emailToken = emailConfirm!.token;
       final recaptchaService =
           endpoint.serviceProvider.recaptchaService as MockRecaptchaService;
 

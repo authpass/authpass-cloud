@@ -83,15 +83,18 @@ class AuthPassCloudImpl(
   Future<EmailConfirmGetResponse> emailConfirmGet({
     required String token,
   }) async {
-    if (!await repository.user.isValidEmailConfirmToken(token)) {
+    final state = await repository.user.findEmailTokenState(
+      token,
+      EmailTokenPurpose.signIn,
+    );
+    if (state != EmailTokenState.valid) {
       return EmailConfirmGetResponse.response400(
-        emailConfirmationTokenError(serviceProvider.env),
+        emailTokenError(_env, state, EmailTokenPurpose.signIn),
       );
     }
     return EmailConfirmGetResponse.response200(
       emailConfirmationPage(serviceProvider.env, token),
     );
-    //    throw UnimplementedError();
   }
 
   @override
@@ -101,13 +104,16 @@ class AuthPassCloudImpl(
     final success = await serviceProvider.recaptchaService.verify(
       body.gRecaptchaResponse,
     );
-    if (success) {
-      await repository.user.confirmEmailAddress(body.token);
-      return EmailConfirmPostResponse.response200(
-        emailConfirmationSuccess(serviceProvider.env),
+    if (!success) {
+      return EmailConfirmPostResponse.response400(captchaError(_env));
+    }
+    final state = await repository.user.confirmEmailAddress(body.token);
+    if (state != EmailTokenState.valid) {
+      return EmailConfirmPostResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.signIn),
       );
     }
-    return EmailConfirmPostResponse.response400();
+    return EmailConfirmPostResponse.response200(emailConfirmationSuccess(_env));
   }
 
   @override
@@ -595,8 +601,14 @@ class AuthPassCloudImpl(
   Future<UserDeleteConfirmGetResponse> userDeleteConfirmGet({
     required String token,
   }) async {
-    if (!await repository.user.isValidEmailConfirmToken(token)) {
-      return UserDeleteConfirmGetResponse.response400('');
+    final state = await repository.user.findEmailTokenState(
+      token,
+      EmailTokenPurpose.deleteAccount,
+    );
+    if (state != EmailTokenState.valid) {
+      return UserDeleteConfirmGetResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.deleteAccount),
+      );
     }
     return UserDeleteConfirmGetResponse.response200(
       deleteUserEmailConfirmationPage(serviceProvider.env, token),
@@ -611,14 +623,16 @@ class AuthPassCloudImpl(
       body.gRecaptchaResponse,
     );
     if (!success) {
-      return UserDeleteConfirmPostResponse.response400();
+      return UserDeleteConfirmPostResponse.response400(captchaError(_env));
     }
-    final token = await repository.user.deleteAccountForEmailToken(body.token);
-    if (token == null) {
-      return UserDeleteConfirmPostResponse.response400();
+    final state = await repository.user.deleteAccountForEmailToken(body.token);
+    if (state != EmailTokenState.valid) {
+      return UserDeleteConfirmPostResponse.response400(
+        emailTokenError(_env, state, EmailTokenPurpose.deleteAccount),
+      );
     }
     return UserDeleteConfirmPostResponse.response200(
-      deleteUserSuccessPage(serviceProvider.env, token.email),
+      deleteUserSuccessPage(_env),
     );
   }
 
@@ -626,13 +640,34 @@ class AuthPassCloudImpl(
   Future<UserDeletePostResponse> userDeletePost(
     UserDeletePostSchema body,
   ) async {
-    final emailConfirm = await repository.user.createUserOrConfirmEmail(
-      body.email,
-      request.headerParameter(HttpHeaders.userAgentHeader).single,
-      requireExistingUser: true,
+    // The answer is the same for every address and doesn't wait for this.
+    serviceProvider.background.run(
+      'Email for deleting an account',
+      () => _sendDeleteEmail(serviceProvider, body.email),
     );
-    final urlResolve = AuthPassCloudUrlResolve();
-    final url = urlResolve
+    return UserDeletePostResponse.response200(
+      deleteUserEmailVerificationSent(_env),
+    );
+  }
+
+  static Future<void> _sendDeleteEmail(
+    ServiceProvider serviceProvider,
+    String email,
+  ) async {
+    // The connection of the request is closed by now.
+    final access = serviceProvider.createDatabaseAccess();
+    final EmailConfirmEntity? emailConfirm;
+    try {
+      emailConfirm = await access.run<EmailConfirmEntity?>(
+        (db) => UserRepository(db).createDeleteToken(email),
+      );
+    } finally {
+      await access.dispose();
+    }
+    if (emailConfirm == null) {
+      return;
+    }
+    final url = AuthPassCloudUrlResolve()
         .userDeleteConfirmGet(token: emailConfirm.token)
         .resolveUri(serviceProvider.env.baseUri);
     await serviceProvider.emailService.sendEmailConfirmationForUserDeleteToken(
@@ -640,9 +675,6 @@ class AuthPassCloudImpl(
       url.toString(),
     );
     _logger.fine('Account deletion confirmation requested.');
-    return UserDeletePostResponse.response200(
-      deleteUserEmailVerificationSent(serviceProvider.env),
-    );
   }
 }
 

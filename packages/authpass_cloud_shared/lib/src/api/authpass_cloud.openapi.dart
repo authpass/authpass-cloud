@@ -972,19 +972,24 @@ class EmailConfirmPostResponse200 extends EmailConfirmPostResponse
   };
 }
 
-class EmailConfirmPostResponse400 extends EmailConfirmPostResponse {
+class EmailConfirmPostResponse400 extends EmailConfirmPostResponse
+    implements OpenApiResponseBodyString {
   /// Invalid token or email address.
-  EmailConfirmPostResponse400.response400() : status = 400;
+  EmailConfirmPostResponse400.response400(this.body) : status = 400;
 
   @override
   final int status;
 
   @override
-  final OpenApiContentType? contentType = null;
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
 
   @override
   Map<String, Object?> propertiesToString() => {
     'status': status,
+    'body': body,
     'contentType': contentType,
   };
 }
@@ -998,8 +1003,8 @@ sealed class EmailConfirmPostResponse extends OpenApiResponse
       EmailConfirmPostResponse200.response200(body);
 
   /// Invalid token or email address.
-  factory EmailConfirmPostResponse.response400() =>
-      EmailConfirmPostResponse400.response400();
+  factory EmailConfirmPostResponse.response400(String body) =>
+      EmailConfirmPostResponse400.response400(body);
 
   R map<R>({
     required ResponseMap<EmailConfirmPostResponse200, R> on200,
@@ -1127,23 +1132,6 @@ class UserDeletePostResponse200 extends UserDeletePostResponse
   };
 }
 
-class UserDeletePostResponse404 extends UserDeletePostResponse {
-  /// No user found with that email.
-  UserDeletePostResponse404.response404() : status = 404;
-
-  @override
-  final int status;
-
-  @override
-  final OpenApiContentType? contentType = null;
-
-  @override
-  Map<String, Object?> propertiesToString() => {
-    'status': status,
-    'contentType': contentType,
-  };
-}
-
 sealed class UserDeletePostResponse extends OpenApiResponse
     implements HasSuccessResponse<String> {
   UserDeletePostResponse();
@@ -1152,19 +1140,12 @@ sealed class UserDeletePostResponse extends OpenApiResponse
   factory UserDeletePostResponse.response200(String body) =>
       UserDeletePostResponse200.response200(body);
 
-  /// No user found with that email.
-  factory UserDeletePostResponse.response404() =>
-      UserDeletePostResponse404.response404();
-
   R map<R>({
     required ResponseMap<UserDeletePostResponse200, R> on200,
-    required ResponseMap<UserDeletePostResponse404, R> on404,
     ResponseMap<UserDeletePostResponse, R>? onElse,
   }) {
     if (this is UserDeletePostResponse200) {
       return on200((this as UserDeletePostResponse200));
-    } else if (this is UserDeletePostResponse404) {
-      return on404((this as UserDeletePostResponse404));
     } else if (onElse != null) {
       return onElse(this);
     } else {
@@ -1305,19 +1286,24 @@ class UserDeleteConfirmPostResponse200 extends UserDeleteConfirmPostResponse
   };
 }
 
-class UserDeleteConfirmPostResponse400 extends UserDeleteConfirmPostResponse {
+class UserDeleteConfirmPostResponse400 extends UserDeleteConfirmPostResponse
+    implements OpenApiResponseBodyString {
   /// Invalid token or email address.
-  UserDeleteConfirmPostResponse400.response400() : status = 400;
+  UserDeleteConfirmPostResponse400.response400(this.body) : status = 400;
 
   @override
   final int status;
 
   @override
-  final OpenApiContentType? contentType = null;
+  final String body;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse('text/html');
 
   @override
   Map<String, Object?> propertiesToString() => {
     'status': status,
+    'body': body,
     'contentType': contentType,
   };
 }
@@ -1331,8 +1317,8 @@ sealed class UserDeleteConfirmPostResponse extends OpenApiResponse
       UserDeleteConfirmPostResponse200.response200(body);
 
   /// Invalid token or email address.
-  factory UserDeleteConfirmPostResponse.response400() =>
-      UserDeleteConfirmPostResponse400.response400();
+  factory UserDeleteConfirmPostResponse.response400(String body) =>
+      UserDeleteConfirmPostResponse400.response400(body);
 
   R map<R>({
     required ResponseMap<UserDeleteConfirmPostResponse200, R> on200,
@@ -3811,7 +3797,9 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
             await response.responseBodyString(),
           ),
       '400': (OpenApiClientResponse response) async =>
-          EmailConfirmPostResponse400.response400(),
+          EmailConfirmPostResponse400.response400(
+            await response.responseBodyString(),
+          ),
     });
   }
 
@@ -3844,8 +3832,6 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
           UserDeletePostResponse200.response200(
             await response.responseBodyString(),
           ),
-      '404': (OpenApiClientResponse response) async =>
-          UserDeletePostResponse404.response404(),
     });
   }
 
@@ -3887,7 +3873,9 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
             await response.responseBodyString(),
           ),
       '400': (OpenApiClientResponse response) async =>
-          UserDeleteConfirmPostResponse400.response400(),
+          UserDeleteConfirmPostResponse400.response400(
+            await response.responseBodyString(),
+          ),
     });
   }
 

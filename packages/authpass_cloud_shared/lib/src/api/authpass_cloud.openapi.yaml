@@ -126,6 +126,10 @@ paths:
                 type: string
         '400':
           description: Invalid token or email address.
+          content:
+            text/html:
+              schema:
+                type: string
   /user/delete:
     get:
       summary: Shows a form to enter email address to start deletion process.
@@ -158,8 +162,6 @@ paths:
             text/html:
               schema:
                 type: string
-        '404':
-          description: 'No user found with that email.'
   /user/delete/confirm:
     get:
       summary: Confirm deleting of user/email address.
@@ -211,6 +213,10 @@ paths:
                 type: string
         '400':
           description: Invalid token or email address.
+          content:
+            text/html:
+              schema:
+                type: string
   /status:
     get:
       summary: Get status of the user account.
