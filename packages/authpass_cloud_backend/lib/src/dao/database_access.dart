@@ -131,6 +131,7 @@ class AuthPassMigrationsProvider
           await db.tables.user.migrate25(db);
         },
       ),
+      Migrations(id: 26, up: (db) async => db.tables.user.migrate26(db)),
     ];
   }
 }
