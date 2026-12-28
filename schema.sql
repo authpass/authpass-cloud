@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict kWzynFmAxI7Wg0xw5oTcrBy9rrR6fm8Jfl2gkcR1N0liGk53IguTNLlBf6pNSZ8
+\restrict jvOdLHoAv9EL7Oeeq8HiIIodIk5ho34OQ6u3FpWTt2kFLetjZa6V8gIbVVGzhMM
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg12+5)
 -- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg12+5)
@@ -66,7 +66,8 @@ CREATE TABLE public.auth_token (
     user_agent character varying NOT NULL,
     last_used_at timestamp with time zone,
     ended_at timestamp with time zone,
-    with_code boolean DEFAULT false NOT NULL
+    with_code boolean DEFAULT false NOT NULL,
+    is_lost boolean DEFAULT false NOT NULL
 );
 
 
@@ -806,5 +807,5 @@ ALTER TABLE ONLY public.website_image
 -- PostgreSQL database dump complete
 --
 
-\unrestrict kWzynFmAxI7Wg0xw5oTcrBy9rrR6fm8Jfl2gkcR1N0liGk53IguTNLlBf6pNSZ8
+\unrestrict jvOdLHoAv9EL7Oeeq8HiIIodIk5ho34OQ6u3FpWTt2kFLetjZa6V8gIbVVGzhMM
 
