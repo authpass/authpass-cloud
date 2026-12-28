@@ -14,14 +14,24 @@ abstract final class SignInLink {
   static const path = '/signin';
 
   /// The [id] tells AuthPass which email the link is from.
-  static Uri resolve(Uri linkUri, {required String id, required String code}) =>
-      linkUri.replace(path: path, fragment: '$id.$code');
+  static Uri resolve(Uri linkUri, {required String id, required String code}) {
+    final fragment = '$id.$code';
+    if (!RegExp('^$_format\$').hasMatch(fragment)) {
+      throw ArgumentError('The page would not take this id or code.');
+    }
+    return linkUri.replace(path: path, fragment: fragment);
+  }
 
-  /// AuthPass can only open links on these.
-  // language=javascript
-  static const _script = r'''
+  /// The id, and six or ten digits. For Dart and for the script.
+  static const _format = r'[\w-]{8,64}\.(\d{3})(\d{3}|\d{7})';
+
+  /// The button is only for systems on which AuthPass can open links.
+  static const _script =
+      'const format = /^#$_format\$/;'
+      r'''
+
 function show() {
-  const link = /^#[\w-]{8,64}\.(\d{3})(\d{3}|\d{7})$/.exec(location.hash);
+  const link = format.exec(location.hash);
   const byId = (id) => document.getElementById(id);
   byId('good').hidden = !link;
   byId('bad').hidden = !!link;
@@ -63,20 +73,32 @@ show();
 <script>$_script</script>''',
   );
 
-  /// Lets Android open links to [path] in AuthPass. Each way to get AuthPass has
-  /// a name of its own, and can have another key.
-  static const _android = [
-    {
-      'relation': ['delegate_permission/common.handle_all_urls'],
-      'target': {
-        'namespace': 'android_app',
-        'package_name': 'design.codeux.authpass',
-        'sha256_cert_fingerprints': [
-          '9F:BE:68:74:84:50:DA:BA:9E:5E:F2:24:BA:1F:56:19:'
-              '0B:06:12:3A:59:E4:55:6C:23:32:CE:2A:5A:28:72:E2',
-        ],
+  /// Which apps Android may open links to [path] in, and the keys they are
+  /// signed with. Not in here are the ones for Samsung, Huawei and Amazon, and
+  /// the one to download. There the button of the page opens AuthPass.
+  static const _androidKeys = {
+    // Google Play.
+    'design.codeux.authpass':
+        '9F:BE:68:74:84:50:DA:BA:9E:5E:F2:24:BA:1F:56:19:'
+        '0B:06:12:3A:59:E4:55:6C:23:32:CE:2A:5A:28:72:E2',
+    // F-Droid signs with a key of its own.
+    'design.codeux.authpass.fdroid':
+        'B8:C2:89:A7:FB:80:A5:42:BA:4B:0E:3E:4E:01:A9:7D:'
+        '38:71:21:55:2A:7E:D9:65:75:63:A9:EF:73:D2:CC:AB',
+  };
+
+  static final _android = [
+    for (final MapEntry(key: name, value: fingerprint)
+        in _androidKeys.entries) ...[
+      {
+        'relation': ['delegate_permission/common.handle_all_urls'],
+        'target': {
+          'namespace': 'android_app',
+          'package_name': name,
+          'sha256_cert_fingerprints': [fingerprint],
+        },
       },
-    },
+    ],
   ];
 
   /// The same for iPhone and iPad.

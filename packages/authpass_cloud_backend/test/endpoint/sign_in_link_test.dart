@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:authpass_cloud_backend/src/endpoint/sign_in_link.dart';
+import 'package:authpass_cloud_backend/src/service/crypto_service.dart';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
@@ -15,6 +16,27 @@ void main() {
     );
     expect(link.toString(), 'https://in.example.com/signin#abc-DEF_123.123456');
     expect(link.removeFragment().toString(), isNot(contains('123456')));
+  });
+
+  test('a link always has what the page takes', () {
+    final uri = Uri.parse('https://in.example.com');
+    final id = CryptoService().createSecureToken(
+      length: 16,
+      type: TokenType.emailConfirm,
+    );
+    SignInLink.resolve(uri, id: id, code: '123456');
+    SignInLink.resolve(uri, id: id, code: '1234567890');
+    for (final (id, code) in [
+      (id, '12345'),
+      (id, '12345678'),
+      ('short', '123456'),
+      ('abcdefg=', '123456'),
+    ]) {
+      expect(
+        () => SignInLink.resolve(uri, id: id, code: code),
+        throwsArgumentError,
+      );
+    }
   });
 
   serverTest('the page loads nothing and only runs its own script', (
@@ -42,7 +64,20 @@ void main() {
   serverTest('the files for Android and iPhone name AuthPass', (server) async {
     final android = await server.get('/.well-known/assetlinks.json');
     expect(android.headers['content-type'], 'application/json');
-    expect(android.body, contains('"design.codeux.authpass"'));
+    final apps = [
+      for (final app in json.decode(android.body) as List<Object?>) ...[
+        (app! as Map<String, Object?>)['target']! as Map<String, Object?>,
+      ],
+    ];
+    expect(apps.map((app) => app['package_name']), [
+      'design.codeux.authpass',
+      'design.codeux.authpass.fdroid',
+    ]);
+    for (final app in apps) {
+      expect(app['sha256_cert_fingerprints'], [
+        matches(RegExp(r'^[0-9A-F]{2}(:[0-9A-F]{2}){31}$')),
+      ]);
+    }
     final apple = await server.get('/.well-known/apple-app-site-association');
     expect(apple.headers['content-type'], 'application/json');
     expect(apple.jsonBody['applinks'], {
