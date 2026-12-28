@@ -234,6 +234,7 @@ class FileCloudTable({required final CryptoService cryptoService})
       PRIMARY KEY ($_columnContentId, $_columnAttachmentId)
     );
     CREATE INDEX ON $tableAttachmentUsage ($_columnAttachmentId);
+    CREATE INDEX ON $tableAttachment ($columnUserId);
     ''');
   }
 
@@ -279,6 +280,14 @@ class FileCloudTable({required final CryptoService cryptoService})
     required List<String> attachmentIds,
   }) async {
     final now = clock.now().toUtc();
+    // First, like [_lockAttachments], or two requests could wait for each other.
+    await db.execute(
+      '''
+      UPDATE $tableAttachment SET $_columnUnsaved = FALSE
+      WHERE $columnId = ANY(@attachmentIds) AND $_columnUnsaved
+      ''',
+      values: {'attachmentIds': _validIds(attachmentIds)},
+    );
     for (final attachmentId in _validIds(attachmentIds)) {
       await db.execute(
         '''
@@ -298,13 +307,6 @@ class FileCloudTable({required final CryptoService cryptoService})
         },
       );
     }
-    await db.execute(
-      '''
-      UPDATE $tableAttachment SET $_columnUnsaved = FALSE
-      WHERE $columnId = ANY(@attachmentIds) AND $_columnUnsaved
-      ''',
-      values: {'attachmentIds': _validIds(attachmentIds)},
-    );
   }
 
   /// Marks the attachments as no longer used by the file. Like
@@ -387,24 +389,29 @@ class FileCloudTable({required final CryptoService cryptoService})
   /// Locks the attachments until the end of the transaction, so that nobody
   /// deletes one while a file starts to use it. The statements afterwards see
   /// what others have changed until then. Returns those which exist.
+  ///
+  /// Only [forRemoval] also waits for those who add a row which refers to one
+  /// of them. Older versions of AuthPass do that without this lock.
   Future<List<String>> _lockAttachments(
     DatabaseTransactionBase db,
-    Iterable<String> attachmentIds,
-  ) async {
+    Iterable<String> attachmentIds, {
+    bool forRemoval = false,
+  }) async {
     final result = await db.query(
       '''
       SELECT $columnId::text FROM $tableAttachment
       WHERE $columnId = ANY(@attachmentIds)
-      ORDER BY $columnId FOR UPDATE
+      ORDER BY $columnId FOR ${forRemoval ? 'UPDATE' : 'NO KEY UPDATE'}
       ''',
       values: {'attachmentIds': _validIds(attachmentIds)},
     );
     return result.map((row) => row[0] as String).toList();
   }
 
-  /// The ids come from vaults, so they can be anything.
+  /// The ids come from vaults, so they can be anything. Always in the same
+  /// order, so that two requests don't wait for each other.
   static List<String> _validIds(Iterable<String> ids) =>
-      ids.where(_uuidPattern.hasMatch).toSet().toList();
+      ids.where(_uuidPattern.hasMatch).toSet().sorted();
 
   static final _uuidPattern = RegExp(
     r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
@@ -618,6 +625,7 @@ class FileCloudTable({required final CryptoService cryptoService})
     final locked = await _lockAttachments(
       db,
       candidates.map((row) => row[0] as String),
+      forRemoval: true,
     );
     // Somebody might have started to use one until it was locked.
     final confirmed = await db.query(
