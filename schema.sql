@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict gLhood9ps4Hyx3xVjiKjuXZqIhJ0Wp9kBNW3x0Kd9UreEXqWOqVnoJmYp18shon
+\restrict HQAXr16bPw2LNe5OboEmd3ver6FfL6HagNwR2OoT8S9D0Pu0wdRiW3w7yzlXKAR
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg12+5)
 -- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg12+5)
@@ -156,7 +156,9 @@ CREATE TABLE public.filecloud_attachment (
     user_id uuid NOT NULL,
     name character varying NOT NULL,
     bytes bytea NOT NULL,
-    length integer NOT NULL
+    length integer NOT NULL,
+    unsaved boolean DEFAULT false NOT NULL,
+    deleted_at timestamp without time zone
 );
 
 
@@ -176,6 +178,19 @@ CREATE TABLE public.filecloud_attachment_touch (
 
 
 ALTER TABLE public.filecloud_attachment_touch OWNER TO authpass;
+
+--
+-- Name: filecloud_attachment_usage; Type: TABLE; Schema: public; Owner: authpass
+--
+
+CREATE TABLE public.filecloud_attachment_usage (
+    content_id uuid NOT NULL,
+    attachment_id uuid NOT NULL,
+    in_use boolean NOT NULL
+);
+
+
+ALTER TABLE public.filecloud_attachment_usage OWNER TO authpass;
 
 --
 -- Name: filecloud_file; Type: TABLE; Schema: public; Owner: authpass
@@ -209,7 +224,8 @@ CREATE TABLE public.filecloud_file_content (
     bytes bytea NOT NULL,
     length integer NOT NULL,
     version_significance public.version_significance,
-    content_count integer NOT NULL
+    content_count integer NOT NULL,
+    attachments_known boolean DEFAULT false NOT NULL
 );
 
 
@@ -412,6 +428,14 @@ ALTER TABLE ONLY public.filecloud_attachment_touch
 
 
 --
+-- Name: filecloud_attachment_usage filecloud_attachment_usage_pkey; Type: CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.filecloud_attachment_usage
+    ADD CONSTRAINT filecloud_attachment_usage_pkey PRIMARY KEY (content_id, attachment_id);
+
+
+--
 -- Name: filecloud_file_content filecloud_file_content_pkey; Type: CONSTRAINT; Schema: public; Owner: authpass
 --
 
@@ -507,6 +531,20 @@ CREATE INDEX auth_token_user_id_idx ON public.auth_token USING btree (user_id);
 
 
 --
+-- Name: filecloud_attachment_usage_attachment_id_idx; Type: INDEX; Schema: public; Owner: authpass
+--
+
+CREATE INDEX filecloud_attachment_usage_attachment_id_idx ON public.filecloud_attachment_usage USING btree (attachment_id);
+
+
+--
+-- Name: filecloud_attachment_user_id_idx; Type: INDEX; Schema: public; Owner: authpass
+--
+
+CREATE INDEX filecloud_attachment_user_id_idx ON public.filecloud_attachment USING btree (user_id);
+
+
+--
 -- Name: filecloud_log_created_at_idx; Type: INDEX; Schema: public; Owner: authpass
 --
 
@@ -594,6 +632,22 @@ ALTER TABLE ONLY public.filecloud_attachment_touch
 
 ALTER TABLE ONLY public.filecloud_attachment_touch
     ADD CONSTRAINT filecloud_attachment_touch_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id);
+
+
+--
+-- Name: filecloud_attachment_usage filecloud_attachment_usage_attachment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.filecloud_attachment_usage
+    ADD CONSTRAINT filecloud_attachment_usage_attachment_id_fkey FOREIGN KEY (attachment_id) REFERENCES public.filecloud_attachment(id) ON DELETE CASCADE;
+
+
+--
+-- Name: filecloud_attachment_usage filecloud_attachment_usage_content_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: authpass
+--
+
+ALTER TABLE ONLY public.filecloud_attachment_usage
+    ADD CONSTRAINT filecloud_attachment_usage_content_id_fkey FOREIGN KEY (content_id) REFERENCES public.filecloud_file_content(id) ON DELETE CASCADE;
 
 
 --
@@ -696,5 +750,5 @@ ALTER TABLE ONLY public.website_image
 -- PostgreSQL database dump complete
 --
 
-\unrestrict gLhood9ps4Hyx3xVjiKjuXZqIhJ0Wp9kBNW3x0Kd9UreEXqWOqVnoJmYp18shon
+\unrestrict HQAXr16bPw2LNe5OboEmd3ver6FfL6HagNwR2OoT8S9D0Pu0wdRiW3w7yzlXKAR
 
