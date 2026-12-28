@@ -325,6 +325,16 @@ void main() {
       expect(await device.cleanup(), 0);
       expect((await device.list()).single.attachmentToken, id);
     });
+    deviceTest('stays if a vault outside of AuthPass Cloud has it', (
+      device,
+    ) async {
+      final id = await device.attach(unsaved: true);
+      await device.save();
+      expect(await device.restore([id]), [id]);
+      device.later(month);
+      expect(await device.cleanup(), 0);
+      expect((await device.list()).single.attachmentToken, id);
+    });
     deviceTest('stays if an older app finds it in the vault', (device) async {
       final id = await device.attach(unsaved: true);
       await device.saveSilently();

@@ -764,6 +764,9 @@ paths:
   /filecloud/attachment/restore:
     post:
       summary: Brings back deleted attachments of the user.
+      description: >-
+        Also for vaults which are not in AuthPass Cloud, to say that they have
+        these attachments.
       requestBody:
         required: true
         content:

@@ -3881,6 +3881,7 @@ abstract class AuthPassCloud implements ApiEndpoint {
   );
 
   /// Brings back deleted attachments of the user.
+  /// Also for vaults which are not in AuthPass Cloud, to say that they have these attachments.
   /// post: /filecloud/attachment/restore
   Future<FilecloudAttachmentRestorePostResponse> filecloudAttachmentRestorePost(
     AttachmentTokens body,
@@ -4162,6 +4163,7 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   );
 
   /// Brings back deleted attachments of the user.
+  /// Also for vaults which are not in AuthPass Cloud, to say that they have these attachments.
   /// post: /filecloud/attachment/restore
   ///
   Future<FilecloudAttachmentRestorePostResponse> filecloudAttachmentRestorePost(
@@ -5186,6 +5188,7 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   }
 
   /// Brings back deleted attachments of the user.
+  /// Also for vaults which are not in AuthPass Cloud, to say that they have these attachments.
   /// post: /filecloud/attachment/restore
   ///
   @override
@@ -5919,6 +5922,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   }
 
   /// Brings back deleted attachments of the user.
+  /// Also for vaults which are not in AuthPass Cloud, to say that they have these attachments.
   /// post: /filecloud/attachment/restore
   ///
   OpenApiClientRequest filecloudAttachmentRestorePost() {

@@ -566,7 +566,9 @@ class FileCloudTable({required final CryptoService cryptoService})
     return result.map((row) => row[0] as String).toList();
   }
 
-  /// Returns those of [attachmentIds] which are not deleted any more.
+  /// Also keeps those which were not saved yet, because a vault outside of
+  /// AuthPass Cloud has them. Returns those of [attachmentIds] which are not
+  /// deleted any more.
   Future<List<String>> restoreAttachments(
     DatabaseTransactionBase db,
     UserEntity user,
@@ -574,7 +576,8 @@ class FileCloudTable({required final CryptoService cryptoService})
   ) async {
     final result = await db.query(
       '''
-      UPDATE $tableAttachment SET $_columnDeletedAt = NULL
+      UPDATE $tableAttachment
+      SET $_columnDeletedAt = NULL, $_columnUnsaved = FALSE
       WHERE $columnId = ANY(@attachmentIds) AND $columnUserId = @userId
       RETURNING $columnId::text
       ''',
