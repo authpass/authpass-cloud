@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:authpass_cloud_backend/src/env/config.dart';
 import 'package:authpass_cloud_shared/authpass_cloud_shared.dart';
+import 'package:logging/logging.dart';
 import 'package:test/test.dart';
 
 import '../server_utils.dart';
@@ -339,7 +342,7 @@ void main() {
     await server.db.run(
       (db) async => db.tables.user.confirmEmail(
         db,
-        await db.tables.user.insertUser(db, _ownAddress),
+        await db.tables.user.findOrInsertUser(db, _ownAddress),
         DateTime.now().toUtc(),
       ),
     );
@@ -350,6 +353,91 @@ void main() {
     final again = await server.start(address: _ownAddress);
     await server.background();
     await server.finish(again, server.emails.sent.single.code);
+
+    // Not even with a code from before the account was deleted.
+    final last = await server.start(address: _ownAddress);
+    await server.background();
+    final code = server.emails.sent.last.code;
+    await server.db.run((db) async {
+      final email = await db.tables.user.findUserByEmail(db, _ownAddress);
+      await db.tables.user.deleteUserAndAllReferences(db, email!);
+    });
+    expect(await server.refused(last, code), (SignInRefusedReason.ended, 0));
+    expect(await server.count('user_email'), 0);
+  });
+
+  _signInTest('the code goes to the address whose account it opens', (
+    server,
+  ) async {
+    await server.signInWithLink();
+    for (final typed in [
+      'SomeBody@Example.com',
+      // In lowercase, these are a plain k and i.
+      'mi\u212Ae@example.com',
+      'm\u0130ke@example.com',
+    ]) {
+      final request = await server.start(address: typed);
+      final email = server.emails.sent.last;
+      expect(email.recipient, typed.toLowerCase());
+      final done = await server.finish(request, email.code);
+      final user = await server.get('/user', authToken: done.authToken);
+      expect(
+        UserInfo.fromJson(user.jsonBody).emails.single.address,
+        email.recipient,
+      );
+    }
+  });
+
+  _signInTest('an older app can create the same account meanwhile', (
+    server,
+  ) async {
+    final request = await server.start();
+    final code = server.emails.sent.last.code;
+    final gate = Completer<void>();
+    server.emails.delay = gate.future;
+    final registered = server.postJson('/user/register', {'email': _address});
+    // Until it is the turn of the email.
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final tried = server.tryCode(request, code);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    gate.complete();
+    final key = (await registered).jsonBody['authToken']! as String;
+    final done = await tried;
+    expect(done.status, 200);
+    expect(SignInDone.fromJson(done.jsonBody).isNewAccount, isTrue);
+    expect(await server.count('"user"'), 1);
+    // Its own link still has to be opened.
+    expect((await server.get('/user', authToken: key)).status, 401);
+  });
+
+  _signInTest('nothing secret ends up in the log', (server) async {
+    final log = <String>[];
+    final level = Logger.root.level;
+    Logger.root.level = Level.ALL;
+    // Only these are printed, see `configureBackendLogging`.
+    final listening = Logger.root.onRecord
+        .where((record) => record.loggerName.startsWith('authpass'))
+        .listen((record) => log.add('${record.message} ${record.error}'));
+    addTearDown(() async {
+      Logger.root.level = level;
+      await listening.cancel();
+    });
+    final request = await server.start();
+    final code = server.emails.sent.last.code;
+    await server.refused(request, _notThe(code));
+    final done = await server.finish(request, code);
+    await server.refused(request, code);
+    expect(log, isNotEmpty);
+    for (final secret in [
+      _address,
+      code,
+      _notThe(code),
+      request.secret,
+      request.linkId,
+      done.authToken,
+    ]) {
+      expect(log.join('\n'), isNot(contains(secret)));
+    }
   });
 
   serverTest('a limit does not end the request which waits', (server) async {
@@ -415,13 +503,13 @@ void main() {
       expect((await server.status()).isUnusual, isFalse);
       final request = await server.start(address: 'somebody$i@example.com');
       final code = server.emails.sent.last.code;
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 3; i++) {
         await server.tryCode(request, _notThe(code));
       }
     }
     final status = await server.status();
-    expect(status.wrongTries, 50);
-    expect(status.addressesTriedOut, 10);
+    expect(status.wrongTries, 30);
+    expect(status.addressesWithWrongTries, 10);
     expect(status.isUnusual, isTrue);
   });
 }
