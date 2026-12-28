@@ -547,8 +547,8 @@ class UserTable({required final CryptoService cryptoService})
         values: {'id': id, 'disabled': AuthTokenStatus.disabled.name},
       );
 
-  /// Until then nobody recorded when a device was used.
-  static final firstRecordedUse = DateTime.utc(2026, 12, 28);
+  /// Since the day before, the server records when a device is used.
+  static final firstRecordedUse = DateTime.utc(2026, 12, 29);
 
   /// Signs out the devices which weren't used for so long.
   static const unusedLifetime = Duration(days: 180);

@@ -199,18 +199,21 @@ void main() {
         await db.tables.user.touchAuthToken(db, id! as String, userAgent: null);
         // On another connection.
         final other = TestUtils.createDatabaseAccess(server.db.config);
-        expect(
-          await other
-              .run(
-                (db) => db.tables.user.endUnusedAuthTokens(
-                  db,
-                  countFrom: DateTime.utc(2020),
-                ),
-              )
-              .timeout(const Duration(seconds: 10)),
-          0,
-        );
-        await other.dispose();
+        try {
+          expect(
+            await other
+                .run(
+                  (db) => db.tables.user.endUnusedAuthTokens(
+                    db,
+                    countFrom: DateTime.utc(2020),
+                  ),
+                )
+                .timeout(const Duration(seconds: 10)),
+            0,
+          );
+        } finally {
+          await other.dispose();
+        }
       });
       expect(await endUnused(server), 0);
       expect((await server.use(phone)).status, 200);
