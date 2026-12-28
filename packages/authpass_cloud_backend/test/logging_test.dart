@@ -761,6 +761,7 @@ class _User extends Fake implements UserTable {
       token: 'private-auth',
       status: AuthTokenStatus.created,
       user: user,
+      userAgent: userAgent,
     );
   }
 

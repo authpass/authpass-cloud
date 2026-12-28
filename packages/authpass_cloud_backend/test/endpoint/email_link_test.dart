@@ -195,8 +195,15 @@ void main() {
     final signInToken = server.emails.sent.last.token;
     await server.askToDelete();
     final deleteToken = server.emails.sent.last.token;
+    await server.register();
+    await server.confirm(server.emails.sent.last.token);
+    await server.background();
+    final endToken = server.emails.sent.last.token;
 
     for (final response in [
+      await server.get('/user/device/end?token=$endToken'),
+      await server.postForm('/user/device/end', {'token': endToken}),
+      await server.get('/user/device/end?token=$endToken'),
       await server.get('/email/confirm?token=$used'),
       await server.get('/email/confirm?token=$signInToken'),
       await server.confirm(signInToken),

@@ -253,12 +253,22 @@ class AuthPassCloudImpl(
     final userAgent = request
         .headerParameter(HttpHeaders.userAgentHeader)
         .firstOrNull;
+    // An update changes the version, but a phone never becomes a computer.
+    final system = deviceSystem(token.userAgent);
+    final isSameSystem =
+        userAgent != null &&
+        (system == UserDeviceSystem.unknown ||
+            system == deviceSystem(userAgent));
     serviceProvider.background.run(
       'Noting the use of a device',
       () => serviceProvider.inOwnTransaction(
-        (db) =>
-            db.tables.user.touchAuthToken(db, token.id, userAgent: userAgent),
+        (db) => db.tables.user.touchAuthToken(
+          db,
+          token.id,
+          userAgent: isSameSystem ? userAgent : null,
+        ),
       ),
+      key: token.id,
     );
   }
 

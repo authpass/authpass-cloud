@@ -101,6 +101,23 @@ void main() {
     final device = (await server.devices(phone)).single;
     expect(device.lastUsedAt!.isAfter(first), isTrue);
     expect(device.appVersion, '2.1.0');
+
+    // Whoever has the key can't make it look like another device.
+    await server.letTimePass(const Duration(hours: 2));
+    await server.use(phone, userAgent: _mac);
+    final same = (await server.devices(phone)).single;
+    expect(same.system, UserDeviceSystem.android);
+    expect(same.appVersion, '2.1.0');
+    expect(same.lastUsedAt!.isAfter(device.lastUsedAt!), isTrue);
+  });
+
+  serverTest('has times with a time zone', (server) async {
+    final phone = await server.signIn();
+    await server.use(phone);
+    final response = await server.get('/user/device', authToken: phone);
+    final device = (response.jsonBody['devices']! as List).single as Map;
+    expect(device['signedInAt'], endsWith('Z'));
+    expect(device['lastUsedAt'], endsWith('Z'));
   });
 
   serverTest('signs out the device which asks', (server) async {
@@ -132,6 +149,42 @@ void main() {
     expect(await server.signOut(phone, devices: others), 200);
     expect(await server.signOut(phone, devices: []), 200);
     expect(await server.devices(phone), hasLength(1));
+  });
+
+  serverTest('signs out the same devices from two others', (server) async {
+    final phone = await server.signIn();
+    final mac = await server.signIn(userAgent: _mac);
+    final ended = [
+      for (var i = 0; i < 4; i++) ...[await server.signIn()],
+    ];
+    final others = [
+      for (final device in await server.devices(phone)) ...[
+        if (!device.isCurrent && device.system != UserDeviceSystem.macos) ...[
+          device,
+        ],
+      ],
+    ];
+    expect(others, hasLength(4));
+    final results = await Future.wait([
+      for (var i = 0; i < 3; i++) ...[
+        server.signOut(phone, devices: others),
+        server.signOut(mac, devices: others.reversed.toList()),
+      ],
+    ]);
+    expect(results, everyElement(200));
+    for (final key in ended) {
+      expect((await server.use(key)).status, 401);
+    }
+  });
+
+  serverTest('refuses what is no id', (server) async {
+    final phone = await server.signIn();
+    final response = await server.postJson('/user/device/signout', {
+      'deviceIds': ['nothing'],
+    }, authToken: phone);
+    // Like any other body which doesn't fit the API.
+    expect(response.status, 500);
+    expect((await server.use(phone)).status, 200);
   });
 
   serverTest('leaves the devices of others alone', (server) async {
@@ -237,6 +290,61 @@ void main() {
         expect(response.status, 400);
         expect(response.body, contains('signed out already'));
       }
+    });
+
+    serverTest('knows if the device was signed out in AuthPass', (
+      server,
+    ) async {
+      await server.signIn();
+      final mac = await server.signIn(userAgent: _mac);
+      final token = server.emails.sent.last.token;
+      expect(await server.signOut(mac), 200);
+      final page = await server.get('/user/device/end?token=$token');
+      expect(page.status, 400);
+      expect(page.body, contains('signed out already'));
+    });
+
+    serverTest('is gone with the account', (server) async {
+      final phone = await server.signIn();
+      final mac = await server.signIn(userAgent: _mac);
+      final token = server.emails.sent.last.token;
+      expect(await server.signOut(mac), 200);
+      await server.postForm('/user/delete', {'email': _address});
+      await server.background();
+      final deleted = await server.postForm('/user/delete/confirm', {
+        'token': server.emails.sent.last.token,
+      });
+      expect(deleted.status, 200);
+
+      expect((await server.use(phone)).status, 401);
+      for (final response in [
+        await server.get('/user/device/end?token=$token'),
+        await server.postForm('/user/device/end', {'token': token}),
+      ]) {
+        expect(response.status, 400);
+        expect(response.body, contains('This link does not work'));
+      }
+    });
+
+    serverTest('and deleting the account at the same time', (server) async {
+      await server.signIn();
+      await server.postForm('/user/delete', {'email': _address});
+      await server.background();
+      final deleteToken = server.emails.sent.last.token;
+      await server.postJson('/user/register', {'email': _address});
+      final signInToken = server.emails.sent.last.token;
+      final responses = await Future.wait([
+        server.postForm('/email/confirm', {'token': signInToken}),
+        server.postForm('/user/delete/confirm', {'token': deleteToken}),
+      ]);
+      await server.background();
+      expect(responses.first.status, anyOf(200, 400));
+      expect(responses.last.status, 200);
+      final left = await server.db.run(
+        (db) async =>
+            (await db.query('SELECT COUNT(*) FROM auth_token')).single[0],
+      );
+      expect(left, 0);
     });
 
     serverTest('has a link which works for three days', (server) async {

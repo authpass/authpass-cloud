@@ -81,7 +81,11 @@ abstract class EmailServiceImpl extends EmailService {
         ],
         button: 'Open the page',
         url: url,
-        outro: ['The link works once, within three days.'],
+        outro: [
+          'The link works once, within three days.',
+          'If it was not you, somebody may be able to read your email. So also '
+              'change the password of your mailbox.',
+        ],
       ),
     );
   }

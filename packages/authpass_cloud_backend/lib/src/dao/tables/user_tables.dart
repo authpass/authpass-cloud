@@ -180,6 +180,7 @@ class UserTable({required final CryptoService cryptoService})
       token: authToken,
       status: AuthTokenStatus.created,
       user: user,
+      userAgent: userAgent,
     );
   }
 
@@ -259,7 +260,16 @@ class UserTable({required final CryptoService cryptoService})
       )
       .singleOrNull((row) => row[0] as String);
 
-  /// Until the end of the transaction, no other link can delete the user.
+  /// Until the end of the transaction, whoever else wants to lock or delete the
+  /// user has to wait.
+  Future<void> lockUser(DatabaseTransactionBase db, UserEntity user) async {
+    await db.query(
+      'SELECT 1 FROM $tableUser WHERE $columnId = @id FOR UPDATE',
+      values: {'id': user.id},
+    );
+  }
+
+  /// Like [lockUser], for the one who got the link.
   Future<void> lockUserOfEmailToken(
     DatabaseTransactionBase db,
     String token,
@@ -331,7 +341,7 @@ class UserTable({required final CryptoService cryptoService})
     return db
         .query('''
           SELECT $columnId, $columnUserId, $_columnToken, $_columnStatus::text,
-            $_isUseDue
+            $_isUseDue, $_columnUserAgent
           FROM $_tableAuthToken WHERE $where
           ''', values: values)
         .singleOrNull((row) {
@@ -341,6 +351,7 @@ class UserTable({required final CryptoService cryptoService})
             status: AuthTokenStatus.values.byName(row[3] as String),
             user: UserEntity(id: row[1] as String),
             isUseDue: row[4] as bool,
+            userAgent: row[5] as String,
           );
         });
   }
@@ -423,14 +434,18 @@ class UserTable({required final CryptoService cryptoService})
     );
   }
 
-  Future<void> updateAuthToken(
-    DatabaseTransactionBase db,
-    String id, {
-    required AuthTokenStatus status,
-  }) async {
+  /// Signs in the device with the key [id]. Never brings back one which ended.
+  Future<void> activateAuthToken(DatabaseTransactionBase db, String id) async {
     await db.execute(
-      '''UPDATE $_tableAuthToken SET $_columnStatus = @status WHERE $columnId = @id''',
-      values: {'status': status.name, 'id': id},
+      '''
+      UPDATE $_tableAuthToken SET $_columnStatus = @active
+      WHERE $columnId = @id AND $_columnStatus = @created
+      ''',
+      values: {
+        'id': id,
+        'active': AuthTokenStatus.active.name,
+        'created': AuthTokenStatus.created.name,
+      },
       expectedResultCount: 1,
     );
   }
@@ -592,6 +607,9 @@ class AuthTokenEntity({
   required final String token,
   required final AuthTokenStatus status,
   required final UserEntity user,
+
+  /// What the device says about itself, see `deviceSystem`.
+  required final String userAgent,
 
   /// Whether the last use on record is so old that this one has to be noted.
   final bool isUseDue = false,

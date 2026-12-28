@@ -52,7 +52,21 @@ class UserRepository(final DatabaseTransaction db) {
   Future<EmailTokenState> findEmailTokenState(
     String token,
     EmailTokenPurpose purpose,
-  ) => db.tables.user.findEmailTokenState(db, token, purpose);
+  ) async {
+    final state = await db.tables.user.findEmailTokenState(db, token, purpose);
+    if (state == EmailTokenState.valid &&
+        purpose == EmailTokenPurpose.endDevice) {
+      // Somebody can have signed it out in AuthPass.
+      final emailConfirm = await db.tables.user.findEmailConfirmToken(
+        db,
+        token,
+      );
+      if (emailConfirm?.authToken?.status != AuthTokenStatus.active) {
+        return EmailTokenState.used;
+      }
+    }
+    return state;
+  }
 
   Future<String?> findUserAgentOfEmailToken(String token) =>
       db.tables.user.findUserAgentOfEmailToken(db, token);
@@ -78,11 +92,7 @@ class UserRepository(final DatabaseTransaction db) {
     if (authToken == null || authToken.status != AuthTokenStatus.created) {
       return (state, null);
     }
-    await db.tables.user.updateAuthToken(
-      db,
-      authToken.id,
-      status: AuthTokenStatus.active,
-    );
+    await db.tables.user.activateAuthToken(db, authToken.id);
     if (emailConfirm.email.confirmedAt == null) {
       return (state, null);
     }
@@ -127,6 +137,8 @@ class UserRepository(final DatabaseTransaction db) {
 
   /// Signs out those [ids] which are devices of the same account as [current].
   Future<void> endDevices(AuthTokenEntity current, Set<String> ids) async {
+    // Two devices can sign out the same ones at the same time.
+    await db.tables.user.lockUser(db, current.user);
     for (final device in await db.tables.user.findDevices(db, current.user)) {
       if (ids.contains(device.id)) {
         await db.tables.user.endAuthToken(db, device.id);
@@ -136,7 +148,6 @@ class UserRepository(final DatabaseTransaction db) {
 
   /// Deletes the account whose address got the link, if the [token] is valid.
   Future<EmailTokenState> deleteAccountForEmailToken(String token) async {
-    await db.tables.user.lockUserOfEmailToken(db, token);
     final (state, emailConfirm) = await _useToken(
       token,
       EmailTokenPurpose.deleteAccount,
@@ -164,6 +175,8 @@ class UserRepository(final DatabaseTransaction db) {
     String token,
     EmailTokenPurpose purpose,
   ) async {
+    // Another link can delete the account at the same time.
+    await db.tables.user.lockUserOfEmailToken(db, token);
     final state = await db.tables.user.useEmailToken(db, token, purpose);
     if (state != EmailTokenState.valid) {
       _logger.warning('Link refused (${state.name}).');

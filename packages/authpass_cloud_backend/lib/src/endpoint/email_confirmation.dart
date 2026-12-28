@@ -139,10 +139,10 @@ String emailConfirmationSuccess() => _page(
 
 /// The [device] comes from `deviceName`.
 String endDevicePage(String token, {required String device}) => _page(
-  title: 'Sign out this device?',
+  title: 'Sign out the new device?',
   body:
       '''
-<p>${_escape.convert(device)} is signed in to your account. If you sign it out, it can’t get to your vaults and your AuthPass mail in AuthPass Cloud any more.</p>
+<p>${_escape.convert(device)} is signed in to your account. If you sign it out, it needs a new sign-in to get there again.</p>
 <p>What it already has stays on it. The vaults there are encrypted.</p>
 <form action="?" method="POST">
 <input type="hidden" name="token" value="${_escape.convert(token)}">
@@ -154,7 +154,7 @@ String endDevicePage(String token, {required String device}) => _page(
 String endDeviceSuccessPage() => _page(
   title: 'The device is signed out',
   body: '''
-<p>It can’t get to your account any more. You can close this page.</p>''',
+<p>It needs a new sign-in to get to your account again. You can close this page.</p>''',
 );
 
 /// Explains why a link in an email doesn't work.
@@ -172,13 +172,13 @@ String emailTokenError(
   };
   final (title, text) = switch ((state, purpose)) {
     (EmailTokenState.used, EmailTokenPurpose.endDevice) => (
-      'This device is signed out already',
-      'It can’t get to your account any more.',
+      'That device is signed out already',
+      'It needs a new sign-in to get to your account again.',
     ),
     (EmailTokenState.expired, EmailTokenPurpose.endDevice) => (
       'This link has expired',
-      'It works for three days. If the device is still signed in, and isn’t '
-          'yours, please $askAgain.',
+      'It works for three days. If the device isn’t yours, please sign it out '
+          'in AuthPass, or $askAgain.',
     ),
     (EmailTokenState.used, _) => (
       'This link was used already',
