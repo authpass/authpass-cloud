@@ -190,6 +190,7 @@ class UserRepository(final DatabaseTransaction db) {
           signedInAt: device.signedInAt,
           lastUsedAt: device.lastUsedAt,
           isCurrent: device.id == current.id,
+          withCode: device.withCode,
         ),
       ],
     ];
@@ -197,7 +198,11 @@ class UserRepository(final DatabaseTransaction db) {
 
   /// Signs out those [ids] which are devices of the same account as [current].
   /// Returns false if [current] itself was signed out meanwhile.
-  Future<bool> endDevices(AuthTokenEntity current, Set<String> ids) async {
+  Future<bool> endDevices(
+    AuthTokenEntity current,
+    Set<String> ids, {
+    required bool isLost,
+  }) async {
     // Two devices can sign out each other at the same time.
     await db.tables.user.lockUser(db, current.user);
     final now = await db.tables.user.findAuthToken(db, tokenId: current.id);
@@ -206,7 +211,7 @@ class UserRepository(final DatabaseTransaction db) {
     }
     for (final device in await db.tables.user.findDevices(db, current.user)) {
       if (ids.contains(device.id)) {
-        await db.tables.user.endAuthToken(db, device.id);
+        await db.tables.user.endAuthToken(db, device.id, isLost: isLost);
       }
     }
     return true;
@@ -254,6 +259,12 @@ class UserRepository(final DatabaseTransaction db) {
     }
     final emailConfirm = await db.tables.user.findEmailConfirmToken(db, token);
     return (state, emailConfirm!);
+  }
+
+  /// Finds the key of a device which was signed out.
+  Future<AuthTokenEntity?> findEndedAuthToken(String authToken) async {
+    final token = await db.tables.user.findAuthToken(db, authToken: authToken);
+    return token?.status == AuthTokenStatus.disabled ? token : null;
   }
 
   Future<AuthTokenEntity?> findValidAuthToken(

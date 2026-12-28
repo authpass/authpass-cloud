@@ -53,6 +53,9 @@ class UserTable({required final CryptoService cryptoService})
   /// Whether the device typed a code from the email, or got it through the link.
   /// Until there were codes, anybody could open the link for it.
   static const _columnWithCode = 'with_code';
+
+  /// Whether somebody reported the device as lost when signing it out.
+  static const _columnIsLost = 'is_lost';
   // sha-256 hash of email address used when deleting.
   static const _columnDeletedBy = 'deleted_by';
 
@@ -148,6 +151,13 @@ class UserTable({required final CryptoService cryptoService})
     ''');
   }
 
+  Future<void> migrate26(DatabaseTransactionBase db) async {
+    await db.execute('''
+    ALTER TABLE $_tableAuthToken
+      ADD COLUMN $_columnIsLost BOOLEAN NOT NULL DEFAULT FALSE;
+    ''');
+  }
+
   /// The version before migration 24 still runs during an update, and can add a
   /// key as it is.
   Future<void> hashStoredTokens(DatabaseTransactionBase db) => db.execute('''
@@ -212,6 +222,7 @@ class UserTable({required final CryptoService cryptoService})
       status: status,
       user: user,
       userAgent: userAgent,
+      withCode: withCode,
     );
   }
 
@@ -392,7 +403,7 @@ class UserTable({required final CryptoService cryptoService})
     return db
         .query('''
           SELECT $columnId, $columnUserId, $_columnStatus::text, $_isUseDue,
-            $_columnUserAgent
+            $_columnUserAgent, $_columnWithCode, $_columnIsLost
           FROM $_tableAuthToken WHERE $where
           ''', values: values)
         .singleOrNull((row) {
@@ -403,6 +414,8 @@ class UserTable({required final CryptoService cryptoService})
             user: UserEntity(id: row[1] as String),
             isUseDue: row[3] as bool,
             userAgent: row[4] as String,
+            withCode: row[5] as bool,
+            isLost: row[6] as bool,
           );
         });
   }
@@ -526,7 +539,7 @@ class UserTable({required final CryptoService cryptoService})
       '''
       SELECT $columnId, $_columnUserAgent,
         $columnCreatedAt AT TIME ZONE current_setting('TimeZone'),
-        $_columnLastUsedAt
+        $_columnLastUsedAt, $_columnWithCode
       FROM $_tableAuthToken
       WHERE $columnUserId = @userId AND $_columnStatus = @active
       ORDER BY $_columnLastUsedAt DESC NULLS LAST, $columnCreatedAt DESC
@@ -540,22 +553,32 @@ class UserTable({required final CryptoService cryptoService})
           userAgent: row[1] as String,
           signedInAt: row[2] as DateTime,
           lastUsedAt: row[3] as DateTime?,
+          withCode: row[4] as bool,
         ),
       ],
     ];
   }
 
-  /// The key [id] never works again. Whoever deletes the account also deletes
-  /// what is left of it.
-  Future<void> endAuthToken(DatabaseTransactionBase db, String id) =>
-      db.execute(
-        '''
+  /// The key [id] never works again. It stays in the table, so that the device
+  /// can still learn whether it [isLost]. Whoever deletes the account also
+  /// deletes what is left of it.
+  Future<void> endAuthToken(
+    DatabaseTransactionBase db,
+    String id, {
+    bool isLost = false,
+  }) => db.execute(
+    '''
         UPDATE $_tableAuthToken SET
-          $_columnStatus = @disabled, $_columnEndedAt = CURRENT_TIMESTAMP
+          $_columnStatus = @disabled, $_columnEndedAt = CURRENT_TIMESTAMP,
+          $_columnIsLost = @isLost
         WHERE $columnId = @id AND $_columnStatus <> @disabled
         ''',
-        values: {'id': id, 'disabled': AuthTokenStatus.disabled.name},
-      );
+    values: {
+      'id': id,
+      'disabled': AuthTokenStatus.disabled.name,
+      'isLost': isLost,
+    },
+  );
 
   Future<void> confirmEmail(
     DatabaseTransactionBase db,
@@ -659,6 +682,12 @@ class AuthTokenEntity({
 
   /// Whether the last use on record is so old that this one has to be noted.
   final bool isUseDue = false,
+
+  /// Whether the device signed in with a code.
+  final bool withCode = false,
+
+  /// Whether it was reported as lost when it was signed out.
+  final bool isLost = false,
 });
 
 /// A device which is signed in. Its [id] is the one of its [AuthTokenEntity].
@@ -667,6 +696,7 @@ class DeviceEntity({
   required final String userAgent,
   required final DateTime signedInAt,
   required final DateTime? lastUsedAt,
+  required final bool withCode,
 });
 
 class UserEntity({required final String id}) {

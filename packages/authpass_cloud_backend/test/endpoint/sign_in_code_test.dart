@@ -65,12 +65,13 @@ extension on TestServer {
     return (refused.reason, refused.triesLeft);
   }
 
-  /// Signs in the way apps without codes do it.
-  Future<void> signInWithLink() async {
-    await postJson('/user/register', {'email': _address});
+  /// Signs in the way apps without codes do it. Returns the key.
+  Future<String> signInWithLink() async {
+    final response = await postJson('/user/register', {'email': _address});
     final token = emails.sent.last.token;
     expect((await postForm('/email/confirm', {'token': token})).status, 200);
     await background();
+    return response.jsonBody['authToken']! as String;
   }
 
   Future<void> letTimePass(Duration duration) => db.run((db) async {
@@ -193,6 +194,60 @@ void main() {
     expect(await server.count('auth_token WHERE with_code'), 0);
     await server.finish(await server.start(), server.emails.sent.last.code);
     expect(await server.count('auth_token WHERE with_code'), 1);
+  });
+
+  _signInTest('a device which used a code can report another one as lost', (
+    server,
+  ) async {
+    Future<int> signOut(String key, List<UserDevice> devices, {bool? isLost}) =>
+        server
+            .postJson('/user/device/signout', {
+              'deviceIds': [
+                for (final device in devices) ...[device.id.encodeToString()],
+              ],
+              'isLost': ?isLost,
+            }, authToken: key)
+            .then((response) => response.status);
+    Future<(int, bool?)> ended(String key) async {
+      final response = await server.get('/user/device/ended', authToken: key);
+      return (
+        response.status,
+        response.status == 200
+            ? DeviceEnded.fromJson(response.jsonBody).isLost
+            : null,
+      );
+    }
+
+    final oldKey = await server.signInWithLink();
+    final phone = await server.finish(
+      await server.start(),
+      server.emails.sent.last.code,
+    );
+    final mac = await server.finish(
+      await server.start(),
+      server.emails.sent.last.code,
+    );
+    final keys = [oldKey, phone.authToken, mac.authToken];
+    Future<UserDevice> device(String key) async => UserDeviceList.fromJson(
+      (await server.get('/user/device', authToken: key)).jsonBody,
+    ).devices.singleWhere((device) => device.isCurrent);
+    final devices = [
+      for (final key in keys) ...[await device(key)],
+    ];
+    expect(devices.map((device) => device.withCode), [false, true, true]);
+
+    expect(await signOut(oldKey, [devices[1]], isLost: true), 403);
+    for (final key in keys) {
+      expect(await ended(key), (401, null));
+    }
+    expect(await signOut(phone.authToken, [devices[0]]), 200);
+    expect(await ended(oldKey), (200, false));
+    expect(await signOut(phone.authToken, [devices[2]], isLost: true), 200);
+    expect(await ended(mac.authToken), (200, true));
+    expect(await ended('something'), (401, null));
+    expect((await server.get('/user/device/ended')).status, 401);
+    expect((await server.get('/user', authToken: mac.authToken)).status, 401);
+    await server.background();
   });
 
   _signInTest('spaces in the code do not matter', (server) async {

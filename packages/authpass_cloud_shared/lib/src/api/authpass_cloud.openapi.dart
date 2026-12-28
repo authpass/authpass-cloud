@@ -467,6 +467,7 @@ class UserDevice implements OpenApiContent {
     required this.signedInAt,
     this.lastUsedAt,
     required this.isCurrent,
+    required this.withCode,
   });
 
   factory UserDevice.fromJson(Map<String, dynamic> jsonMap) =>
@@ -495,6 +496,10 @@ class UserDevice implements OpenApiContent {
   @JsonKey(name: 'isCurrent', includeIfNull: false)
   final bool isCurrent;
 
+  /// Whether it signed in with a code. Older versions of AuthPass use a link.
+  @JsonKey(name: 'withCode', includeIfNull: false)
+  final bool withCode;
+
   Map<String, dynamic> toJson() => _$UserDeviceToJson(this);
 
   @override
@@ -521,7 +526,7 @@ class UserDeviceList implements OpenApiContent {
 @JsonSerializable()
 @ApiUuidJsonConverter()
 class DeviceSignOutRequest implements OpenApiContent {
-  const DeviceSignOutRequest({this.deviceIds});
+  const DeviceSignOutRequest({this.deviceIds, this.isLost});
 
   factory DeviceSignOutRequest.fromJson(Map<String, dynamic> jsonMap) =>
       _$DeviceSignOutRequestFromJson(jsonMap);
@@ -530,7 +535,29 @@ class DeviceSignOutRequest implements OpenApiContent {
   @JsonKey(name: 'deviceIds', includeIfNull: false)
   final List<ApiUuid>? deviceIds;
 
+  /// Whether they were lost or stolen. Then they forget Quick Unlock once they are online. Only a device which signed in with a code can ask for that.
+  @JsonKey(name: 'isLost', includeIfNull: false)
+  final bool? isLost;
+
   Map<String, dynamic> toJson() => _$DeviceSignOutRequestToJson(this);
+
+  @override
+  String toString() => toJson().toString();
+}
+
+@JsonSerializable()
+@ApiUuidJsonConverter()
+class DeviceEnded implements OpenApiContent {
+  const DeviceEnded({required this.isLost});
+
+  factory DeviceEnded.fromJson(Map<String, dynamic> jsonMap) =>
+      _$DeviceEndedFromJson(jsonMap);
+
+  /// Somebody reported this device as lost. It has to forget what opens its vaults without the master password.
+  @JsonKey(name: 'isLost', includeIfNull: false)
+  final bool isLost;
+
+  Map<String, dynamic> toJson() => _$DeviceEndedToJson(this);
 
   @override
   String toString() => toJson().toString();
@@ -1306,6 +1333,23 @@ class UserDeviceSignoutPostResponse200 extends UserDeviceSignoutPostResponse {
   };
 }
 
+class UserDeviceSignoutPostResponse403 extends UserDeviceSignoutPostResponse {
+  /// They were reported as lost, but the device which asks didn't sign in with a code. Nothing changed.
+  UserDeviceSignoutPostResponse403.response403() : status = 403;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
 sealed class UserDeviceSignoutPostResponse extends OpenApiResponse
     implements HasSuccessResponse<void> {
   UserDeviceSignoutPostResponse();
@@ -1314,12 +1358,19 @@ sealed class UserDeviceSignoutPostResponse extends OpenApiResponse
   factory UserDeviceSignoutPostResponse.response200() =>
       UserDeviceSignoutPostResponse200.response200();
 
+  /// They were reported as lost, but the device which asks didn't sign in with a code. Nothing changed.
+  factory UserDeviceSignoutPostResponse.response403() =>
+      UserDeviceSignoutPostResponse403.response403();
+
   R map<R>({
     required ResponseMap<UserDeviceSignoutPostResponse200, R> on200,
+    required ResponseMap<UserDeviceSignoutPostResponse403, R> on403,
     ResponseMap<UserDeviceSignoutPostResponse, R>? onElse,
   }) {
     if (this is UserDeviceSignoutPostResponse200) {
       return on200((this as UserDeviceSignoutPostResponse200));
+    } else if (this is UserDeviceSignoutPostResponse403) {
+      return on403((this as UserDeviceSignoutPostResponse403));
     } else if (onElse != null) {
       return onElse(this);
     } else {
@@ -1332,6 +1383,91 @@ sealed class UserDeviceSignoutPostResponse extends OpenApiResponse
   void requireSuccess() {
     if (this is UserDeviceSignoutPostResponse200) {
       return;
+    } else {
+      throw StateError('Expected success response, but got $this');
+    }
+  }
+}
+
+class UserDeviceEndedGetResponse200 extends UserDeviceEndedGetResponse
+    implements OpenApiResponseBodyJson {
+  /// The token worked once, and was ended.
+  UserDeviceEndedGetResponse200.response200(this.body)
+    : status = 200,
+      bodyJson = body.toJson();
+
+  @override
+  final int status;
+
+  final DeviceEnded body;
+
+  @override
+  final Map<String, dynamic> bodyJson;
+
+  @override
+  final OpenApiContentType contentType = OpenApiContentType.parse(
+    'application/json',
+  );
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'body': body,
+    'bodyJson': bodyJson,
+    'contentType': contentType,
+  };
+}
+
+class UserDeviceEndedGetResponse401 extends UserDeviceEndedGetResponse {
+  /// The token still works, or never did.
+  UserDeviceEndedGetResponse401.response401() : status = 401;
+
+  @override
+  final int status;
+
+  @override
+  final OpenApiContentType? contentType = null;
+
+  @override
+  Map<String, Object?> propertiesToString() => {
+    'status': status,
+    'contentType': contentType,
+  };
+}
+
+sealed class UserDeviceEndedGetResponse extends OpenApiResponse
+    implements HasSuccessResponse<DeviceEnded> {
+  UserDeviceEndedGetResponse();
+
+  /// The token worked once, and was ended.
+  factory UserDeviceEndedGetResponse.response200(DeviceEnded body) =>
+      UserDeviceEndedGetResponse200.response200(body);
+
+  /// The token still works, or never did.
+  factory UserDeviceEndedGetResponse.response401() =>
+      UserDeviceEndedGetResponse401.response401();
+
+  R map<R>({
+    required ResponseMap<UserDeviceEndedGetResponse200, R> on200,
+    required ResponseMap<UserDeviceEndedGetResponse401, R> on401,
+    ResponseMap<UserDeviceEndedGetResponse, R>? onElse,
+  }) {
+    if (this is UserDeviceEndedGetResponse200) {
+      return on200((this as UserDeviceEndedGetResponse200));
+    } else if (this is UserDeviceEndedGetResponse401) {
+      return on401((this as UserDeviceEndedGetResponse401));
+    } else if (onElse != null) {
+      return onElse(this);
+    } else {
+      throw StateError('Invalid instance of type $this');
+    }
+  }
+
+  /// status 200:  The token worked once, and was ended.
+  @override
+  DeviceEnded requireSuccess() {
+    if (this is UserDeviceEndedGetResponse200) {
+      return (this as UserDeviceEndedGetResponse200).body;
     } else {
       throw StateError('Expected success response, but got $this');
     }
@@ -4637,6 +4773,10 @@ abstract class AuthPassCloud implements ApiEndpoint {
     DeviceSignOutRequest body,
   );
 
+  /// For a device whose auth token stopped working. Tells what it has to do then.
+  /// get: /user/device/ended
+  Future<UserDeviceEndedGetResponse> userDeviceEndedGet();
+
   /// Asks whether to sign out the device an email was about.
   /// get: /user/device/end
   Future<UserDeviceEndGetResponse> userDeviceEndGet({required String token});
@@ -4908,6 +5048,11 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   Future<UserDeviceSignoutPostResponse> userDeviceSignoutPost(
     DeviceSignOutRequest body,
   );
+
+  /// For a device whose auth token stopped working. Tells what it has to do then.
+  /// get: /user/device/ended
+  ///
+  Future<UserDeviceEndedGetResponse> userDeviceEndedGet();
 
   /// Asks whether to sign out the device an email was about.
   /// get: /user/device/end
@@ -5310,6 +5455,33 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
     return await sendRequest(request, {
       '200': (OpenApiClientResponse response) async =>
           UserDeviceSignoutPostResponse200.response200(),
+      '403': (OpenApiClientResponse response) async =>
+          UserDeviceSignoutPostResponse403.response403(),
+    });
+  }
+
+  /// For a device whose auth token stopped working. Tells what it has to do then.
+  /// get: /user/device/ended
+  ///
+  @override
+  Future<UserDeviceEndedGetResponse> userDeviceEndedGet() async {
+    final request = OpenApiClientRequest('get', '/user/device/ended', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return await sendRequest(request, {
+      '200': (OpenApiClientResponse response) async =>
+          UserDeviceEndedGetResponse200.response200(
+            DeviceEnded.fromJson(await response.responseBodyJson()),
+          ),
+      '401': (OpenApiClientResponse response) async =>
+          UserDeviceEndedGetResponse401.response401(),
     });
   }
 
@@ -6515,6 +6687,23 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
     return request;
   }
 
+  /// For a device whose auth token stopped working. Tells what it has to do then.
+  /// get: /user/device/ended
+  ///
+  OpenApiClientRequest userDeviceEndedGet() {
+    final request = OpenApiClientRequest('get', '/user/device/ended', [
+      SecurityRequirement(
+        schemes: [
+          SecurityRequirementScheme(
+            scheme: SecuritySchemes.authToken,
+            scopes: [],
+          ),
+        ],
+      ),
+    ]);
+    return request;
+  }
+
   /// Asks whether to sign out the device an email was about.
   /// get: /user/device/end
   ///
@@ -7297,6 +7486,26 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
           (AuthPassCloud impl) async => impl.userDeviceSignoutPost(
             DeviceSignOutRequest.fromJson(await request.readJsonBody()),
           ),
+        );
+      },
+      security: [
+        SecurityRequirement(
+          schemes: [
+            SecurityRequirementScheme(
+              scheme: SecuritySchemes.authToken,
+              scopes: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    addRoute(
+      '/user/device/ended',
+      'get',
+      (OpenApiRequest request) async {
+        return await impl.invoke(
+          request,
+          (AuthPassCloud impl) async => impl.userDeviceEndedGet(),
         );
       },
       security: [

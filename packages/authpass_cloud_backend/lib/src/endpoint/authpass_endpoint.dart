@@ -279,17 +279,35 @@ class AuthPassCloudImpl(
     DeviceSignOutRequest body,
   ) async {
     final token = await _requireAuthToken();
+    final isLost = body.isLost ?? false;
+    if (isLost && !token.withCode) {
+      return UserDeviceSignoutPostResponse.response403();
+    }
     final isSignedIn = await repository.user.endDevices(token, {
       if (body.deviceIds case final deviceIds?) ...[
         for (final id in deviceIds) ...[id.encodeToString().toLowerCase()],
       ] else ...[
         token.id,
       ],
-    });
+    }, isLost: isLost);
     if (!isSignedIn) {
       throw UnauthorizedException('No valid auth token.');
     }
     return UserDeviceSignoutPostResponse.response200();
+  }
+
+  @override
+  Future<UserDeviceEndedGetResponse> userDeviceEndedGet() async {
+    final bearerToken = _authTokenString();
+    final ended = bearerToken == null
+        ? null
+        : await repository.user.findEndedAuthToken(bearerToken);
+    if (ended == null) {
+      return UserDeviceEndedGetResponse.response401();
+    }
+    return UserDeviceEndedGetResponse.response200(
+      DeviceEnded(isLost: ended.isLost),
+    );
   }
 
   @override

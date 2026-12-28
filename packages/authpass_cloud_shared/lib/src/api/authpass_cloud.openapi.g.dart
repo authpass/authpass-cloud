@@ -242,6 +242,7 @@ UserDevice _$UserDeviceFromJson(Map<String, dynamic> json) => UserDevice(
       ? null
       : DateTime.parse(json['lastUsedAt'] as String),
   isCurrent: json['isCurrent'] as bool,
+  withCode: json['withCode'] as bool,
 );
 
 Map<String, dynamic> _$UserDeviceToJson(UserDevice instance) =>
@@ -252,6 +253,7 @@ Map<String, dynamic> _$UserDeviceToJson(UserDevice instance) =>
       'signedInAt': instance.signedInAt.toIso8601String(),
       'lastUsedAt': ?instance.lastUsedAt?.toIso8601String(),
       'isCurrent': instance.isCurrent,
+      'withCode': instance.withCode,
     };
 
 const _$UserDeviceSystemEnumMap = {
@@ -280,6 +282,7 @@ DeviceSignOutRequest _$DeviceSignOutRequestFromJson(
   deviceIds: (json['deviceIds'] as List<dynamic>?)
       ?.map((e) => const ApiUuidJsonConverter().fromJson(e as String))
       .toList(),
+  isLost: json['isLost'] as bool?,
 );
 
 Map<String, dynamic> _$DeviceSignOutRequestToJson(
@@ -288,7 +291,14 @@ Map<String, dynamic> _$DeviceSignOutRequestToJson(
   'deviceIds': ?instance.deviceIds
       ?.map(const ApiUuidJsonConverter().toJson)
       .toList(),
+  'isLost': ?instance.isLost,
 };
+
+DeviceEnded _$DeviceEndedFromJson(Map<String, dynamic> json) =>
+    DeviceEnded(isLost: json['isLost'] as bool);
+
+Map<String, dynamic> _$DeviceEndedToJson(DeviceEnded instance) =>
+    <String, dynamic>{'isLost': instance.isLost};
 
 RegisterRequest _$RegisterRequestFromJson(Map<String, dynamic> json) =>
     RegisterRequest(email: json['email'] as String);

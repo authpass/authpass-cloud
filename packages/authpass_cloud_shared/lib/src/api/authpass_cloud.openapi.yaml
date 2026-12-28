@@ -65,6 +65,20 @@ paths:
       responses:
         '200':
           description: They are signed out now, or were already.
+        '403':
+          description: They were reported as lost, but the device which asks didn't sign in with a code. Nothing changed.
+  /user/device/ended:
+    get:
+      summary: For a device whose auth token stopped working. Tells what it has to do then.
+      responses:
+        '200':
+          description: The token worked once, and was ended.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceEnded'
+        '401':
+          description: The token still works, or never did.
   /user/device/end:
     get:
       summary: Asks whether to sign out the device an email was about.
@@ -1109,7 +1123,7 @@ components:
           items:
             $ref: '#/components/schemas/UserDevice'
     UserDevice:
-      required: [id, system, signedInAt, isCurrent]
+      required: [id, system, signedInAt, isCurrent, withCode]
       properties:
         id:
           type: string
@@ -1138,6 +1152,9 @@ components:
         isCurrent:
           description: Whether this is the device which asks.
           type: boolean
+        withCode:
+          description: Whether it signed in with a code. Older versions of AuthPass use a link.
+          type: boolean
     DeviceSignOutRequest:
       properties:
         deviceIds:
@@ -1146,6 +1163,17 @@ components:
           items:
             type: string
             format: uuid
+        isLost:
+          description: >-
+            Whether they were lost or stolen. Then they forget Quick Unlock once they are online. Only a device which
+            signed in with a code can ask for that.
+          type: boolean
+    DeviceEnded:
+      required: [isLost]
+      properties:
+        isLost:
+          description: Somebody reported this device as lost. It has to forget what opens its vaults without the master password.
+          type: boolean
     UserEmail:
       properties:
         address: { type: string }
