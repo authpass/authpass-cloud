@@ -94,7 +94,7 @@ class AuthPassCloudImpl(
     return UserRegisterPostResponse.response200(
       RegisterResponse(
         userUuid: emailConfirm.email.user.id,
-        authToken: authToken.token,
+        authToken: ArgumentError.checkNotNull(authToken.token),
         status: RegisterResponseStatus.created,
       ),
     );

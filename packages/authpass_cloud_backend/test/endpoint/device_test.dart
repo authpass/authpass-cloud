@@ -269,17 +269,60 @@ void main() {
     }
   });
 
-  serverTest('knows a key which is stored as a hash', (server) async {
-    final phone = await server.signIn();
-    final hash = UserTable.hashOfAuthToken(phone);
-    await server.db.run(
+  group('a key', () {
+    Future<List<String>> stored(TestServer server) => server.db.run((db) async {
+      final rows = await db.query(
+        'SELECT token FROM auth_token ORDER BY token',
+      );
+      return [
+        for (final row in rows) ...[row[0] as String],
+      ];
+    });
+    // Like the version before this one.
+    Future<void> store(TestServer server, String key) => server.db.run(
       (db) => db.execute(
-        'UPDATE auth_token SET token = @hash',
-        values: {'hash': hash},
+        'UPDATE auth_token SET token = @key WHERE token = @hash',
+        values: {'key': key, 'hash': UserTable.hashOfAuthToken(key)},
+        expectedResultCount: 1,
       ),
     );
-    expect((await server.use(phone)).status, 200);
-    expect((await server.use(hash)).status, 401);
+
+    serverTest('is only stored as a hash, which is no key', (server) async {
+      final phone = await server.signIn();
+      final hash = UserTable.hashOfAuthToken(phone);
+      expect(await stored(server), [hash]);
+      expect((await server.use(phone)).status, 200);
+      expect((await server.use(hash)).status, 401);
+    });
+
+    serverTest('from before an update still works after it', (server) async {
+      final phone = await server.signIn();
+      final mac = await server.signIn();
+      final hashes = await stored(server);
+      await store(server, phone);
+      expect(await stored(server), contains(phone));
+
+      // Twice, as one can already be a hash.
+      for (var i = 0; i < 2; i++) {
+        await server.db.run((db) => db.tables.user.migrate24(db));
+        expect(await stored(server), hashes);
+      }
+      expect((await server.use(phone)).status, 200);
+      expect((await server.use(mac)).status, 200);
+    });
+
+    serverTest('added during an update works, and is a hash later', (
+      server,
+    ) async {
+      final phone = await server.signIn();
+      final hashes = await stored(server);
+      await store(server, phone);
+      expect((await server.use(phone)).status, 200);
+      // Every hour, see [Server.runCleanup].
+      await server.db.run((db) => db.tables.user.hashStoredTokens(db));
+      expect(await stored(server), hashes);
+      expect((await server.use(phone)).status, 200);
+    });
   });
 
   serverTest('an ended key can’t be confirmed again', (server) async {
