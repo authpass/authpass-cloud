@@ -51,7 +51,6 @@ class UserTable({required final CryptoService cryptoService})
   static const _columnEndedAt = 'ended_at';
 
   /// Whether the device typed a code from the email, or got it through the link.
-  /// Until there were codes, anybody could open the link for it.
   static const _columnWithCode = 'with_code';
   // sha-256 hash of email address used when deleting.
   static const _columnDeletedBy = 'deleted_by';
