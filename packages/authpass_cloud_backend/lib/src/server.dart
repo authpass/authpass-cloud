@@ -165,6 +165,12 @@ class Server extends BackendServer {
             (db) => db.tables.fileCloud.cleanupAttachments(db),
           );
         }().timeout(_cleanupTimeout);
+        final ended = await databaseAccess
+            .run((db) => db.tables.user.endUnusedAuthTokens(db))
+            .timeout(_cleanupTimeout);
+        if (ended > 0) {
+          _logger.info('Signed out $ended devices which are not used.');
+        }
       } finally {
         await databaseAccess.dispose();
       }

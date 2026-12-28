@@ -627,6 +627,39 @@ class UserTable({required final CryptoService cryptoService})
     }
   }
 
+  /// Since the day before, the server records when a device is used.
+  static final firstRecordedUse = DateTime.utc(2026, 12, 29);
+
+  /// Signs out the devices which weren't used for so long.
+  static const unusedLifetime = Duration(days: 180);
+
+  /// Ends the keys which nobody used for [unusedLifetime]. That counts from the
+  /// last use, from signing in or from [countFrom], whichever is latest. Skips
+  /// those which somebody changes right now, as this runs again.
+  Future<int> endUnusedAuthTokens(
+    DatabaseTransactionBase db, {
+    DateTime? countFrom,
+  }) => db.execute(
+    '''
+    UPDATE $_tableAuthToken SET
+      $_columnStatus = @disabled, $_columnEndedAt = CURRENT_TIMESTAMP
+    WHERE $columnId IN (
+      SELECT $columnId FROM $_tableAuthToken
+      WHERE $_columnStatus = @active AND GREATEST(
+        $_columnLastUsedAt,
+        $columnCreatedAt AT TIME ZONE current_setting('TimeZone'),
+        @countFrom
+      ) < CURRENT_TIMESTAMP - INTERVAL '${unusedLifetime.inDays} days'
+      FOR UPDATE SKIP LOCKED
+    )
+    ''',
+    values: {
+      'disabled': AuthTokenStatus.disabled.name,
+      'active': AuthTokenStatus.active.name,
+      'countFrom': countFrom ?? firstRecordedUse,
+    },
+  );
+
   Future<void> confirmEmail(
     DatabaseTransactionBase db,
     EmailEntity email,
