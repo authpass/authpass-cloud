@@ -3379,7 +3379,6 @@ abstract class AuthPassCloud implements ApiEndpoint {
   /// post: /filecloud/attachment
   Future<FilecloudAttachmentPostResponse> filecloudAttachmentPost(
     _i1.Uint8List body, {
-    required String fileName,
     required String fileToken,
   });
 
@@ -3629,7 +3628,6 @@ abstract class AuthPassCloudClient implements OpenApiClient {
   ///
   Future<FilecloudAttachmentPostResponse> filecloudAttachmentPost(
     _i1.Uint8List body, {
-    required String fileName,
     required String fileToken,
   });
 
@@ -4484,7 +4482,6 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
   @override
   Future<FilecloudAttachmentPostResponse> filecloudAttachmentPost(
     _i1.Uint8List body, {
-    required String fileName,
     required String fileToken,
   }) async {
     final request = OpenApiClientRequest('post', '/filecloud/attachment', [
@@ -4497,7 +4494,6 @@ class _AuthPassCloudClientImpl extends OpenApiClientBase
         ],
       ),
     ]);
-    request.addHeaderParameter('fileName', encodeString(fileName));
     request.addHeaderParameter('fileToken', encodeString(fileToken));
     request.setHeader('content-type', 'application/octet-stream');
     request.setBody(OpenApiClientRequestBodyBinary(body));
@@ -5149,10 +5145,7 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
   /// Create attachment
   /// post: /filecloud/attachment
   ///
-  OpenApiClientRequest filecloudAttachmentPost({
-    required String fileName,
-    required String fileToken,
-  }) {
+  OpenApiClientRequest filecloudAttachmentPost({required String fileToken}) {
     final request = OpenApiClientRequest('post', '/filecloud/attachment', [
       SecurityRequirement(
         schemes: [
@@ -5163,7 +5156,6 @@ class AuthPassCloudUrlResolve with OpenApiUrlEncodeMixin {
         ],
       ),
     ]);
-    request.addHeaderParameter('fileName', encodeString(fileName));
     request.addHeaderParameter('fileToken', encodeString(fileToken));
     return request;
   }
@@ -5880,11 +5872,6 @@ class AuthPassCloudRouter extends OpenApiServerRouterBase {
           request,
           (AuthPassCloud impl) async => impl.filecloudAttachmentPost(
             await request.readBodyBytes(),
-            fileName: paramRequired(
-              name: 'fileName',
-              value: request.headerParameter('fileName'),
-              decode: (value) => paramToString(value),
-            ),
             fileToken: paramRequired(
               name: 'fileToken',
               value: request.headerParameter('fileToken'),

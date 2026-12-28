@@ -142,7 +142,6 @@ class FileCloudRepository({
   Future<String> createAttachment(
     UserEntity user, {
     required Uint8List bytes,
-    required String fileName,
     required String fileToken,
   }) async {
     final file = await _requireFile(
@@ -154,7 +153,6 @@ class FileCloudRepository({
       db,
       userEntity: user,
       fileId: file.fileId,
-      name: fileName,
       bytes: bytes,
     );
   }

@@ -532,14 +532,12 @@ class AuthPassCloudImpl(
   @override
   Future<FilecloudAttachmentPostResponse> filecloudAttachmentPost(
     Uint8List body, {
-    required String fileName,
     required String fileToken,
   }) async {
     final token = await _requireAuthToken();
     final attachment = await repository.fileCloud.createAttachment(
       token.user,
       bytes: body,
-      fileName: fileName,
       fileToken: fileToken,
     );
     return FilecloudAttachmentPostResponse.response200(
