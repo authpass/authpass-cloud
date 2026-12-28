@@ -270,11 +270,16 @@ class UserTable({required final CryptoService cryptoService})
       )
       .singleOrNull((row) => row[0] as String);
 
+  /// Also waits for whoever adds something to the user. Only deleting needs that.
+  /// Asking for a link takes as long as its email.
+  static const _lockForDeleting = 'FOR UPDATE';
+  static const _lockForChanging = 'FOR NO KEY UPDATE';
+
   /// Until the end of the transaction, whoever else wants to lock or delete the
   /// user has to wait.
   Future<void> lockUser(DatabaseTransactionBase db, UserEntity user) async {
     await db.query(
-      'SELECT 1 FROM $tableUser WHERE $columnId = @id FOR UPDATE',
+      'SELECT 1 FROM $tableUser WHERE $columnId = @id $_lockForChanging',
       values: {'id': user.id},
     );
   }
@@ -282,15 +287,16 @@ class UserTable({required final CryptoService cryptoService})
   /// Like [lockUser], for the one who got the link.
   Future<void> lockUserOfEmailToken(
     DatabaseTransactionBase db,
-    String token,
-  ) async {
+    String token, {
+    required bool forDeleting,
+  }) async {
     await db.query(
       '''
       SELECT 1 FROM $tableUser WHERE $columnId = (
         SELECT e.$columnUserId FROM $_tableEmail e
         INNER JOIN $_tableEmailConfirm c ON c.$_columnEmailId = e.$columnId
         WHERE c.$_columnToken = @token
-      ) FOR UPDATE
+      ) ${forDeleting ? _lockForDeleting : _lockForChanging}
       ''',
       values: {'token': token},
     );
