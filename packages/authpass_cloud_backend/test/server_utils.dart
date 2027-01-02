@@ -96,6 +96,10 @@ class TestServer {
     Map<String, String> headers = const {},
   }) => _send('POST', path, headers: headers);
 
+  /// What a browser asks before a page of [origin] may send a request.
+  Future<TestResponse> preflight(String path, {required String origin}) =>
+      _send('OPTIONS', path, headers: {'origin': origin});
+
   Future<TestResponse> _send(
     String method,
     String path, {

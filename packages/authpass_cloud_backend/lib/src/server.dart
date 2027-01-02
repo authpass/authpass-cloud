@@ -119,7 +119,7 @@ class Server extends BackendServer {
             .addMiddleware(
               corsHeaders(
                 exposeHeaders: ['etag'],
-                allowHeaders: ['filetoken', 'versiontoken'],
+                allowHeaders: ['filename', 'filetoken', 'versiontoken'],
                 originChecker: originOneOfPrefix([
                   'https://web.authpass.app',
                   'https://authpass.github.io',
